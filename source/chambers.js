@@ -196,7 +196,7 @@ function keeperVictory(){
   const xp=p.l>=75?0:expeditionXP(d.level,.24),gold=5+Math.floor(d.level/5)
   run.xp=xp;reward(xp,gold)
   run.prize=[n+' × '+['Slime resin','Tough hide','Bat wing','Iron ore','Moonstone','Dawn crystal'][mat],gold+' gold',xp+' XP']
-  save();keeperMenu()
+  save();afterBoss(keeperMenu)
 }
 function keeperMenu(){
   const {d,run}=delve

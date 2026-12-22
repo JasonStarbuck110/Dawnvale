@@ -2677,7 +2677,7 @@ function terrainChunk(i,j){
 }
 </script>
 <script>const classes=['Mage','Swordsman','Archer'],heroNames=['mage','swordsman','archer']
-const moves=['Magic Bolt','Slash','Shot'],ranges=[248,116,293],delay=[530,405,380],base=[10,9,6]
+const moves=['Magic Bolt','Slash','Shot'],ranges=[248,156,293],delay=[530,405,380],base=[10,9,6]
 // Halve the combat numbers, then raise the enemy baseline by 20 percent.
 const enemyScale=.5*1.2
 const quests=['Talk to Father','Find Elder Mira in Sunmill','Free four wild slimes','Meet Captain Fern in Rosehaven','Defeat the Demon Lord','Dawnvale is safe']
@@ -2922,7 +2922,7 @@ function terrainClear(a,b){
 }
 function attack(){
   let now=performance.now()
-  if(!p||!overlay.hidden||now<last)return
+  if(!p||!overlay.hidden||delve?.victory||now<last)return
   if(inside)return inside.kind==='grotto'?roomAttack(now):undefined
   if(delve)return runAttack(now)
   const range=reach()
@@ -2937,6 +2937,7 @@ function attack(){
   }
 }
 function fieldKill(e,now){
+  startFall(e,now)
   e.dead=now+50000;e.dot=null
   const xp=killXP(e.level),loot=worldDrop(e)
   note('+'+xp+' XP · '+loot.join(' · '))
@@ -3018,7 +3019,7 @@ function update(now,dt){
   for(let e of enemies){
     if(e.h<=0){if(e.miniboss==null&&now>e.dead){e.h=e.max;e.x=e.X;e.y=e.Y;e.stun=e.slow=0}continue}
     if(e.dot||e.stun||e.slow)tickStatus(e,dt,now)
-    if(!e.h||e.stun>0)continue
+    if(!e.h||recoilStep(e,dt)||e.stun>0)continue
     if(Math.abs(e.x-p.x)>750||Math.abs(e.y-p.y)>750){e.x=e.X;e.y=e.Y;e.nav=null;continue}
     let r=dist(p,e)
     const leash=Math.hypot(e.x-e.X,e.y-e.Y)
@@ -3033,7 +3034,13 @@ function update(now,dt){
 }
 function frame(t){
   if(p&&overlay.hidden){
-    update(t,Math.min(.052,(t-previous)/1000))
+    if(delve?.victory){
+      if(t>=delve.finaleAt){
+        const finish=delve.victory
+        delete delve.victory
+        finish()
+      }
+    }else update(t,Math.min(.052,(t-previous)/1000))
     draw(t)
   }
   tutorialTick()
@@ -3290,7 +3297,7 @@ function draw(now){
     anchor(target)
     ctx.strokeStyle='#fffac6';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(target.x,target.y,18+Math.sin(now/120)*3,8,0,0,TAU);ctx.stroke()
   }
-  const items=[p],showTown=[]
+  const items=[p,...activeFalls(p,now)],showTown=[]
   const visible=(x,y)=>y>p.y-groundEnd&&y<p.y+front+535&&Math.abs(x-p.x)*perspective(y-p.y)<W*.5+265
   nearby(p.x,p.y,(overhead?W*.5:W*1.1)+300,Math.max(groundEnd,front+535),o=>{if(visible(o.x,o.y))items.push(o)})
   for(const trader of traders)if(visible(trader.x,trader.y))items.push(trader)
@@ -3304,7 +3311,8 @@ function draw(now){
   items.sort((a,b)=>a.y-b.y)
   for(let o of items){
     anchor(o)
-    if(o.img)scenery(o,now)
+    if(o.fall)drawFall(o,now)
+    else if(o.img)scenery(o,now)
     else if(o.treasure)chestAt(o,now)
     else drawCharacter(o,now)
   }
@@ -4994,20 +5002,22 @@ function spawnBat(k){
 }
 function roomAttack(now){
   const bats=inside.bats||[]
-  const list=bats.filter(b=>Math.hypot(b.x-inside.x,b.y-inside.y)<34).sort((a,b)=>Math.hypot(a.x-inside.x,a.y-inside.y)-Math.hypot(b.x-inside.x,b.y-inside.y))
+  const list=bats.filter(b=>Math.hypot(b.x-inside.x,b.y-inside.y)<(p.i===1?46:34)).sort((a,b)=>Math.hypot(a.x-inside.x,a.y-inside.y)-Math.hypot(b.x-inside.x,b.y-inside.y))
   if(!list.length){last=now+380;return}
   last=now+attackDelay();strikeUntil=now+300;faceVector(list[0].x-inside.x,list[0].y-inside.y)
   const b=list[0]
   b.h-=Math.max(1,stats()[0]);b.hit=now+220
   if(b.h<=0){
+    startFall(b,performance.now())
     inside.bats=bats.filter(a=>a!==b)
     reward(Math.max(1,Math.ceil(killXP(p.l)/2)))
     note(inside.bats.length?(b.kind==='slime'?'A cave slime bursts':'A cave bat falls'):'The cave is quiet. The chest is yours.')
-  }
+  }else shove(b,inside,strikeForce()*.6)
 }
 function tickBats(dt){
   const now=performance.now()
   for(const b of inside.bats||[]){
+    if(recoilStep(b,dt))continue
     const dx=inside.x-b.x,dy=inside.y-b.y,d=Math.hypot(dx,dy)||1,step=Math.min(d,dt*(b.kind==='slime'?17:34))
     if(d>9){
       const nx=b.x+dx/d*step,ny=b.y+dy/d*step
@@ -5104,7 +5114,10 @@ function drawRoom(now){
   ctx.setTransform(1,0,0,1,ox,oy);ctx.globalAlpha=1
   ctx.drawImage(inside.mat,-ox,-oy)
   ctx.drawImage(background,0,0)
-  if(kind==='grotto'){drawCaveChest(now);drawSeal(now)}
+  if(kind==='grotto'){
+    drawCaveChest(now);drawSeal(now)
+    for(const f of activeFalls(inside,now))drawFall(f,now)
+  }
   else{
   const flameY=kind==='shrine'||kind==='palace'?69:kind==='inn'||kind==='lodge'?72:79
   for(const x of [17,175]){
@@ -8401,6 +8414,7 @@ function rememberLoot(name,drops){
   delve.recentTime=3
 }
 function defeatFoe(e){
+  startFall(e,performance.now())
   if(delve.run.cave!=null)return keeperVictory()
   const {d,room,run,events}=delve
   const boss=e.role===3
@@ -8411,7 +8425,9 @@ function defeatFoe(e){
   rememberLoot(d.foes[e.role],[...drops,'+'+xp+' XP'])
   events.push({type:'burst',x:e.x,y:e.y-10,t:.48,col:d.tint})
   if(d.id===3&&p.q===2&&++p.k===4){p.q++;note('Trial complete!')}
-  if(boss)room.foes.forEach(f=>f.h=0)
+  if(boss)for(const other of living(room)){
+    startFall(other,performance.now());other.h=0
+  }
   if(!living(room).length){
     if(room.tag==='R'){run.keys++;note('Sigil recovered · '+run.keys+'/'+d.sigils)}
     for(const event of events)if(event.hostile)event.t=0
@@ -8443,7 +8459,7 @@ function defeatFoe(e){
     run.prize=drops
     if(delve.aim)delve.aim=null
     save()
-    victoryPanel(finale)
+    afterBoss(()=>victoryPanel(finale))
   }else save()
 }
 function runRange(){return reach()/tileUnit}
@@ -8511,8 +8527,8 @@ function runFoes(dt,now){
   for(const e of alive){
     if(e.h<=0)continue
     tickStatus(e,dt,now)
-    if(!overlay.hidden)return
-    if(!e.h||e.stun>0)continue
+    if(!overlay.hidden||delve.victory)return
+    if(!e.h||recoilStep(e,dt)||e.stun>0)continue
     const r=dist(e,run),boss=e.role===3,rare=e.role===2,ranged=e.role===1
     const power=[4,5,7,10][e.role]+Math.floor(d.level*[2.15,2.3,2.65,3.35][e.role])
     e.timer-=dt;e.flash=Math.max(0,e.flash-dt);e.casting-=dt
@@ -8575,6 +8591,7 @@ function runFoes(dt,now){
   if(!p.hp)leaveRun(true)
 }
 function pointInRun(px,py){
+  if(delve.victory)return
   const {run,room,nav,d}=delve
   const {ox,oy,w,h}=delveView()
   const x=px*w/innerWidth-ox,y=py*h/innerHeight-oy
@@ -8604,6 +8621,7 @@ function pointInRun(px,py){
   moveTo(point)
 }
 function updateDelve(x,y,dt,now){
+  if(delve.victory)return
   const state=delve,{nav,room,run}=state
   if(x||y||finger!==null||keys[' '])state.sleep=false
   if(state.sleep)return
@@ -8647,7 +8665,7 @@ function updateDelve(x,y,dt,now){
     }
   }
   if(keys[' ']||finger!==null)attack()
-  if(overlay.hidden)runFoes(dt,now)
+  if(overlay.hidden&&!state.victory)runFoes(dt,now)
 }
 </script>
 <script>// The complete room stays in view, with the same projection for drawing
@@ -8836,8 +8854,9 @@ function drawDelve(now){
     if(!room.used)for(let i=0;i<4;i++)sparkle(160+17*Math.sin(i*5+now/460),111+16*Math.cos(i+now/630),3,'#fff9ae')
     runText(room.used?(treasure?'Opened':'Rested'):(treasure?'Treasure':'Healing spring'),160,116-size)
   }
-  for(const actor of [...living(room),run].sort((a,b)=>a.y-b.y)){
+  for(const actor of [...living(room),...activeFalls(delve,now),run].sort((a,b)=>a.y-b.y)){
     if(actor===run)drawRunHero(now)
+    else if(actor.fall)drawFall(actor,now)
     else drawRunFoe(actor,now)
   }
   runEffects()
@@ -10830,9 +10849,10 @@ stick.onlostpointercapture=e=>{if(joystick===e.pointerId)stopStick()}
 hit.onpointerdown=e=>{if(finger!==null)return;finger=e.pointerId;hit.setPointerCapture(finger);hit.classList.add('held');attack()}
 hit.onlostpointercapture=e=>{if(finger===e.pointerId)stopAttack()}
 hit.onclick=e=>{if(!e.detail)attack()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetTouch();save();if(p&&overlay.hidden)pause()}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resetTouch();save();if(p&&overlay.hidden&&!delve?.victory)pause()}})
 window.onresize=()=>{resize();if(p)draw(performance.now())}
 window.onkeydown=e=>{
+  if(delve?.victory)return
   const k=e.key.toLowerCase()
   if(!p)return
   if(k==='escape'){if(!e.repeat){overlay.hidden?pause():resume()}return}

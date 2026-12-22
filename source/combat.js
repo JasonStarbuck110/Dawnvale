@@ -29,7 +29,7 @@ function basicFx(hits){
     }
   }else if(p.i===1){
     const ang=Math.atan2(first.y-from.y,first.x-from.x),n=id===5?2:1
-    FX.add({k:'slash',x:from.x,y:from.y+(c.dg?3:8),ang,r:c.dg?20:22,span:id===3?2.2:2.7,el,dur:260,n,dg:c.dg})
+    FX.add({k:'slash',x:from.x,y:from.y+(c.dg?3:8),ang,r:clamp(far+3,23,reach()/tileUnit+4),span:id===3?2.2:2.7,el,dur:260,n,dg:c.dg})
     if(id===3)FX.add({k:'nova',x:first.x,y:first.y+(c.dg?6:14),r:14,el:'steel',dur:300,dg:c.dg,n:8,t0:t0+60})
     if(id===4)bodies.slice(0,3).forEach((b,i)=>FX.add({k:'burst',x:b.x,y:b.y,el:'holy',r:14,n:10,dur:380,dg:c.dg,t0:t0+80+i*40}))
     hits.forEach((_,i)=>{pop(i,70+i*40);burst(bodies[i],70+i*40,10)})

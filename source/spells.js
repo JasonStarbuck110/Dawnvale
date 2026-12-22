@@ -130,15 +130,6 @@ function critChance(a){
   const id=pathId();if(id===6||id===8)c+=.08
   return Math.min(1,c)
 }
-function shove(e,c,from,dist){
-  if(!dist||e.role===3||e.miniboss!=null)return
-  let dx=e.x-from.x,dy=e.y-from.y;const l=Math.hypot(dx,dy)||1
-  const d=dist*c.u,steps=4
-  for(let i=0;i<steps;i++){
-    const a=dx/l*d/steps,b=dy/l*d/steps
-    if(c.dg)delve.nav.walkStep(e,a,b);else walkStep(e,a,b)
-  }
-}
 function impact(e,raw,a,opt={}){
   const c=opt.c||scene(),now=performance.now()
   if(!e.h||e.h<=0)return 0
@@ -167,7 +158,7 @@ function impact(e,raw,a,opt={}){
   FX.popup(body.x,body.y-(c.dg?12:28)*(c.dg?1:1),d,col,{crit,delay:opt.delay||0,big:raw>=3})
   if(!e.h){
     if(c.dg)defeatFoe(e);else fieldKill(e,now)
-  }
+  }else shove(e,opt.origin||c.o,opt.force??a.knock??(a.pulses||a.count||a.waves?2:5))
   return d
 }
 function aliveScene(c){return overlay.hidden&&(!c.dg||delve===c.tok&&!delve.run.done)}
@@ -340,8 +331,7 @@ const spellModes={
     }
     hits.forEach((e,i)=>later.add(80+i*35,()=>{
       if(!aliveScene(c))return
-      impact(e,a.amount,a,{c})
-      if(a.knock)shove(e,c,center,a.knock)
+      impact(e,a.amount,a,{c,origin:center})
       const b=bodyOf(e,c);FX.add({k:'burst',x:b.x,y:b.y,el:a.el,dur:300,r:10,dg:c.dg,n:8})
     }))
     return true
@@ -449,7 +439,7 @@ const spellModes={
       FX.add({k:'nova',x:f.x,y:f.y,r:a.r+10,el:'fire',dur:640,dg:c.dg,n:14})
       FX.add({k:'pillar',x:f.x,y:f.y,h:c.dg?50:70,r:8,el:'fire',dur:480,dg:c.dg})
       FX.add({k:'burst',x:f.x,y:f.y,el:'fire',r:26,n:16,dur:520,dg:c.dg})
-      for(const e of within(c.foes(),focus,a.r,c.u,a.n)){impact(e,a.amount,a,{c});shove(e,c,focus,10)}
+      for(const e of within(c.foes(),focus,a.r,c.u,a.n)){impact(e,a.amount,a,{c,origin:focus,force:10})}
     })
     return true
   },
@@ -499,7 +489,7 @@ function beginCast(a,c,focus){
 }
 const originalCast=castAbility
 castAbility=function(key){
-  if(!p||inside||!overlay.hidden)return false
+  if(!p||inside||!overlay.hidden||delve?.victory)return false
   ensureArsenal()
   const a=abilityList()[key],now=performance.now()
   if(!a?.open)return false
