@@ -38,7 +38,7 @@ function story(until){
 for(let n=0;p.q<until&&n<30;n++){
  let q=p.q,g=goal()
  walk(g)
- if(q===2){for(let n=0;n<200&&g.h>0;n++){attack();tick()}}
+ if(q===2&&g.h>0){for(let n=0;n<200&&g.h>0;n++){attack();tick()}}
  else {interact();resume()}
  level();log('story',p.k)
 }

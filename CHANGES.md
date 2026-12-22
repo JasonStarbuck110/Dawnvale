@@ -1,3 +1,9 @@
+# Quest rewards
+
+- Return to the quest giver for story rewards, errands and regional contracts. The map, quest arrow and journal point to the hand-in location.
+- One conversation collects all ready rewards from that NPC. Color-coded totals rise and fade above the dialogue, which also lists the completed quests and amounts.
+- Unclaimed rewards survive a reload. Previously paid quests in existing saves stay paid.
+
 # Combat and enemy animation update
 
 - Enemy movement uses complete pixel poses. Fixed gaps on slimes, clipped goblin clubs, stray pixels on other creatures and seams in swaying plants.

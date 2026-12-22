@@ -47,16 +47,18 @@ acceptExpedition(0);resume();check(p.expedition.tracking===0&&goal(),'hunt accep
 const candidates=enemies.filter(e=>e.miniboss==null&&e.h>0&&expeditionRegion(e.X,e.Y)===0&&e.level>=1);
 check(candidates.length>=6,'hunt has viable targets')
 for(const e of candidates.slice(0,6)){e.h=0;fieldKill(e,testTime)}
-check(p.expedition.jobs[0].done,'hunt completes from actual field kills')
+check(contractReady(0),'hunt ready after field kills')
 acceptExpedition(2);resume();
 Object.assign(p,freePosition(at(ruins[10])));check(ruinAt()===10,'ward reachable')
 ruinPanel(10);pressRuinRune(10,0);check(puzzleInput.length===0,'wrong rune resets');
 const runeOrder=[10%3,(10+1)%3,(10+2)%3];runeOrder.forEach(n=>pressRuinRune(10,n));
-check(p.expedition.ruins.includes(10)&&p.expedition.jobs[2].done,'rune puzzle and contract reward complete');
+check(p.expedition.ruins.includes(10)&&contractReady(2),'rune puzzle contract ready');
 resume();acceptExpedition(3);resume();const boss=enemies.find(e=>e.miniboss===0);boss.h=0;fieldKill(boss,testTime);
-check(p.expedition.jobs[3].done&&p.expedition.bosses.includes(0),'miniboss bounty completes');
+check(contractReady(3)&&p.expedition.bosses.includes(0),'miniboss bounty ready');
 const snapshot=JSON.parse(JSON.stringify(p));start(snapshot);
-check(!enemies.some(e=>e.miniboss===0)&&p.expedition.jobs[3].done,'defeated miniboss stays defeated on reload');
+check(!enemies.some(e=>e.miniboss===0)&&contractReady(3),'defeated miniboss and bounty persist on reload');
+Object.assign(p,{x:npcAt(0).x,y:npcAt(0).y+56});interact();resume();
+check([0,2,3].every(id=>p.expedition.jobs[id].done),'Father pays all ready contracts');
 check(ruins.every(r=>dist(at(r),freePosition(at(r)))<155),'all 24 wards have accessible interaction positions');
 check(expeditionBosses.every(b=>!overWater(b.x,b.y)),'seven guardian spawn points on land');
 for(const [w,h] of [[320,568],[390,844],[768,1024],[667,375],[844,390],[1366,768]]){
