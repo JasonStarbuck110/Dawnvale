@@ -1,3 +1,7 @@
+# Dungeon mechanics
+
+Run `python3 tests/traits.py` after building. Chromium exercises each mechanic with controlled positions and room clocks. Checks include warning windows, damage, movement, spent blessings after reloads, portal taps, pause, site placement, safe rooms and the Demon Lord’s second phase. Pass `docs` as the output folder to update the [visual guide](docs/traits.png).
+
 # Basic attacks
 
 Run `python3 tests/free_attack.py` after building. Chromium checks the three classes and nine paths with distant and nearby enemies, empty rooms, walls, cooldowns, pause and victory locks. It also checks keyboard taps and holds, mobile attack taps and indoor interactions.

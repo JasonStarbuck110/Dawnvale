@@ -1,3 +1,9 @@
+# Dungeon mechanics
+
+- Each dungeon has a signature mechanic in combat rooms. Check the gate or pause menu for its rule and the [visual guide](Guide.md#dungeon-mechanics) for all twenty.
+- Floods, collapsing stone, sticky slime, powder traps and rising lava change how you move during fights. Lure foes into traps or collect shields, healing blossoms and cooldown stars.
+- Mechanics use the room clock and pause with the game. Used blessings stay spent across saves. The Demon Lord speeds up the lava tide at half health.
+
 # Expanded dungeon routes
 
 - New visits to the 20 dungeons have 12–35 rooms. Briarbrook Sewers has 13, Slime Castle has 34 and Demon Castle has 35. Existing runs retain their original rooms.

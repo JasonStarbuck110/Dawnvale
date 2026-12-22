@@ -5887,7 +5887,7 @@ function gatePanel(id){
   const enter=id===19&&p.l<60?'<p><b>Requires level 60</b> · Train in the outer dungeons and meet Captain Fern.</p>':sealed?'<p><b>Sealed</b> · Follow Father’s quest and meet Captain Fern in Rosehaven.</p>':
     '<button class="gold" onclick="startRun('+id+')">'+(p.visits[id]?'Enter again':'Enter dungeon')+'</button>'
   show(d.name,'<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+'</b><br>Boss Lv '+(d.level+(id===19?5:3))+' · Recommended Lv '+d.level+'<br><small>'+flags.join(' · ')+'</small></div></div>'+
-    '<p>'+depthLore[id]+'</p><small>Defeat the sigil keepers to open the boss door. Each visit restores the monsters and treasure.</small><p>'+enter+
+    '<p>'+depthLore[id]+'</p>'+dungeonTraits.guide(d)+'<small>Defeat the sigil keepers to open the boss door. Each visit restores the monsters and treasure.</small><p>'+enter+
     '<button onclick="lootPanel(dungeons['+id+'],\'gatePanel('+id+')\')">Loot table</button></p><small>'+p.clears[id]+' clears · Your level '+p.l+(p.clears[id]&&p.l>d.level?'<br>Reduced XP at your level · Full loot':'')+'</small>')
 }
 </script>
@@ -8347,6 +8347,7 @@ function prepareRoom(keepStick=false){
   }
   delve={d,room,run,nav,clock:0,rest:.26,shield:.85,aim:null,events:[],sleep:room.tag!=='X',
     bg:dungeonBackdrop(d,room),mood:null,recentTime:0}
+  dungeonTraits.setup(delve)
   hud.classList.add('delving')
   $('locality').hidden=false
   $('toast').hidden=true
@@ -8404,6 +8405,8 @@ function usePassage(dir){
 function runInteraction(){
   const {room,run}=delve
   if(run.cave!=null)return run.done?['Exit','keeper']:null
+  const portal=dungeonTraits.portal(run,17)
+  if(portal>=0)return ['Blink','blink',portal]
   if(sealedHall(room)){
     const i=braziers.findIndex((b,n)=>!(room.lights&(1<<n))&&dist(run,b)<=28)
     if(i>=0)return ['Light brazier','light',i]
@@ -8428,6 +8431,7 @@ function useRun(){
   if(delve.run.cave!=null)return keeperMenu()
   if(!action)return
   const {room,run,d}=delve
+  if(action[1]==='blink')return dungeonTraits.blink(action[2])
   if(action[1]==='light')return lightBrazier(action[2])
   if(action[1]==='return')return leaveRun()
   if(action[1]==='chest'&&!room.used){
@@ -8461,6 +8465,7 @@ function defeatFoe(e){
   run.xp+=xp;run.kills++
   delve.recentTime=0
   if(!boss)note('+'+xp+' XP')
+  dungeonTraits.fall(delve,e)
   events.push({type:'burst',x:e.x,y:e.y-10,t:.48,col:d.tint})
   if(d.id===3)freeSlime()
   if(boss)for(const other of living(room)){
@@ -8628,6 +8633,8 @@ function pointInRun(px,py){
     const i=braziers.findIndex((b,n)=>!(room.lights&(1<<n))&&dist({x,y:y+10},b)<22)
     if(i>=0)return moveTo({x:braziers[i].x,y:136},()=>lightBrazier(i))
   }
+  const portal=dungeonTraits.portal(point,17)
+  if(portal>=0)return moveTo(delve.feature.sites[portal],()=>dungeonTraits.blink(portal))
   if(!room.used&&(room.tag==='T'||room.tag==='H')&&dist({x,y:y+9},centerSpot)<26){
     return moveTo({x:160,y:141},useRun)
   }
@@ -8664,7 +8671,8 @@ function updateDelve(x,y,dt,now){
   walking=length>.01
   if(walking){
     if(now>strikeUntil)faceVector(x,y)
-    const ds=next?Math.min(length,dt*95):dt*95
+    const step=dt*95*dungeonTraits.speed(state)
+    const ds=next?Math.min(length,step):step
     nav.walkStep(run,x/length*ds,y/length*ds)
   }
   if(next&&dist(run,next)<.01){
@@ -8687,6 +8695,8 @@ function updateDelve(x,y,dt,now){
   }
   if(keys[' ']||finger!==null)attack()
   if(overlay.hidden&&!state.victory){
+    dungeonTraits.update(state,dt,now)
+    if(!p.hp)return leaveRun(true)
     if(room.tag==='X')tickSpikeLane()
     runFoes(dt,now)
   }
@@ -8860,6 +8870,7 @@ function drawDelve(now){
   ctx.drawImage(delve.mat,-ox,-oy)
   ctx.drawImage(bg,0,0)
   dungeonAmbience(ctx,d,room,now)
+  dungeonTraits.paint(delve)
   drawDoors(now)
   drawBraziers(now)
   if(room.tag==='X')drawSpikeLane(ctx,room.traps,delve.clock)
@@ -8899,7 +8910,7 @@ function drawDelve(now){
   const recent=run.recent[0]
   const hint=delve.spellTime>0?d.spell:asleep?(mobile.matches?'Tap an enemy to approach and attack':'Click an enemy or hold Space to attack'):
     delve.recentTime>0&&recent?pickupSummary(recent.drops):runTask()
-  $text('runMessage',hint)
+  $text('runMessage',dungeonTraits.hint(delve)||hint)
   if(narrow&&run.cave==null){
     const {rows}=planSize(run)
     const gap=h-Math.ceil(285*h/innerHeight)-(oy+230)
@@ -8968,7 +8979,7 @@ function runPause(){
   const log=run.recent.map(row=>'<div><b>'+row.name+'</b> · '+row.drops.join(' · ')+'</div>').join('')
   show(d.name,'<small>Run '+p.visits[d.id]+' · '+run.kills+' foes · '+run.xp+' XP</small>'+
     '<p><button class="gold" onclick="floorMap()">Floor map</button><button onclick="relicBag()">Relics</button><button onclick="lootPanel(dungeons['+d.id+'],\'runPause()\')">Loot table</button></p>'+
-    '<p>'+controls()+'</p><small>Tap an enemy to attack or a door to walk through. Defeat the keepers to unlock the boss. Move clear of red circles to dodge.</small>'+
+    dungeonTraits.guide(d)+'<p>'+controls()+'</p><small>Tap an enemy to attack or a door to walk through. Defeat the keepers to unlock the boss. Move clear of red circles to dodge.</small>'+
     (log?'<h2>Recent loot</h2><div class="run-log">'+log+'</div>':'')+
     '<p><button onclick="exitQuestion()">Leave dungeon</button><button onclick="save();window.title()">Title screen</button></p>')
 }
