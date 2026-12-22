@@ -3091,7 +3091,7 @@ function glow(x,y,r,color){
   ellipse(x,y,r,r,g)
 }
 function stampImage(name,x,y,h,flip=false){
-  const img=art[name]
+  const img=typeof name==='string'?art[name]:name
   const m=ctx.getTransform(),scale=h*m.d/img.height
   // Snap the feet and both edges, so moving a fractional step never distorts a face.
   const height=Math.round(scale*img.height),width=Math.round(scale*img.width)
@@ -3571,7 +3571,7 @@ function journal(){
   }).join('')+'<button onclick="dungeonAtlas()">Dungeons</button>')
 }
 function setupHUD(){
-  $('avatar').innerHTML=pic(heroNames[p.i])
+  applyGear()
   $('questImage').innerHTML=pic('quest')
   $('menu').innerHTML=[['skills','Skills','tree()'],['map','Map','mapPanel()'],['bag','Gear','hero()'],['','Menu','pause()']].map(([icon,title,fn])=>'<button title="'+title+'" aria-label="'+title+'" onclick="'+fn+'">'+(icon?pic(icon):'<span class="pauseIcon" aria-hidden="true"></span>')+'<span class="caption">'+title+'</span></button>').join('')
   pot.innerHTML=pic('potion')+'<b id="count"></b><span class="caption">Potion</span>'
@@ -5719,26 +5719,26 @@ const dungeons=[
 // save keep working even after the story ends. R is a sigil keeper, T a
 // treasure room, H a healing spring. All exits are reciprocal.
 const plans=[
- ['.B.','TbR','.S.'],
- ['.B..','.bRT','bb..','TS..'],
- ['.B..','bbb.','R.bT','THS.'],
+ ['..B..','TbbRT','..b..','Sbb..'],
+ ['.B..','.bRT','bb..','A.bT','bbS.'],
+ ['.B...','bbb..','R.bAT','THS..'],
  ['.T.B.T.','.bbbbb.','TR.H.RT','.bbbbb.','.b.H.b.','TbbSbbT'],
- ['B.bT','bbR.','.S..'],
- ['.T.','Rbb','bbB','.S.'],
- ['..B.','TRb.','..bb','..ST'],
- ['B.T.','bHb.','bbR.','S.T.'],
+ ['B.bT','bbR.','.bbT','.S..'],
+ ['.T..','Rbb.','bbB.','.bAT','.S..'],
+ ['..B.','TRb.','..bb','bAST','T...'],
+ ['B.T.','bHb.','bbR.','S.AT'],
  ['.B.','bbT','R.b','bbH','TS.'],
- ['.B..','TbRT','.b..','RbbH','..S.'],
+ ['.B..','TbRT','.A..','RbbH','..S.'],
  ['..B.','.Tbb','.b.R','RbbT','.S..'],
- ['.B.T.','.bbb.','TR.HR','.bbb.','..S..'],
+ ['.B.T.','.bAb.','TR.HR','.bbb.','..S..'],
  ['B..T','bbRb','.H.b','TRbb','..S.'],
  ['.B..','TbRT','.b..','RbbH','.bT.','.S..'],
  ['...B.','TRbb.','.H.b.','.bbRT','TS...'],
- ['.B.T.','.b.R.','RbbbT','Tb.H.','.bbS.'],
+ ['.B.T.','.b.R.','RbAbT','Tb.H.','.bbS.'],
  ['B...T','bRbHb','..b.R','Tbb.b','..S.T'],
  ['T.B.T','RbbbR','..H..','bbbbb','T.S.T'],
- ['.T.B.T.','.R.b.R.','.bbbbb.','.b.H.b.','TRbbbT.','...S...'],
- ['..B..','T.b.T','RbbbR','..H..','bRbRb','T.b.T','..S..']
+ ['.T.B.T.','.R.b.R.','.bbbbb.','.b.H.b.','TRbAbT.','...S...'],
+ ['...B...','.T.b.T.','.RbbbR.','.b.H.b.','bbRbRbb','T.A.b.T','..bbb..','...S...']
 ]
 const depthLore=[
  'The old millstream runs beneath Briarbrook. At low tide, something with three heads guards the overflow.',
@@ -7867,7 +7867,9 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
       if(m==='veil')web(x+11,y-24,-19,20,glint+'c0')
       if(m==='slime')stream(x-9,y-24,9,5)
     }
+    paintRoomLayout(g,d,room,colors[m])
     for(const b of room.blocks){
+      if(b.type&&b.type!=='post')continue
       const x=b.x+(b.w>>1),y=b.y+b.h
       shade(x,y-2,(b.w>>1)+3)
       if(is('petal','grove')){
@@ -8030,7 +8032,9 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     // Each rank adds roughly half again. Defense stays small on purpose.
     const m=relicMult(id),k=1+.45*(level-1)
     const values=base.map((n,i)=>Math.round(n/2*m[i]*k))
-    if(!values.some(Boolean))values[base[1]>base[0]?1:0]=level
+    // A small primary stat can round to the same value at all three ranks.
+    const main=base[1]>base[0]?1:0
+    values[main]=Math.max(values[main],Math.max(1,Math.round(base[main]/2*m[main]))+level-1)
     const L=dungeons[id].level
     if(slot&&r.radiant){values[0]+=1+Math.round(L*.18);values[1]+=4+Math.round(L*.9)}
     return values
@@ -8268,6 +8272,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
         if(!bag.items[i]?.rank[slot])return
         const on=bag.worn[slot]!==i
         bag.worn[slot]=on?i:-1
+        applyGear()
         id=i
         notice=(on?'Equipped ':'Removed ')+titleFor(i,slot)
       }else if('recipe' in action){
@@ -8304,10 +8309,6 @@ function newFoe(d,role,x,y){
 function generateRun(d){
   const seed=Math.floor(Math.random()*0xfffffff),rand=randomStream(seed)
   const rooms=[],byCell={}
-  const formations=[
-    [[72,80],[225,148]],[[65,142],[232,82]],[[75,77],[221,77],[75,153],[221,153]],
-    [[110,85],[185,147]],[[101,141],[197,86]],[[55,72],[242,159]],[[77,117],[221,117]]
-  ]
   const plan=plans[d.id]
   const flip=p.visits[d.id]%2===1
   for(let gy=0;gy<plan.length;gy++){
@@ -8319,30 +8320,14 @@ function generateRun(d){
       const room={gx,gy,index:rooms.length,kind,tag,seed:Math.floor(rand()*1e8),exits:{},blocks:[],foes:[],seen:false,used:false}
       byCell[gx+','+gy]=room.index
       rooms.push(room)
-      if(kind==='treasure'||kind==='spring')continue
-      if(kind==='boss'){
-        room.foes.push(newFoe(d,3,160,96))
-        continue
-      }
-      const formation=formations[Math.floor(rand()*formations.length)]
-      if(kind!=='start'||d.id!==0)room.blocks=formation.map(([x,y])=>({x,y,w:22,h:16}))
-      let roles=tag==='R'?[2,rand()<.55?0:1]:[0,1]
-      if(tag==='b'&&rand()<.16)roles[0]=2
-      if(tag==='b'&&rand()<.50||tag==='R'&&d.level>=5)roles.push(rand()<.5?1:0)
-      if(tag==='S'&&d.id===0)roles=[0,0]
-      const spots=[[116,103],[207,85],[159,145],[87,136],[236,139],[156,78],[69,84]]
-      for(let j=0;j<roles.length;j++){
-        const candidates=spots.filter(([x,y])=>!room.foes.some(f=>dist(f,{x,y})<50)&&
-          room.blocks.every(b=>x<b.x-14||x>b.x+b.w+14||y<b.y-13||y>b.y+b.h+15))
-        const [x,y]=candidates[Math.floor(rand()*candidates.length)]||[160,117]
-        room.foes.push(newFoe(d,roles[j],x,y))
-      }
+      if(kind==='boss')room.foes.push(newFoe(d,3,160,96))
     }
   }
   for(const r of rooms)for(const [dir,[a,b]] of Object.entries(steps)){
     const neighbor=byCell[(r.gx+a)+','+(r.gy+b)]
     if(neighbor!=null)r.exits[dir]=neighbor
   }
+  furnishRooms(d,rooms,rand)
   return {id:d.id,seed,rooms,current:rooms.findIndex(r=>r.tag==='S'),x:160,y:170,kills:0,found:0,keys:0,xp:0,done:false,recent:[]}
 }
 function startRun(id){
@@ -8357,8 +8342,13 @@ function startRun(id){
   resume()
 }
 function prepareRoom(){
-  const run=p.run,d=run.cave==null?dungeons[run.id]:keeperData(grottos[run.cave]),room=run.rooms[run.current]
-  const boxes=room.blocks.map(b=>({x0:b.x-5,y0:b.y-2,x1:b.x+b.w+5,y1:b.y+b.h+4}))
+  const run=p.run,room=run.rooms[run.current]
+  // A save made before the expansion keeps its original map and counts.
+  const d=run.cave!=null?keeperData(grottos[run.cave]):{
+    ...dungeons[run.id],chests:run.rooms.filter(r=>r.tag==='T').length,
+    sigils:run.rooms.filter(r=>r.tag==='R').length
+  }
+  const boxes=roomBoxes(room)
   const nav=navigationFor(boxes,24,48,296,202)
   Object.assign(run,nav.freePosition(run))
   room.seen=true
@@ -8403,6 +8393,7 @@ const living=room=>room.foes.filter(e=>e.h>0)
 const centerSpot={x:160,y:123}
 function passageLock(dir){
   const {room,run,d}=delve
+  if(sealedHall(room))return 'Light both braziers'
   if(living(room).length)return 'Defeat the remaining enemies'
   if(run.rooms[room.exits[dir]]?.kind==='boss'&&run.keys<d.sigils)return 'Find the sigils · '+run.keys+'/'+d.sigils
   return ''
@@ -8424,6 +8415,10 @@ function runInteraction(){
   const {room,run}=delve
   if(!delve.victory&&groundLoot().some(dropReady))return ['Pick up','pickup']
   if(run.cave!=null)return run.done?['Exit','keeper']:null
+  if(sealedHall(room)){
+    const i=braziers.findIndex((b,n)=>!(room.lights&(1<<n))&&dist(run,b)<=28)
+    if(i>=0)return ['Light brazier','light',i]
+  }
   if(!room.used&&dist(run,centerSpot)<36){
     if(room.kind==='treasure')return ['Open chest','chest']
     if(room.kind==='spring')return ['Restore HP','spring']
@@ -8432,8 +8427,8 @@ function runInteraction(){
     if(dist(run,spot)>26)continue
     if(room.tag==='S'&&dir==='S')return ['Exit dungeon',dir]
     const next=run.rooms[room.exits[dir]]
-    if(!next||living(room).length)continue
-    return [({B:'Boss door',R:'Keeper',T:'Treasure',H:'Spring'})[next.tag]||'Next room',dir]
+    if(!next||living(room).length||sealedHall(room))continue
+    return [({B:'Boss door',R:'Keeper',T:'Treasure',H:'Spring',A:'Seal hall'})[next.tag]||'Next room',dir]
   }
   if(run.done&&room.tag==='B')return ['Return','return']
   return null
@@ -8445,6 +8440,7 @@ function useRun(){
   if(delve.run.cave!=null)return keeperMenu()
   if(!action)return
   const {room,run,d}=delve
+  if(action[1]==='light')return lightBrazier(action[2])
   if(action[1]==='return')return leaveRun()
   if(action[1]==='chest'&&!room.used){
     room.used=true;run.found++
@@ -8502,7 +8498,7 @@ function runAttack(now){
   delve.sleep=false
   const reach=runRange()
   const chosen=delve.aim?.foe
-  const list=living(room).filter(e=>dist(e,run)<reach+(e.role===3?14:4))
+  const list=living(room).filter(e=>dist(e,run)<reach+(e.role===3?14:4)&&delve.nav.clearLine(run,e))
     .sort((a,b)=>a===chosen?-1:b===chosen?1:dist(run,a)-dist(run,b))
   if(!list.length){
     if(living(room).length){last=now+245;note('Move closer or tap an enemy')}
@@ -8566,7 +8562,8 @@ function runFoes(dt,now){
     const r=dist(e,run),boss=e.role===3,rare=e.role===2,ranged=e.role===1
     const power=[4,5,7,10][e.role]+Math.floor(d.level*[2.15,2.3,2.65,3.35][e.role])
     e.timer-=dt;e.flash=Math.max(0,e.flash-dt);e.casting-=dt
-    if(e.timer<=0){
+    const sight=nav.clearLine(e,run)
+    if(e.timer<=0&&sight){
       if(boss){
         const enraged=d.level>=25&&e.h<e.max*.35
         castSpell(e,enraged&&e.turn%2===0?(d.id===3?'leap':'fan'):d.pattern,power)
@@ -8589,8 +8586,8 @@ function runFoes(dt,now){
       }
     }
     const stop=ranged?89:boss?25:14
-    if(!ranged&&r<stop+3&&e.casting<=0)hurtHero(power,now)
-    if(r>stop&&e.casting<=0){
+    if(sight&&!ranged&&r<stop+3&&e.casting<=0)hurtHero(power,now)
+    if((r>stop||!sight)&&e.casting<=0){
       const next=nav.walkRoute(e,run)[0],vx=next.x-e.x,vy=next.y-e.y
       const speed=boss?25+d.level*.35:rare?37+d.level*.5:ranged?29:32+d.level*.55
       const f=Math.min(1,dt*speed*(e.slow?.42:1)/(Math.hypot(vx,vy)||1))
@@ -8607,7 +8604,9 @@ function runFoes(dt,now){
     if(fx.wait>0){fx.wait-=dt;continue}
     fx.t-=dt
     if(fx.type==='shot'){
-      fx.x+=fx.dx*dt;fx.y+=fx.dy*dt
+      const next={x:fx.x+fx.dx*dt,y:fx.y+fx.dy*dt}
+      if(!nav.clearLine(fx,next)){fx.t=0;continue}
+      Object.assign(fx,next)
       if(dist(fx,run)<10){hurtHero(fx.damage,now);fx.t=0}
       if(fx.x<15||fx.x>305||fx.y<37||fx.y>212)fx.t=0
     }
@@ -8642,6 +8641,10 @@ function pointInRun(px,py){
     delve.aim={foe:foe[0],path:[]}
     return
   }
+  if(sealedHall(room)){
+    const i=braziers.findIndex((b,n)=>!(room.lights&(1<<n))&&dist({x,y:y+10},b)<22)
+    if(i>=0)return moveTo({x:braziers[i].x,y:136},()=>lightBrazier(i))
+  }
   if(!room.used&&(room.tag==='T'||room.tag==='H')&&dist({x,y:y+9},centerSpot)<26){
     return moveTo({x:160,y:141},useRun)
   }
@@ -8666,7 +8669,7 @@ function updateDelve(x,y,dt,now){
   if(aim?.foe){
     const foe=aim.foe
     if(foe.h<=0)state.aim=null
-    else if(dist(run,foe)<runRange()+(foe.role===3?13:3)){
+    else if(dist(run,foe)<runRange()+(foe.role===3?13:3)&&nav.clearLine(run,foe)){
       aim.path=[]
       attack()
     }else aim.path=nav.walkRoute(run,foe)
@@ -8716,6 +8719,7 @@ function delveView(){
 }
 function runTask(){
   const {d,room,run}=delve
+  if(sealedHall(room))return 'Light both braziers · '+(room.lights?1:0)+'/2'
   if(groundLoot().some(b=>!b.potionsOnly)&&!living(room).length)return 'Pick up the loot'
   if(run.cave!=null)return run.done?'Tunnel open':d.foes[3]
   if(run.done)return 'Dungeon cleared'
@@ -8871,6 +8875,7 @@ function drawDelve(now){
   ctx.drawImage(bg,0,0)
   dungeonAmbience(ctx,d,room,now)
   drawDoors(now)
+  drawBraziers(now)
   for(const fx of events)if(fx.type==='warning'&&fx.e.h>0){
     ellipse(fx.x,fx.y,fx.r,fx.r,'#ff234662')
     ctx.lineWidth=2;ctx.strokeStyle='#ff6a63'
@@ -8908,16 +8913,19 @@ function drawDelve(now){
     delve.recentTime>0&&recent?pickupSummary(recent.drops):runTask()
   $text('runMessage',hint)
   if(narrow&&run.cave==null){
-    const rows=plans[d.id].length
+    const {rows}=planSize(run)
     const gap=h-Math.ceil(285*h/innerHeight)-(oy+230)
     const scale=Math.min(20,Math.floor((gap-18)/rows))
     if(scale>=11)drawPlan(ctx,w*.5,oy+230+gap*.5,scale)
   }
 }
+function planSize(run){
+  return {rows:1+Math.max(...run.rooms.map(r=>r.gy)),cols:1+Math.max(...run.rooms.map(r=>r.gx))}
+}
 function drawPlan(g,x,y,k){
   const {d,run,room}=delve
-  const grid=plans[d.id]
-  const pos=r=>[Math.round(x+(r.gx-(grid[0].length-1)*.5)*k),Math.round(y+(r.gy-(grid.length-1)*.5)*k)]
+  const {cols,rows}=planSize(run)
+  const pos=r=>[Math.round(x+(r.gx-(cols-1)*.5)*k),Math.round(y+(r.gy-(rows-1)*.5)*k)]
   const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
   for(const r of run.rooms){
     const [u,v]=pos(r)
@@ -8926,8 +8934,8 @@ function drawPlan(g,x,y,k){
   }
   const half=Math.floor(k*.36)
   for(const r of run.rooms){
-    const [u,v]=pos(r),done=r.seen&&!living(r).length&&(!['H','T'].includes(r.tag)||r.used)
-    const col=done?'#4ea19a':({B:'#ff7371',R:'#ffb42d',S:'#92bcff',T:'#ffe38c',H:'#75ebf2'})[r.tag]||'#706384'
+    const [u,v]=pos(r),done=r.seen&&!sealedHall(r)&&!living(r).length&&(!['H','T'].includes(r.tag)||r.used)
+    const col=done?'#4ea19a':({A:'#f694ff',B:'#ff7371',R:'#ffb42d',S:'#92bcff',T:'#ffe38c',H:'#75ebf2'})[r.tag]||'#706384'
     box(u-half,v-half,half*2+1,half*2+1,r===room?'#ffffff':col)
     box(u-half+1,v-half+1,half*2-1,half*2-1,r===room?'#2f839a':'#211e38')
     if(r===room){box(u-2,v-2,5,5,'#69ffff');continue}
@@ -8935,6 +8943,7 @@ function drawPlan(g,x,y,k){
     if(k<18){box(u-2,v-2,5,5,col);continue}
     const type=({T:'chest',H:'potion',B:'demon',S:'hero'})[r.tag]
     if(type)g.drawImage(art[type],u-half+1,v-half+1,2*half-2,2*half-2)
+    if(r.tag==='A')for(const dx of [-3,2])box(u+dx,v-3,2,6,col)
     if(r.tag==='R')for(let j=-4;j<=4;j++){
       const w=4-Math.abs(j);box(u-w,v+j,2*w+1,1,col)
     }
@@ -8944,7 +8953,7 @@ function floorMap(){
   if(delve?.run.cave!=null)return keeperMenu()
   if(!delve)return
   const {d,run}=delve
-  const n=plans[d.id].length,w=plans[d.id][0].length
+  const {rows:n,cols:w}=planSize(run)
   show(d.name,'<div class="floor-layout"><canvas id="floor-plan" width="'+(w*26)+'" height="'+(n*26)+'"></canvas>'+
     '<div><b>'+runTask()+'</b><p>'+run.keys+'/'+d.sigils+' sigils · '+run.found+'/'+d.chests+' vaults</p>'+
     '<div class="plan-key"><span>You</span><span>Keeper</span><span>Boss</span><span>Vault</span><span>Cleared</span></div>'+
@@ -9236,6 +9245,7 @@ function stats(){
 function reward(x,gold=0){
   p.xp+=x;p.gold+=gold
   while(p.l<75&&p.xp>=xpGoal()){
+    levelFlashes.set(p,{})
     p.xp-=xpGoal();p.l++;p.pts+=3;if(p.l<=59&&p.l%3===2)p.sp++;p.hp=stats()[1]
     note('Level '+p.l+' · +3 stat points · '+(p.l===2?'Choose a path in Skills':p.l<=59&&p.l%3===2?'+1 skill point':'Train in Hero'))
   }
@@ -9248,9 +9258,15 @@ function syncAttack(){
   hit.setAttribute('aria-label',name)
   hit.title=name
 }
+function confirmPath(index){
+  if(p.l<2||p.path!==-1||!p.sp)return
+  const [name,,tip,first]=disciplines[p.i][index]
+  show('Choose '+name+'?',heroPortrait(p.i*3+index)+'<p>'+tip+'</p><p>Learn <b>'+first+'</b> for 1 skill point.</p><p><b>This choice is permanent for this hero.</b></p><button class="gold" onclick="choosePath('+index+')">Choose '+name+'</button>','tree()')
+}
 function choosePath(index){
   if(p.l<2||p.path!==-1||p.sp<1||!disciplines[p.i][index])return
   p.path=index
+  applyGear()
   learn(0)
 }
 function canLearn(i){
@@ -9264,23 +9280,15 @@ function learn(i){
   p.hp+=stats()[1]-old
   syncAttack();save();tree()
 }
-function resetPath(){
-  if(p.path<0||delve)return
-  // Never make restudying a path into a source of healing.
-  const healthLost=stats()[1]-p.hp
-  p.sp+=p.skills.reduce((sum,n)=>sum+n,0);p.skills=[0,0,0,0];p.path=-1
-  p.hp=Math.max(1,stats()[1]-healthLost);p.combo=0
-  syncAttack();save();tree()
-}
 function tree(){
   tutorialEvent('skills')
   const details='<div class="path-meta">Lv '+p.l+' · '+p.sp+' skill point'+(p.sp===1?'':'s')+' · Every 3 levels through 59 + errands</div>'
   if(p.path<0){
     const buttons=disciplines[p.i].map(([name,color,tip,first,passive,mid,final],i)=>
-      '<button class="path-card" style="--accent:'+color+'" onclick="choosePath('+i+')" '+(p.l<2||!p.sp?'disabled':'')+'>'+
+      '<button class="path-card" style="--accent:'+color+'" onclick="confirmPath('+i+')" '+(p.l<2||!p.sp?'disabled':'')+'>'+
       '<span class="path-icon">'+pathIcon(p.i*3+i)+'</span><span><b>'+name+'</b><small>'+tip+'</small>'+
       '<span class="path-steps">'+first+' → '+mid+' → '+final+'</span></span></button>').join('')
-    show(classes[p.i]+' paths',details+'<p>'+(p.l<2?'Start with '+moves[p.i]+'. Choose a path at level 2.':'Choose a path to learn its first attack for 1 point.')+'</p><div class="path-choices">'+buttons+'</div>')
+    show(classes[p.i]+' paths',details+'<p>'+(p.l<2?'Start with '+moves[p.i]+'. Choose a path at level 2.':'Choose a permanent path for 1 skill point.')+'</p><div class="path-choices">'+buttons+'</div>')
   }else{
     const path=disciplines[p.i][p.path]
     const benefits=['+3 power','+9 HP · +'+(pathId()===3?'2':'1')+' defense','+4 power · +3 HP','+4 power · +6 HP · +1 defense']
@@ -9290,13 +9298,9 @@ function tree(){
       return '<button class="path-node" '+(!canLearn(i)?'disabled':'')+' onclick="learn('+i+')"><b>'+path[i+3]+'</b><small>'+benefit+'</small>'+
       '<span class="path-ranks">'+Array.from({length:pathCaps[i]},(_,n)=>'<i class="'+(n<lvl?'lit':'')+'"></i>').join('')+'</span><span>'+condition+'</span></button>'
     }).join('')
-    const change=delve?'':'<button onclick="confirmPathReset()">Change path</button>'
-    show(path[0]+' · '+classes[p.i],details+'<p>'+path[2]+'</p><div class="path-tree" style="--accent:'+path[1]+'">'+grid+'</div><p><button onclick="resume()">Back</button>'+change+'</p>','')
+    show(path[0]+' · '+classes[p.i],details+'<p>'+path[2]+'</p><div class="path-tree" style="--accent:'+path[1]+'">'+grid+'</div><p><button onclick="resume()">Back</button></p>','')
   }
   panel.classList.add('paths-panel')
-}
-function confirmPathReset(){
-  show('Change path?','<p>Return your skill points and choose again. Your current techniques and their stat bonuses will be removed.</p><button onclick="resetPath()">Return points</button>','tree()')
 }
 function reach(){return ranges[p.i]+p.skills[2]*10+(pathId()===6?85:0)}
 function hurtAmount(power){
@@ -9371,22 +9375,23 @@ function magicBolt(x,y,scale,color){
 </script>
 <script>// The three upper-body poses share the original 21 x 24 head sprites.
 // Allow extra space around the feet for the reach of a sword or drawn bow.
-const drawHeroMotion=(()=>{
-  const W=51,H=46,leftEdge=15,topEdge=12,foot=topEdge+24
+const {drawHeroMotion,heroMotionFrame,heroPortrait}=(()=>{
+  const W=61,H=54,leftEdge=20,topEdge=14,foot=topEdge+24
   const palette={
     x:'#35223a',s:'#e69369',f:'#ffcf92',o:'#fff5cb',u:'#a4c0d9',g:'#ffdb63',y:'#df8e34',
     b:'#733938',n:'#aa572f',h:'#e88b3b',r:'#f34641',d:'#ab2850',B:'#243979',
     a:'#4257cc',A:'#5591fa',c:'#75edfe',T:'#185057',J:'#21835c',G:'#57bd57',L:'#b9ed6e',
     w:'#ffffff',v:'#ba85ff'
   }
-  function poseArt(id,face,stage,tint){
+  function poseArt(id,face,stage,tint,preview=null){
     const img=document.createElement('canvas')
     img.width=W;img.height=H
     const g=img.getContext('2d')
     g.translate(leftEdge,topEdge)
     const side=face==='Right',back=face==='Back'
     const mage=id===0,sword=id===1
-    const pal={...palette,m:tint}
+    const weapon=(x,y,dx,dy,phase=-1)=>weaponArt.paint(g,id,p.form||0,p.gear[0],x,y,dx,dy,phase)
+    const pal={...palette,...pathOutfit(preview??pathId()),m:tint}
     const box=(c,x,y,w=1,h=1)=>{
       g.fillStyle=pal[c]
       g.fillRect(Math.round(x),Math.round(y),w,h)
@@ -9418,20 +9423,31 @@ const drawHeroMotion=(()=>{
     }
     // In the passing pose, tuck the trailing heel up beneath the cloak.
     // Retain the walking sprite's equipment, silhouette and palette.
-    if(stage===3){
-      const sprite=art[heroNames[id]+face]
+    if(stage>=3){
+      const suffix=['','','0','1'][stage-3]
+      const sprite=preview==null?heroBodies[heroNames[id]+face+suffix]:heroBody(face,suffix,preview)
       g.drawImage(sprite,0,0)
-      g.clearRect(5,22,11,2)
-      if(side){
-        stamp(6,21,'.xxxxx.xx. xnnxbnnnx. .xxxxxxxx.')
-      }else{
-        stamp(5,22,'xnnnx.xbbbx xxxxx..xxx.')
-        if(!mage){
-          stamp(11,21,'xnnnx')
-          stamp(11,22,'.xxx.')
-          g.clearRect(11,23,5,1)
+      if(stage===3){
+        g.clearRect(5,22,11,2)
+        if(side){
+          stamp(6,21,'.xxxxx.xx. xnnxbnnnx. .xxxxxxxx.')
+        }else{
+          stamp(5,22,'xnnnx.xbbbx xxxxx..xxx.')
+          if(!mage){
+            stamp(11,21,'xnnnx')
+            stamp(11,22,'.xxx.')
+            g.clearRect(11,23,5,1)
+          }
         }
       }
+      const swing=[0,0,1,-1][stage-3]
+      const x=mage?18:sword?17:20,y=(!mage&&!sword&&p.form===1?14:side?18:17)+swing
+      const sleeve=sword?'u':mage?'a':'J'
+      arm(side?13:14,16,x,y,sleeve)
+      if(mage)weapon(x,y,2+swing,-10)
+      else if(sword)weapon(x,y,(side?10:7)+swing,side?-6:-10)
+      else weapon(x,y,1,0)
+      mitt(x,y,sleeve)
       return img
     }
     // Crouch for the windup and plant the front foot for the strike.
@@ -9500,7 +9516,7 @@ const drawHeroMotion=(()=>{
     }
     function head(){
       const dx=lean+(side&&stage===1?1:0),dy=sink+(back?-1:0)
-      const sprite=art[heroNames[id]+face]
+      const sprite=heroBodies[heroNames[id]+face]
       if(sword)g.drawImage(sprite,0,0,21,14,dx,dy,21,14)
       else{
         // Separate the hat brim and hood from the weapon at the right cheek.
@@ -9515,21 +9531,6 @@ const drawHeroMotion=(()=>{
         line('b',1,lean+13,14+dy,lean+8,19+dy)
       }
     }
-    function blade(x,y,tx,ty){
-      const d=Math.hypot(tx-x,ty-y)
-      const a=(tx-x)/d,b=(ty-y)/d
-      const u=Math.round(x+a*2),v=Math.round(y+b*2)
-      const h=Math.round(tx-a*2),k=Math.round(ty-b*2)
-      line('x',3,x-2*a,y-2*b,u,v,tx,ty)
-      line('x',4,u,v,h,k)
-      line('u',2,u,v,h,k)
-      line('o',1,u,v,tx,ty)
-      line('w',1,h,k,tx,ty)
-      line('x',3,u-2*b,v+2*a,u+2*b,v-2*a)
-      line('g',1,u-2*b,v+2*a,u+2*b,v-2*a)
-      box('y',u,v)
-      line('y',1,x-2*a,y-2*b,x,y)
-    }
     function swordHand(){
       const frames=side?
         [[13,12,8,1],[21,15,33,13],[19,18,27,26]]:
@@ -9537,7 +9538,7 @@ const drawHeroMotion=(()=>{
         [[17,14,22,4],[15,19,18,31],[7,19,-4,22]]
       const [x,y,u,v]=frames[stage]
       arm(shoulder+(side?1:4),16+sink,x,y,'u')
-      blade(x,y,u,v)
+      const tip=weapon(x,y,u-x,v-y)
       stamp(x-1,y-1,'xxx xfx xsx .x.')
       if(stage===1){
         if(side){
@@ -9550,12 +9551,12 @@ const drawHeroMotion=(()=>{
           line('m',2,23,14,24,19,22,26,18,30,11,31)
           line('w',1,24,14,25,19,23,26,18,31,11,32)
         }
-        star(u,v,3)
+        star(...tip,3)
       }else if(stage===2){
         if(side)line('o',1,31,19,29,23,27,26,23,27)
         else if(back)line('o',1,10,-3,3,-2,-2,3)
         else line('o',1,14,30,5,29,-1,26,-5,22)
-        star(u,v)
+        star(...tip)
       }
     }
     function staffHand(){
@@ -9563,14 +9564,10 @@ const drawHeroMotion=(()=>{
         [[13,12,10,1],[20,15,29,12],[17,17,23,10]]:
         back?[[17,11,18,1],[16,9,15,-2],[17,13,20,4]]:
         [[17,12,20,2],[12,18,13,26],[16,16,21,22]]
-      const [x,y,u,v]=poses[stage]
-      const dx=Math.round((x-u)*.53),dy=Math.round((y-v)*.53)
+      const [x,y,tx,ty]=poses[stage]
       arm(shoulder+3,16+sink,x,y,'a')
-      line('x',3,x+dx,y+dy,u,v)
-      line('b',1,x+dx,y+dy,u,v)
-      box('g',x+dx,y+dy)
+      const [u,v]=weapon(x,y,tx-x,ty-y)
       mitt(x,y,'a')
-      stamp(u-3,v-3,'.xxxxx. xgggggx xgmwmgy xgwmwgx xgmmmgy .xgggx. ..xxx..')
       star(u-4,v-3,2)
       if(stage===1){
         star(u+4,v+1,3);star(u-2,v+4);star(u+2,v-4)
@@ -9580,19 +9577,13 @@ const drawHeroMotion=(()=>{
     function bowHands(){
       // Bend the limbs inward as the string is pulled. The third pose shows
       // the string sprung straight with the archer's elbow still drawn back.
-      const grip=side?[18,21,20][stage]:back?[12,11,11][stage]:[13,15,13][stage]
+      const grip=side?[18,21,20][stage]:back?[12,11,11][stage]:[15,17,15][stage]
       const level=side?[17,15,16][stage]:back?[7,0,1][stage]:[18,20,20][stage]
-      const long=stage===1?6:8,curve=stage===1?5:3
       const pos=(a,b)=>side?[grip+a,level+b]:[grip+b,level+a*(back?-1:1)]
-      const draw=stage===2?-curve:stage===1?-13:-6
-      const [x,y]=pos(draw,0)
+      const [x,y]=pos(stage===1?-13:-6,0)
       arm(shoulder+4,16+sink,grip,level,'G')
       arm(shoulder-4,16+sink,x,y,'G')
-      const arc=[...pos(-curve,-long),...pos(-1,-long+3),...pos(0,0),...pos(-1,long-3),...pos(-curve,long)]
-      line('x',3,...arc)
-      line('g',1,...arc)
-      const string=[...pos(-curve,-long),x,y,...pos(-curve,long)]
-      line('o',1,...string)
+      weapon(grip,level,side?1:0,side?0:back?-1:1,stage)
       if(stage!==2){
         const end=stage===0?8:4
         line('x',3,x,y,...pos(end,0))
@@ -9602,7 +9593,7 @@ const drawHeroMotion=(()=>{
         box('w',...pos(end,0))
       }else star(...pos(5,0))
       stamp(grip-1,level-1,'xxx xfx xsx .x.')
-      if(!back)stamp(x-1+(stage===2?-3:0),y-1,'xxx xfx xsx .x.')
+      if(!back)stamp(x-1,y-1,'xxx xfx xsx .x.')
     }
     boots()
     cloak()
@@ -9620,23 +9611,28 @@ const drawHeroMotion=(()=>{
     }
     return img
   }
-  return function drawHeroMotion(x,y,h,now,attacking=true,canWalk=true){
-    const face=sideFacing?'Right':backFacing?'Back':''
-    const frames=['','0','2','1']
-    const move=walking&&canWalk
-    const step=move?Math.floor(now/92)%4:0
-    const strike=attacking&&strikeUntil>now
-    const unit=h/24
-    if(!strike&&step!==2){
-      stampImage(heroNames[p.i]+face+frames[step],x,y-(step?unit:0),h,left)
-      return
-    }
-    const stage=strike?Math.min(2,Math.max(0,Math.floor((300-(strikeUntil-now))/100))):3
-    const tint=strike?pathColor():'#75edfe'
+  function heroMotionFrame(face,stage,tint='#75edfe'){
     const key='motion'+p.i+face+stage+tint
-    if(!art[key])art[key]=poseArt(p.i,face,stage,tint)
-    stampImage(key,x,y+(H-foot)*unit,H*unit,left)
+    return art[key]??=poseArt(p.i,face,stage,tint)
   }
+  function drawHeroMotion(x,y,h,now,attacking=true,canWalk=true){
+    const face=sideFacing?'Right':backFacing?'Back':''
+    const step=walking&&canWalk?Math.floor(now/92)%4:0
+    const strike=attacking&&strikeUntil>now
+    const stage=strike?clamp(Math.floor((300-(strikeUntil-now))/100),0,2):[4,5,3,6][step]
+    const frame=heroMotionFrame(face,stage,strike?pathColor():undefined)
+    const bob=!strike&&step&&step!==2?1:0
+    stampImage(frame,x,y+(H-foot-bob)*h/24,H*h/24,left)
+    drawLevelFlash(x,y,h/24,now)
+  }
+  function heroPortrait(preview=null){
+    const frame=preview==null?heroMotionFrame('',4):poseArt(p.i,'',4,pathColor(),preview)
+    const portrait=document.createElement('canvas')
+    portrait.width=32;portrait.height=28
+    portrait.getContext('2d').drawImage(frame,2-leftEdge,1-topEdge)
+    return '<img alt="" class="'+(preview==null?'':'portrait')+'" src="'+portrait.toDataURL()+'">'
+  }
+  return {drawHeroMotion,heroMotionFrame,heroPortrait}
 })()
 </script>
 <script>// The two numeric gear tiers are equipped items. A saved bag keeps every
@@ -9715,24 +9711,8 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
     return drops
   }
 
-  // Small native pixel icons. The blade, bow, staff and vest share the same
-  // metal trim, so a piece has the same appearance in all three menus.
+  // Weapons share their art with the hero. Vests and materials use 16px icons.
   const patterns={
-    blade:[
-      '             xxx','            xhx','           xhsx','          xhsx',
-      '         xhsx','        xhsx','   xx  xhsx','   xgxxhsx','    xghsx',
-      '     xggxx','    xbxggx','   xbx xx','  xbx',' xgx','  x'
-    ],
-    staff:[
-      '         xxx','       xxhhsx','      xghkhgsx','      xghskgsx',
-      '      xgxhdxgx','       xggggx','       xbgxx','      xgx','     xbx',
-      '    xbx','   xbx','  xbx',' xgx','  x'
-    ],
-    bow:[
-      '      xxxx','     xgggsxx','      xxxxghx','       x  xghx','      x    xgsx',
-      '     x     xgsx','    x      xhsx','   x       xhsx','  x        xgsx',
-      ' x         xgsx','x         xgsx','xxxxxxxxxxgsx','        xggx','         xx'
-    ],
     vest:[
       '   xxx   xxx','  xhhsx xhhsx',' xhhdsxxxdhhsx',' xhshdhhdhshsx',
       ' xhsxhssshxssx','  xxxhshshxxx','    xshkhx','    xshshx','    xggggx',
@@ -9782,7 +9762,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
     cache.set(name,'<img alt="" src="'+c.toDataURL()+'">')
     return cache.get(name)
   }
-  const itemIcon=(slot,tier)=>icon(slot?'vest':['staff','blade','bow'][p.i],tier)
+  const itemIcon=(slot,tier)=>slot?icon('vest',tier):weaponArt.icon(p.i,p.form||0,tier)
   const row=(image,title,details,action='',state='')=>
     '<div class="bag-row '+state+'">'+image+'<div><b>'+title+'</b><small>'+details+'</small></div>'+action+'</div>'
   const button=(action,title,enabled=true,active=false)=>
@@ -9876,6 +9856,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
         const [slot,tier]=ids
         if(!p.bag.owned[slot]?.includes(tier)||p.l<requires[tier])return
         p.gear[slot]=tier
+        applyGear()
         feedback='Equipped '+gear(slot)
       }else if(action==='make'){
         const r=rows[ids[0]]
@@ -9923,7 +9904,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
       if(action==='buy'){
         const o=offers[ids[0]]
         if(!o?.available()||p.gold<o.cost)return
-        p.gold-=o.cost;o.buy();feedback='Bought '+o.name
+        p.gold-=o.cost;o.buy();applyGear();feedback='Bought '+o.name
       }else if(action==='sell'){
         const o=forSale[ids[0]]
         if(!o||o.stock[o.index]<=0)return
@@ -10561,10 +10542,7 @@ function abilitySpec(key){
 }
 function abilityIcon(key){if(key==='potion')return pic('potion');const [motif,ramp]=abilitySpec(key);return arsenalSprite(motif,ramp)}
 function shortAbilityName(key){return abilitySpec(key)[2]}
-function weaponFormIcon(form){
- const specs=[[['staff','water'],['staff','fire'],['wand','water']],[['sword','silver'],['greatsword','blade'],['rapier','gold']],[['bow','ranger'],['longbow','gold'],['shortbow','aim']]];
- return arsenalSprite(...specs[p.i][form])
-}
+function weaponFormIcon(form){return weaponArt.icon(p.i,form,p.gear[0])}
 function jobIcon(type){return arsenalSprite(...({hunt:['scroll','gold'],dungeon:['gate','stone'],ruin:['monolith','storm'],boss:['crown','fire']}[type]||['scroll','gold']))}
 function renderHotbar(now=performance.now()){
   if(!p)return;
@@ -10686,7 +10664,7 @@ function weaponStylePanel(){
 function equipWeaponForm(i){
   ensureArsenal();if(![0,1,2].includes(i))return;
   if(!p.forms.includes(i)){if(p.l<5||p.bag.stock[0]<3||p.bag.stock[1]<3||p.gold<12)return;p.bag.stock[0]-=3;p.bag.stock[1]-=3;p.gold-=12;p.forms.push(i)}
-  p.form=i;save();weaponStylePanel()
+  p.form=i;applyGear();save();weaponStylePanel()
 }
 
 // Regional expeditions: four independent jobs per settlement, relic puzzles and named field bosses.
@@ -11466,7 +11444,7 @@ function aliveScene(c){return overlay.hidden&&(!c.dg||delve===c.tok&&!delve.run.
 // ---- targeting ------------------------------------------------------------------
 function foesNear(c,range,from=c.o){
   let all=c.foes().filter(e=>dist(from,e)<range/(c.dg?tileUnit:1)*1+(c.dg&&e.role===3?14:0))
-  if(!c.dg)all=all.filter(e=>terrainClear(c.o,e))
+  all=all.filter(e=>c.dg?delve.nav.clearLine(c.o,e):terrainClear(c.o,e))
   all.sort((a,b)=>dist(a,from)-dist(b,from))
   const aimed=delve?.aim?.foe
   if(aimed&&all.includes(aimed)){all.splice(all.indexOf(aimed),1);all.unshift(aimed)}
@@ -11988,30 +11966,24 @@ const gearTiers=[null,
   ['#ffb35c','#f0553c','#9e2634','#fff0a8'],      // Phoenix
   ['#fff7d6','#ffd88a','#d8964a','#ffffff']       // Dawnforged
 ]
+// Keep the original artwork for hero selection. Strip the baked-in starter
+// weapons from copies before applying armour and composing the hand poses.
+const heroBodies={}
 let gearSignature=''
-const heroBase={}
-function heroSources(){
-  // Keep one pristine copy of the original sprites.
-  const names=heroNames[p.i],out=[]
-  for(const face of ['','Right','Back'])for(const f of ['','0','1'])out.push(names+face+f)
-  for(const n of out)if(!heroBase[n]){
-    const src=art[n]
-    const c=document.createElement('canvas');c.width=src.width;c.height=src.height
-    c.getContext('2d').drawImage(src,0,0);heroBase[n]=c
-  }
-  return out
-}
-const lum=(r,g,b)=>(r*.3+g*.59+b*.11)/255
-function recolor(data,test,rampFor){
-  for(let i=0;i<data.data.length;i+=4){
-    if(data.data[i+3]<40)continue
-    const x=(i/4)%data.width,y=Math.floor(i/4/data.width)
-    const r=data.data[i],g=data.data[i+1],b=data.data[i+2]
-    const hex=((r<<16)|(g<<8)|b).toString(16).padStart(6,'0')
-    const to=test(hex,x,y)
-    if(!to)continue
-    const c=hexRgb(rampFor(to,x,y))
-    data.data[i]=c[0];data.data[i+1]=c[1];data.data[i+2]=c[2]
+function clearStarter(g,id,side){
+  if(id===0){
+    g.clearRect(17,6,4,18)
+    if(side)g.fillRect(16,10,1,3)
+  }else if(id===1){
+    g.clearRect(16,15,5,9)
+    g.fillRect(15,15,1,6)
+    if(side){
+      g.clearRect(14,16,2,5)
+      g.fillRect(14,16,1,5)
+    }
+  }else{
+    g.clearRect(16,11,5,13)
+    g.fillRect(15,11,1,10)
   }
 }
 // Colours used by the three base sprites (see Dawnvale art).
@@ -12024,62 +11996,262 @@ const relicTierNames=[[1,'Crude'],[5,'Fine'],[12,'Superior'],[22,'Exquisite'],[3
 function relicTierIndex(id){const L=dungeons[id].level;let t=0;relicTierNames.forEach(([n],i)=>{if(L>=n)t=i});return t}
 const relicTierName=id=>relicTierNames[relicTierIndex(id)][1]
 const relicTierColor=id=>['#b9b3a8','#8fe08a','#7fc4ff','#c79bff','#ffcf5a','#ff8a5a','#ff5a7a'][relicTierIndex(id)]
-function applyGear(force=false){
+function applyGear(){
   if(!p||!art[heroNames[p.i]])return
   const bag=p.relics||{items:{},worn:[-1,-1]}
-  const sig=[p.i,p.gear?.[0]||0,p.gear?.[1]||0,bag.worn.join(),Object.values(bag.items).map(r=>r.rank.join('')).join('|')].join(':')
-  if(sig===gearSignature&&!force)return
+  const sig=[p.i,p.gear[0],p.gear[1],p.form||0,p.path,bag.worn[1]].join(':')
+  if(sig===gearSignature)return
+  for(const face of ['','Right','Back'])for(const step of ['','0','1']){
+    heroBodies[heroNames[p.i]+face+step]=heroBody(face,step,pathId())
+  }
   gearSignature=sig
-  const hues=heroHues[p.i],armor=gearTiers[Math.min(12,p.gear?.[0+1]||0)],weapon=gearTiers[Math.min(12,p.gear?.[0]||0)]
+  for(const k of Object.keys(art))if(k.startsWith('motion'))delete art[k]
+  $('avatar').innerHTML=heroPortrait()
+}
+function heroBody(face,step,discipline){
+  const bag=p.relics
+  const hues=heroHues[p.i],armor=gearTiers[p.gear[1]]
   const worn=bag.worn.map((id,s)=>id>=0&&bag.items[id]?.rank[s]?id:-1)
   const helmColor=worn[1]>=0?relicColorOf(worn[1]):null
-  for(const n of heroSources()){
-    const base=heroBase[n],c=document.createElement('canvas');c.width=base.width;c.height=base.height
-    const g=c.getContext('2d');g.drawImage(base,0,0)
-    const img=g.getImageData(0,0,c.width,c.height),W=c.width
-    const px=(x,y)=>(y*W+x)*4
-    const set=(x,y,hex)=>{if(x<0||y<0||x>=W||y>=c.height)return;const o=px(x,y),v=hexRgb(hex);img.data[o]=v[0];img.data[o+1]=v[1];img.data[o+2]=v[2];img.data[o+3]=255}
-    const hexAt=(x,y)=>{const o=px(x,y);return img.data[o+3]<40?null:((img.data[o]<<16)|(img.data[o+1]<<8)|img.data[o+2]).toString(16).padStart(6,'0')}
-    const opaqueRow=y=>{let a=-1,b=-1;for(let x=0;x<W;x++)if(img.data[px(x,y)+3]>=40){if(a<0)a=x;b=x}return [a,b]}
-    let top=0;while(top<c.height&&opaqueRow(top)[0]<0)top++
-    // Headgear
-    if(helmColor){
-      const k=ramp(helmColor)
-      const map=p.i===1?{e88b3b:'#cfd9e6',aa572f:'#98a9c3','733938':'#55637f'}:{[hues.hat[0]]:k.lt,[hues.hat[1]]:k.md,[hues.hat[2]]:k.sh}
-      for(let y=0;y<=hues.hatRows;y++)for(let x=0;x<W;x++){const h=hexAt(x,y);if(h&&map[h])set(x,y,map[h])}
-      const [a,b]=opaqueRow(top+3),cx=Math.round((a+b)/2)
-      if(p.i===1){for(const [dx,dy,col] of [[-1,0,k.md],[0,0,k.lt],[1,0,k.md],[-1,1,k.md],[0,1,k.md],[1,1,k.sh]])set(cx+dx,Math.max(0,top-1)+dy,col);set(cx,Math.max(0,top-1),'#ffffff')}
-      if(p.i===2){for(const [dx,dy] of [[3,1],[4,2],[4,3],[3,3]])set(cx+dx,top+dy,k.lt);set(cx+3,top+2,k.md)}
-      if(p.i===0){
-        for(let y=5;y<=7;y++){const row=[];for(let x=0;x<W;x++)if(hexAt(x,y)==='ffdb63')row.push(x);if(row.length){set(row[Math.floor(row.length/2)],y,'#ffffff');break}}
-        set(cx,top+1,k.hi)
-      }
+  const n=heroNames[p.i]+face+step
+  const base=art[n],c=document.createElement('canvas');c.width=base.width;c.height=base.height
+  const g=c.getContext('2d');g.drawImage(base,0,0)
+  g.fillStyle='#35223a'
+  clearStarter(g,p.i,face==='Right')
+  const img=g.getImageData(0,0,c.width,c.height),W=c.width
+  const px=(x,y)=>(y*W+x)*4
+  const set=(x,y,hex)=>{if(x<0||y<0||x>=W||y>=c.height)return;const o=px(x,y),v=hexRgb(hex);img.data[o]=v[0];img.data[o+1]=v[1];img.data[o+2]=v[2];img.data[o+3]=255}
+  const hexAt=(x,y)=>{const o=px(x,y);return img.data[o+3]<40?null:((img.data[o]<<16)|(img.data[o+1]<<8)|img.data[o+2]).toString(16).padStart(6,'0')}
+  const opaqueRow=y=>{let a=-1,b=-1;for(let x=0;x<W;x++)if(img.data[px(x,y)+3]>=40){if(a<0)a=x;b=x}return [a,b]}
+  let top=0;while(top<c.height&&opaqueRow(top)[0]<0)top++
+  // Headgear
+  if(helmColor){
+    const k=ramp(helmColor)
+    const map=p.i===1?{e88b3b:'#cfd9e6',aa572f:'#98a9c3','733938':'#55637f'}:{[hues.hat[0]]:k.lt,[hues.hat[1]]:k.md,[hues.hat[2]]:k.sh}
+    for(let y=0;y<=hues.hatRows;y++)for(let x=0;x<W;x++){const h=hexAt(x,y);if(h&&map[h])set(x,y,map[h])}
+    const [a,b]=opaqueRow(top+3),cx=Math.round((a+b)/2)
+    if(p.i===1){for(const [dx,dy,col] of [[-1,0,k.md],[0,0,k.lt],[1,0,k.md],[-1,1,k.md],[0,1,k.md],[1,1,k.sh]])set(cx+dx,Math.max(0,top-1)+dy,col);set(cx,Math.max(0,top-1),'#ffffff')}
+    if(p.i===2){for(const [dx,dy] of [[3,1],[4,2],[4,3],[3,3]])set(cx+dx,top+dy,k.lt);set(cx+3,top+2,k.md)}
+    if(p.i===0){
+      for(let y=5;y<=7;y++){const row=[];for(let x=0;x<W;x++)if(hexAt(x,y)==='ffdb63')row.push(x);if(row.length){set(row[Math.floor(row.length/2)],y,'#ffffff');break}}
+      set(cx,top+1,k.hi)
     }
-    // Armour plates and trim follow the vest grade.
-    if(armor){
-      const map={};hues.body.slice(0,3).forEach((h,i)=>map[h]=armor[i])
-      for(let y=hues.bodyFrom;y<c.height-3;y++)for(let x=0;x<W;x++){const h=hexAt(x,y);if(h&&map[h])set(x,y,map[h])}
-      const [a,b]=opaqueRow(hues.bodyFrom+1)
-      for(const x of [a+1,a+2,b-2,b-1])for(const y of [hues.bodyFrom,hues.bodyFrom+1])set(x,y,y===hues.bodyFrom?armor[3]:armor[0])
-      if(p.gear[1]>=3){const mid=Math.round((a+b)/2);set(mid,hues.bodyFrom+3,armor[3])}
-    }
-    // Weapon grade colours the staff orb, blade or bow limbs.
-    if(weapon){
-      for(let y=0;y<c.height;y++)for(let x=0;x<W;x++){
-        const h=hexAt(x,y);if(!h)continue
-        if(p.i===0&&h==='75edfe')set(x,y,weapon[0])
-        else if(p.i===1&&h==='a4c0d9')set(x,y,weapon[0])
-        else if(p.i===2&&x>=15&&h==='aa572f')set(x,y,weapon[1])
-        else if(p.i===2&&x>=15&&h==='733938')set(x,y,weapon[2])
-      }
-    }
-    g.putImageData(img,0,0)
-    c.src=c.toDataURL()
-    art[n]=c
   }
-  for(const k of Object.keys(art))if(k.startsWith('motion'))delete art[k]
+  // Armour plates and trim follow the vest grade.
+  if(armor){
+    const map={};hues.body.slice(0,3).forEach((h,i)=>map[h]=armor[i])
+    for(let y=hues.bodyFrom;y<c.height-3;y++)for(let x=0;x<W;x++){const h=hexAt(x,y);if(h&&map[h])set(x,y,map[h])}
+    const [a,b]=opaqueRow(hues.bodyFrom+1)
+    for(const x of [a+1,a+2,b-2,b-1])for(const y of [hues.bodyFrom,hues.bodyFrom+1])set(x,y,y===hues.bodyFrom?armor[3]:armor[0])
+    if(p.gear[1]>=3){const mid=Math.round((a+b)/2);set(mid,hues.bodyFrom+3,armor[3])}
+  }
+  dressHero(discipline,face==='Right',face==='Back',hexAt,set)
+  g.putImageData(img,0,0)
+  return c
 }
-setInterval(()=>{try{applyGear()}catch(e){console.error(e)}},350)
+
+// Three cloth tones and a trim color per discipline. Keep faces and hands
+// untouched, and let equipped helms and vests retain their own metal colors.
+const pathCloth=[
+  ['#ff9944','#cf3d2a','#80203d','#fff697'],
+  ['#8affff','#199dda','#294fa4','#ebfdff'],
+  ['#dc9eff','#8250db','#412775','#ffe76c'],
+  ['#ceeeff','#4f7ec4','#263571','#63bfff'],
+  ['#fff8e3','#e4ae47','#935528','#ffffbf'],
+  ['#ffdfc6','#b83756','#561e43','#ff663c'],
+  ['#ffd971','#c37136','#723842','#ffe8b1'],
+  ['#b4ef65','#359669','#124957','#a9ffed'],
+  ['#b591ec','#5b407e','#2e254c','#baff59']
+]
+function pathOutfit(id){
+  if(id<0)return {}
+  const [hi,mid,lo,trim]=pathCloth[id]
+  if(id<3)return {A:hi,a:mid,B:lo,g:trim}
+  if(id<6)return {A:hi,a:mid,B:lo,r:trim,d:mid}
+  return {G:hi,J:mid,T:lo,g:trim}
+}
+function dressHero(id,side,back,get,set){
+  if(id<0)return
+  const [hi,mid,lo,trim]=pathCloth[id]
+  const dyes={'5591fa':hi,'4257cc':mid,'243979':lo,'57bd57':hi,'21835c':mid,'185057':lo,
+    'f34641':trim,'ab2850':mid}
+  if(id<3||id>5)dyes.ffdb63=trim
+  for(let y=0;y<22;y++)for(let x=0;x<18;x++){
+    const c=dyes[get(x,y)]
+    if(c)set(x,y,c)
+  }
+  // Flame, wave, bolt, plumed visor, winged coronet, headband and hoods.
+  const marks=[
+    ['..t..','.tht.','tmwh.','.tt..'],
+    ['...hh','..hwh','.hwtt','..hh.'],
+    ['..ttt','.ttt.','tttt.','..t..','.t...'],
+    ['..xx..','.xtthx','xthmx.','xmmx..','.xx...'],
+    ['t...t...t','ht.hwh.th','.ttttttt.','..hhthh..'],
+    ['x..x..','htthtx','.xthtx','...xx.'],
+    ['....x','...xh','..xht','.xhtx','xhtx.','ttx..'],
+    ['...x..','..xtxx','.xtthx','xtthx.','.xxx..'],
+    ['..t..','.tht.','..t..']
+  ]
+  const colors={t:trim,x:'#35223a',h:hi,m:mid,w:'#ffffff',l:lo}
+  function stamp(x,y,rows){
+    rows.forEach((row,j)=>[...row].forEach((k,i)=>{if(colors[k])set(x+i,y+j,colors[k])}))
+  }
+  if(id===3||id===4){
+    for(let y=1;y<=8;y++)for(let x=2;x<=17;x++){
+      const c=get(x,y)
+      if(c&&c!=='35223a')set(x,y,y===7?lo:x<8?hi:mid)
+    }
+    if(!back)stamp(side?6:4,7,[id===3?'hhhhmmtmmmmm':'ttttthwhtttt','xxxxxxxxxxxx'])
+  }
+  if(id===5){
+    stamp(4,7,['ttttttttttttt','mmmmmmmmmmmmm'])
+    stamp(1,8,marks[id])
+  }else if(id===8){
+    if(!back)stamp(side?11:6,11,[side?'mmmlmx':'mmmmmmmmm',side?'llllx':'lllllllll'])
+    stamp(side?7:8,4,marks[id])
+  }else stamp(id<3?5:id===3?7:id===4?6:2,id===4?4:id<3?2:0,marks[id])
+}
+
+// Pixel coordinates are relative to the hand. The same drawings serve the
+// movement sheets, each phase of an attack, and the equipment menus.
+const weaponArt=(()=>{
+  const ink='#302036',gold='#fbb34e',shine='#fff4af'
+  const palettes=[
+    ['#ffe896','#c07846','#783942','#74eaff'], // Travel
+    ['#f8ffff','#accee7','#657ca8','#57e4ff'],
+    ['#fff7b7','#ffbe41','#c56124','#ff6733'],
+    ['#edccff','#ab72ff','#603496','#ffda57'],
+    ['#fff1dc','#ff918a','#b24366','#fffd91'],
+    ['#ffe288','#f78421','#a24218','#fffcc1'],
+    ['#ecffff','#60e3ff','#2a78ca','#bfffff'],
+    ['#dafa80','#65c559','#206753','#fb5983'],
+    ['#c1daff','#6972f4','#353789','#ffea77'],
+    ['#fff8ff','#d9baff','#8368ce','#82faff'],
+    ['#f498fa','#833db3','#342356','#ff589e'],
+    ['#ffef93','#ff5325','#ac2146','#fff7a6'],
+    ['#ffffff','#ffde71','#d57830','#51f6ff']
+  ]
+  // Distances along the weapon, in sprite pixels, from grip to tip.
+  const bladeLength=[12,16,13],shaftLength=[10,11,7],bowSpan=[8,11,6]
+  function paint(g,cls,form,tier,x,y,dx,dy,stage=-1){
+    const [light,mid,dark,jewel]=palettes[tier]
+    const n=Math.hypot(dx,dy),a=dx/n,b=dy/n
+    const pos=(u,v)=>[Math.round(x+u*a-v*b),Math.round(y+u*b+v*a)]
+    const pixels=[]
+    const dot=(color,u,v)=>pixels.push([color,...pos(u,v)])
+    function stroke(color,u,v,end,side){
+      const [x0,y0]=pos(u,v),[x1,y1]=pos(end,side)
+      const count=Math.max(1,Math.abs(x1-x0),Math.abs(y1-y0))
+      for(let j=0;j<=count;j++)pixels.push([color,Math.round(x0+(x1-x0)*j/count),Math.round(y0+(y1-y0)*j/count)])
+    }
+    function gem(u,v,color){
+      dot(dark,u-1,v);dot(gold,u,v-1);dot(gold,u,v+1);dot(shine,u+1,v);dot(color,u,v)
+    }
+    let tip
+    if(cls===1){
+      const length=bladeLength[form],heavy=form===1,thin=form===2
+      tip=pos(length,0)
+      stroke('#8f4735',-3,0,3,0)
+      dot(gold,-3,0)
+      // Sample the blade in screen space to keep diagonal edges solid.
+      const half=heavy?2.35:thin ? .66 : 1.36
+      const metal=tier?[light,mid,dark]:['#fffbe1','#bbcfdf','#7786aa']
+      for(let i=-length;i<=length;i++)for(let j=-length;j<=length;j++){
+        const u=i*a+j*b,v=-i*b+j*a
+        if(u<2.5||u>length+.4||Math.abs(v)>Math.min(half,.48+(length-u)*.63))continue
+        const edge=v<-.32*half||u>length-1
+        const color=thin?(u<6?mid:light):edge?metal[0]:v>half*.57?metal[2]:metal[1]
+        pixels.push([color,x+i,y+j])
+      }
+      if(heavy)stroke(dark,4,0,10,0)
+      if(tier>=3)stroke(jewel,4,0,heavy?8:5,0)
+      const spread=heavy?4:thin?2:3
+      for(const s of [-1,1]){
+        stroke(gold,2,0,2,s*spread)
+        if(tier>=2||heavy)stroke(light,2,s*(spread-1),3,s*spread)
+        if([3,8,11,12].includes(tier))stroke(mid,3,s*spread,5,s*(spread+1))
+        if([6,7,10].includes(tier))stroke(mid,4,s,6,s*3)
+      }
+      if(thin){
+        stroke(gold,2,2,0,3);stroke(shine,0,3,-2,2);stroke(gold,-2,2,-2,0)
+      }
+      gem(2,0,jewel)
+    }else if(cls===0){
+      const len=shaftLength[form],wand=form===2,ember=form===1
+      const end=wand?-2:-5
+      tip=pos(len,0)
+      stroke(tier?dark:'#924436',end,0,len,0)
+      if(!wand)stroke(tier?mid:'#e7a153',end,1,len-2,1)
+      dot(gold,end,0);dot(shine,2,0);dot(gold,len-3,0)
+      const fire=['...h...','...mf..','.f.mmf.','.mmmff.','mmfwwfm','dmfwfmd','.dgggd.','..dgd..']
+      const ice=['..w..','.wcw.','.wccd','hwccd','.hcd.','..g..']
+      const heads=[
+        ['..h..','.hwc.','gcceg','.ggg.','..d..'], // orb
+        ['..w..','.hwc.','hmced','.ged.','..g..'], // diamond
+        ['...w...','.h.m.h.','..gmg..','hmwcwmg','..ggg..','.m.g.m.','...g...'], // sun
+        ['...g...','g..h..g','gmhwcmg','.mccem.','.ggggg.','..dgd..'], // crown
+        ['..h.h..','.hmhmh.','hmwcwmd','.mmcem.','..gdg..','...g...'], // bloom
+        ['..hh..','.hwcm.','hmcced','hmcced','.gmmd.','..gg..'], // amber
+        ice,
+        ['.h...h.','.mh.hm.','..mcm..','hmwcwmd','.dmcmd.','..ggg..'], // leaves
+        ['...h...','...h...','..hcm..','hhcwcmm','..mcm..','...m...','...g...'],
+        ['..hh...','.hm....','hm..c..','hm...w.','hm....h','.hmmmh.','..ggg..'],
+        ['..mmm..','.hdddm.','hdccced','hdcwced','mdccced','.mdddm.','..ggg..'],
+        fire,
+        ['...w...','h..c..h','gmwcwmg','.gmcmg.','hgggggh','..dgd..','...g...']
+      ]
+      const head=ember?fire:wand?ice:heads[tier]
+      const colors={h:light,m:mid,d:dark,c:wand?'#58eaff':jewel,e:tier?mid:'#3898eb',w:'#ffffff',g:gold,f:'#ff6336'}
+      const [tx,ty]=tip
+      head.forEach((row,j)=>[...row].forEach((k,i)=>{
+        if(colors[k])pixels.push([colors[k],tx+i-(row.length>>1),ty+j-(head.length>>1)])
+      }))
+      if(tier>=3){
+        dot(light,len-3,-1);dot(mid,len-3,1)
+        if(ember||wand)dot(jewel,len-4,0)
+      }
+    }else{
+      const long=form===1,short=form===2,pulled=stage===1
+      const span=bowSpan[form]-(pulled?1:0)
+      const bend=(long?5:short?2:3)+(pulled?2:0)
+      const recurve=!form?2:0
+      const string=stage===2?-bend+recurve:pulled?-13:stage===0?-6:-bend+recurve
+      tip=pos(string,0)
+      for(const s of [-1,1]){
+        const limb=s*(span-2)
+        stroke('#fff0ba',string,0,-bend+recurve,s*span)
+        stroke(dark,0,0,-1,s*3)
+        stroke(mid,-1,s*3,-bend,limb)
+        stroke(light,0,s*2,1-bend,limb)
+        stroke(mid,-bend,limb,-bend+recurve,s*span)
+        dot(gold,-bend+recurve,s*span)
+        if(tier>=2)dot(jewel,0,s*3)
+        if([3,6,8,9,12].includes(tier))stroke(light,-1,s*3,1,s*5)
+        if([4,7,10,11,12].includes(tier))stroke(mid,-bend,limb,2-bend,s*(span+1))
+      }
+      stroke(gold,0,-1,0,1)
+    }
+    // Outline the joined silhouette once, including the thin bowstring.
+    g.fillStyle=ink
+    for(const [,u,v] of pixels){g.fillRect(u-1,v,3,1);g.fillRect(u,v-1,1,3)}
+    for(const [c,u,v] of pixels){g.fillStyle=c;g.fillRect(u,v,1,1)}
+    return tip
+  }
+  const icons=new Map()
+  function icon(cls,form,tier){
+    const key=[cls,form,tier].join(':')
+    if(!icons.has(key)){
+      const canvas=document.createElement('canvas')
+      canvas.width=canvas.height=28
+      const g=canvas.getContext('2d')
+      if(cls===2)paint(g,cls,form,tier,16,14,1,0)
+      else paint(g,cls,form,tier,9,18,1,-1)
+      icons.set(key,'<img alt="" src="'+canvas.toDataURL()+'">')
+    }
+    return icons.get(key)
+  }
+  return {paint,icon}
+})()
 
 // ---------------------------------------------------------------------------
 // Overworld enemy roster: new sprites, regional spawn tables with level bands,
@@ -13147,6 +13319,105 @@ function whiteMask(img){
   }
   return whiteMasks.get(img)
 }
+// Each family has a collapse motion, a particle shape and a flight path.
+// Dungeon rows follow the roster order (ordinary, ranged, rare, boss).
+const fallFamilies={
+  slime:['melt','splash','#69efff'],wolf:['roll','fur','#d5aa83'],bat:['flutter','wings','#aa8ffe'],
+  golem:['shatter','rocks','#dcb286'],boar:['roll','dust','#f3ae6e'],wasp:['flutter','sting','#ffd247'],
+  spider:['fold','web','#eee3ff'],goblin:['tumble','coins','#ffda55'],skeleton:['shatter','bones','#fff5d3'],
+  wisp:['rise','spiral','#74ffea'],crab:['fold','shell','#ff7758'],scorpion:['fold','venom','#c7ee53'],
+  treant:['topple','leaves','#a5ed68'],shroom:['melt','spores','#ffadbf'],yeti:['topple','snow','#f2faff'],
+  wraith:['rise','souls','#ba9eff'],imp:['flutter','embers','#ff7843'],frostwolf:['roll','frost','#90f4ff'],
+  direwolf:['roll','claws','#ec7870'],icegolem:['shatter','shards','#80e4ff']
+}
+const dungeonFalls=[
+  ['wolf','slime','goblin','slime'],['skeleton','wisp','golem','wraith'],['goblin','boar','golem','goblin'],
+  ['slime','slime','slime','slime'],['boar','imp','scorpion','imp'],['wasp','wasp','scorpion','wasp'],
+  ['crab','wisp','crab','slime'],['wolf','wisp','treant','treant'],['crab','wisp','icegolem','icegolem'],
+  ['wraith','wisp','golem','wisp'],['wolf','bat','frostwolf','treant'],['crab','wasp','golem','golem'],
+  ['frostwolf','bat','yeti','icegolem'],['imp','bat','wasp','wisp'],['crab','scorpion','wolf','boar'],
+  ['treant','wisp','wraith','wisp'],['goblin','imp','wraith','crab'],['direwolf','imp','golem','imp'],
+  ['spider','wisp','scorpion','spider'],['skeleton','imp','direwolf','wraith']
+]
+const keeperFalls=['bat','imp','icegolem','treant','slime','spider','wraith','shroom']
+function fallProfile(e){
+  if(!delve)return e.kind
+  if(delve.run.cave!=null)return keeperFalls[delve.run.cave]
+  return dungeonFalls[delve.d.id][e.role]
+}
+function fallParticles(f,k,radius,h){
+  const type=f.particle,alpha=ctx.globalAlpha,color=f.accent
+  const count=f.boss?30:f.rare?15:10
+  const style=f.variant%4
+  const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+  const rise=k*(2-k)
+  for(let i=0;i<count;i++){
+    const a=i*2.4+f.variant*.72,dx=Math.cos(a),dy=Math.sin(a)
+    ctx.save()
+    if(style===1)ctx.translate(Math.round(Math.sin(a+k*7)*3),-Math.round(k*11))
+    if(style===2)ctx.rotate(k*.85)
+    if(style===3)ctx.translate(0,-Math.round(k*(i%5)*4))
+    const r=radius*(.75+(i%5)*.17),s=i%2?1:-1
+    let x=dx*r*rise,y=-h*.35+dy*rise*r*.55
+    const lift=4*k*(1-k),bright=i%3?'#fffbc8':'#ffffff'
+    ctx.globalAlpha=alpha*(1-k**3)
+    switch(type){
+      case 'splash':case 'venom':
+        x*=1.25;y=-2-lift*(5+r*.8)+dy*3
+        box(x-1,y,3,2,color);box(x,y-1,1,2,bright)
+        if(type==='splash'&&i===0)ellipse(0,-1,radius*rise,2*(1-k),color+'59')
+        if(type==='venom')box(x,y+3,1,2,color)
+        break
+      case 'bones':case 'rocks':case 'shards':case 'shell':case 'coins':
+        y=-2-Math.abs(Math.sin(k*Math.PI*1.7))*(r+5)*(1-k)-3*(1-k)
+        if(type==='bones'){
+          const v=Math.round(Math.cos(k*10+i)*2)
+          box(x-2,y-v,2,2,color);box(x+2,y+v,2,2,color)
+          for(let j=-2;j<=2;j++)box(x+j,y+j*v/2,1,1,bright)
+        }else if(type==='coins'){
+          const w=Math.abs(Math.round(Math.sin(i+k*15)*2))
+          box(x-w,y,1+2*w,4,'#b26935');box(x-w,y-1,1+2*w,4,color);box(x,y,1,2,bright)
+        }else if(type==='shards'){
+          box(x,y-3,1,7,bright);box(x-1,y-1,3,4,color)
+        }else{
+          box(x-2,y,4,3,'#452a40');box(x-2,y-1,4,3,color)
+          box(x-1,y-1,type==='shell'?1:3,type==='shell'?3:1,bright)
+        }
+        break
+      case 'spiral':case 'souls':case 'spores':case 'embers':
+        x=Math.cos(a+k*(type==='spiral'?8:3))*r*(1-.55*k)
+        y-=k*(12+i%6*4)
+        if(type==='spiral')sparkle(x,y,3,color)
+        if(type==='souls'){box(x,y,3,6,color);box(x+1,y+5,2,3,color);box(x+1,y+1,1,1,bright)}
+        if(type==='spores'){ellipse(x,y,2,2,color);box(x-1,y-1,1,1,bright)}
+        if(type==='embers'){box(x,y,2,4,color);box(x+1,y+2,1,2,bright)}
+        break
+      case 'wings':case 'leaves':case 'snow':case 'fur':case 'dust':
+        x+=Math.sin(k*9+i)*3
+        y=type==='dust'?-2-lift*5+dy*3:y-h*.45*lift+8*k
+        if(type==='wings'){
+          y-=rise*16
+          const flap=Math.round(2*Math.sin(i+18*k))
+          box(x,y,1,2,color);box(x-2,y+flap,2,1,color);box(x+1,y+flap,2,1,color)
+        }else if(type==='leaves'){
+          box(x,y,3,2,color);box(x+s,y-1,3,1,color);box(x,y,1,1,bright)
+        }else if(type==='snow')sparkle(x,y,3,bright)
+        else if(type==='fur')box(x,y,1+i%3,2,i%2?color:bright)
+        else ellipse(x,y,2+rise*2,2,color+'a0')
+        break
+      case 'web':case 'claws':case 'frost':case 'sting':
+        for(let j=0;j<6;j++){
+          const length=type==='web'?j*rise*2:j
+          box(x+(type==='claws'?j*.6:dx*length),y+(type==='claws'?-j:dy*length),1,1,j<2?bright:color)
+        }
+        if(type==='frost')sparkle(x,y,3,bright)
+        if(type==='web')box(x,y,2,2,color)
+        break
+    }
+    ctx.restore()
+  }
+  ctx.globalAlpha=alpha
+}
 function startFall(e,now){
   recoil.delete(e)
   const scene=delve||inside||p
@@ -13156,10 +13427,15 @@ function startFall(e,now){
   const unit=delve?1:inside ? .48 : tileUnit*(boss?1.6:1)
   const air=foeStats[e.kind]?.cat==='fly'
   const lift=delve?1:inside?(air?6:0):air?26:0
-  const accent=delve?.d.tint||(boss?'#ffb14d':air?'#8eeaff':e.kind==='slime'?'#70dfff':'#ffc87a')
-  const duration=boss?(delve?.d.id===19?1580:1160):rare?510:340
+  const family=fallProfile(e)
+  const [motion,particle,color]=fallFamilies[family]
+  const accent=delve&&(boss||rare)?delve.d.tint:color
+  // The dungeon roster distinguishes grounded, ranged, elite and boss
+  // enemies. Give each a different trajectory even within a single family.
+  const variant=delve?delve.d.id*4+e.role:0
+  const duration=boss?(delve?.d.id===19?1860:1460):rare?1300:1100
   const f={fall:true,x:e.x,y:e.y,flip:!delve&&!inside&&e.x>p.x,img,unit,lift,
-    boss,rare,accent,start:now,duration,dir:Math.sign(e.x-(delve?.run||inside||p).x)||1}
+    boss,rare,motion,particle,accent,variant,start:now,duration,dir:Math.sign(e.x-(delve?.run||inside||p).x)||1}
   if(!falls.has(scene))falls.set(scene,[])
   falls.get(scene).push(f)
   if(boss&&delve)delve.finaleAt=now+duration
@@ -13173,7 +13449,7 @@ function activeFalls(scene,now){
 function drawFall(f,now){
   const t=clamp((now-f.start)/f.duration,0,1)
   const {img,boss,rare,accent}=f,w=img.width,h=img.height
-  const burst=boss ? .39 : .12
+  const burst=boss ? .32 : .09
   const k=clamp((t-burst)/(1-burst),0,1)
   const rise=1-(1-k)**2
   const radius=boss?Math.max(21,w*.68):rare?17:11
@@ -13191,12 +13467,26 @@ function drawFall(f,now){
   }
   if(k<.64){
     const progress=k/.64
-    const kick=boss?Math.round(1.7*Math.sin(t*63)):Math.round(f.dir*rise*6)
-    const jump=boss?0:Math.sin(progress*Math.PI)*3
-    const height=Math.max(1,Math.round(h*(1-progress**2*.86)))
-    const width=Math.round(w*(1+(boss?-.16:.19)*progress))
+    const {motion}=f
+    let kick=boss?Math.round(1.7*Math.sin(t*63)):Math.round(f.dir*rise*6)
+    let jump=0,rotation=0,sx=1,sy=1
+    switch(motion){
+      case 'melt':sx=1+progress*.42;sy=1-progress**2*.92;break
+      case 'roll':rotation=f.dir*progress*1.7;jump=9*Math.sin(progress*Math.PI);break
+      case 'tumble':rotation=f.dir*progress*5.8;jump=14*Math.sin(progress*Math.PI);break
+      case 'topple':rotation=f.dir*progress**2*1.5;break
+      case 'shatter':kick+=Math.round(Math.sin(k*70)*2);sy=1-progress**3*.68;break
+      case 'flutter':kick+=Math.round(Math.sin(k*19)*5);jump=Math.sin(progress*Math.PI)*8;sx=1-progress*.72;break
+      case 'rise':jump=progress*18;sx=1-progress*.85;sy=1+progress*.48;break
+      case 'fold':sx=1-progress*.74;sy=1-progress*.5;rotation=progress*1.2;break
+    }
+    const height=Math.max(1,Math.round(h*sy)),width=Math.max(1,Math.round(w*sx))
     ctx.save()
-    ctx.translate(kick,Math.round(-jump));ctx.scale(f.flip?-1:1,1)
+    ctx.translate(kick,Math.round(-jump))
+    if(rotation){
+      ctx.translate(0,-height/2);ctx.rotate(rotation);ctx.translate(0,height/2)
+    }
+    ctx.scale(f.flip?-1:1,1)
     ctx.globalAlpha=alpha*(1-progress**2)
     const x=-Math.round(width/2)
     ctx.drawImage(img,x,-height,width,height)
@@ -13223,15 +13513,7 @@ function drawFall(f,now){
         ctx.restore()
       }
     }
-    const count=boss?32:rare?14:8
-    for(let i=0;i<count;i++){
-      const angle=i*2.4,r=radius*rise*(.55+(i%5)*.19)
-      const x=Math.round(Math.cos(angle)*r)
-      const y=Math.round(-h*.31+Math.sin(angle)*r*.6-(boss?rise*(12+i%7*4):12*k-15*k*k))
-      const color=i%3===0?'#fff8bb':i%3===1?accent:'#fff'
-      if(boss&&i%4===0)sparkle(x,y,2+Math.sin(k*Math.PI)*2,color)
-      else{ctx.fillStyle=color;const n=Math.ceil((1-k)*(boss?4:2));ctx.fillRect(x,y,n,n)}
-    }
+    fallParticles(f,k,radius,h)
   }
   ctx.restore()
 }
@@ -13243,6 +13525,32 @@ function afterBoss(onFinish){
   delve.events=[]
   delve.victory=onFinish
   hud.inert=true
+}
+
+// Start on the first playable frame so a quest dialogue cannot hide a level.
+const levelFlashes=new WeakMap()
+function drawLevelFlash(x,y,unit,now){
+  const flash=levelFlashes.get(p)
+  if(!flash||!overlay.hidden||delve?.victory)return
+  flash.start??=now
+  const t=(now-flash.start)/1250
+  if(t>=1){levelFlashes.delete(p);return}
+  ctx.save()
+  ctx.translate(x,y);ctx.scale(unit,unit)
+  ctx.globalAlpha*=Math.min(1,(1-t)*3)
+  glow(0,-10,17,'#ffd45466')
+  const radius=9+8*Math.sin(t*Math.PI)
+  for(let i=0;i<48;i++){
+    const a=i*TAU/48+2*t
+    ctx.fillStyle=i%3?'#ffbf49':'#fff9b7'
+    ctx.fillRect(Math.round(radius*Math.cos(a)),Math.round(radius*.33*Math.sin(a))-1,2,1)
+  }
+  for(let i=0;i<10;i++){
+    const a=i*TAU/10+t*3.6
+    const v=(t+i*.31)%1
+    sparkle(Math.cos(a)*13,Math.sin(a)*3-36*v,1+3*Math.sin(v*Math.PI),i%2?'#fff59e':'#ffffff')
+  }
+  ctx.restore()
 }
 
 // New story assignments record their promised rewards. Older saves already
@@ -13527,6 +13835,200 @@ function drawDrop(bag,now){
   ctx.restore()
   sparkle(x+6*u,bottom-h+u*Math.sin(t),u*(2.7+Math.sin(t*2)),color)
   if(grade)sparkle(x-6*u,bottom-h*.55,u*(3-Math.sin(t*2)),'#fffbd3')
+}
+
+// Room footprints are generated once per run. Drawing, navigation and drops
+// all use the same rectangles, including when a run is loaded from a save.
+const braziers=[{x:70,y:120},{x:250,y:120}]
+function sealedHall(r){return r.tag==='A'&&r.lights!==3}
+function roomBoxes(room){
+  return room.blocks.map(b=>({x0:b.x-5,y0:b.y-2,x1:b.x+b.w+5,y1:b.y+b.h+4}))
+}
+function furnishRooms(d,rooms,rand){
+  let n=0
+  const styles=['passage','pit','gallery','bridges','barricade','pillars']
+  for(const room of rooms){
+    const {exits,tag,blocks}=room
+    const block=(type,x,y,w,h)=>blocks.push({type,x,y,w,h})
+    const post=(x,y)=>block('post',x-11,y-8,22,16)
+    if(tag==='B')continue
+    if(tag==='S'){
+      room.layout='entry'
+      if(d.id!==0){post(74,88);post(246,88)}
+    }else if(tag==='A'){
+      room.layout='seal';room.lights=0
+      for(const x of [70,250])for(const y of [78,162])post(x,y)
+    }else if(tag==='H'||tag==='T'){
+      room.layout=tag==='T'?'treasury':'spring'
+      for(const x of [21,243])for(const y of [47,161])block(tag==='T'?'wall':'pool',x,y,56,42)
+    }else{
+      const turn=Object.keys(exits).length===2&&(exits.W!=null||exits.E!=null)&&(exits.N!=null||exits.S!=null)
+      const style=styles[(n++ + d.id+Math.floor(rand()*2))%styles.length]
+      // The sewer has a continuous dogleg from the entrance to the sluice.
+      if(d.id===0)room.layout=room.gy>=2?'passage':tag==='R'?'pit':'bridges'
+      else room.layout=turn&&rand()<.7?'passage':style
+    }
+    const arch=room.layout
+    if(arch==='passage'||arch==='bridges'){
+      // Build around the actual doors. Omitted arms close all the way to
+      // the central intersection, so a two-door bend has no dead stubs.
+      const surface=arch==='bridges'?'pit':d.id===0?'pool':'wall'
+      const width=arch==='bridges'?24:33
+      const l=160-width,r=160+width,top=120-width,bot=120+width
+      if(exits.W==null)block(surface,16,44,l-16,164)
+      if(exits.E==null)block(surface,r,44,304-r,164)
+      const x=exits.W==null?l:16,end=exits.E==null?r:304
+      for(const [dir,y,h] of [['N',44,top-44],['S',bot,208-bot]]){
+        if(exits[dir]==null)block(surface,x,y,end-x,h)
+        else{
+          if(x<l)block(surface,x,y,l-x,h)
+          if(r<end)block(surface,r,y,end-r,h)
+        }
+      }
+    }else if(arch==='pit'){
+      block('pit',108,87,104,68)
+      for(const x of [68,252])for(const y of [73,169])post(x,y)
+    }else if(arch==='gallery'){
+      for(const x of [16,230]){
+        block('wall',x,44,74,48);block('wall',x,151,74,57)
+      }
+      for(const x of [125,195])for(const y of [84,160])post(x,y)
+    }else if(arch==='barricade'){
+      block('wall',88,44,28,94);block('wall',204,106,28,102)
+      post(64,174);post(256,70)
+    }else if(arch==='pillars'){
+      for(const x of [75,127,193,245])for(const y of [85,158])post(x,y)
+    }
+    if(['T','H','A'].includes(tag))continue
+    const roles=tag==='R'?[2,rand()<.55?0:1]:[0,1]
+    if(tag==='b'&&rand()<.16)roles[0]=2
+    if(tag==='b'&&rand()<.5||tag==='R'&&d.level>=5)roles.push(rand()<.5?1:0)
+    if(tag==='S'&&d.id===0)roles[1]=0
+    const spots=[]
+    for(let y=72;y<=174;y+=12)for(let x=48;x<=272;x+=14){
+      if(tag==='S'&&y>132)continue
+      if(blocks.every(b=>x<b.x-12||x>b.x+b.w+12||y<b.y-10||y>b.y+b.h+12))spots.push({x,y})
+    }
+    for(const role of roles){
+      const score=o=>Math.min(58,...room.foes.map(e=>dist(e,o)))+rand()*9
+      let best=-1,spot
+      for(const point of spots){
+        const value=score(point)
+        if(value>best){best=value;spot=point}
+      }
+      room.foes.push(newFoe(d,role,spot.x,spot.y))
+    }
+  }
+}
+function lightBrazier(i){
+  const r=delve.room
+  if(!sealedHall(r)||!braziers[i]||dist(delve.run,braziers[i])>28)return
+  r.lights|=1<<i
+  save()
+  note(sealedHall(r)?'One flame remains':'The seal opens')
+}
+function drawBraziers(now){
+  if(delve.room.tag!=='A')return
+  for(const [i,{x,y}] of braziers.entries()){
+    const lit=delve.room.lights&(1<<i)
+    ellipse(x,y,12,4,'#12112688')
+    for(const [w,h,v,c] of [[16,5,5,'#302039'],[10,11,14,'#463c54'],[6,10,13,'#9b8181'],[16,6,18,'#2e1d30'],[20,3,20,'#efa74e'],[18,1,20,'#fff299']]){
+      ctx.fillStyle=c;ctx.fillRect(x-w/2,y-v,w,h)
+    }
+    if(lit){
+      glow(x,y-23,19,'#ffb033a0')
+      for(let j=0;j<9;j++){
+        const w=4-Math.floor(j/2),u=Math.round(Math.sin(now/94+j*.6)*j*.24)
+        ctx.fillStyle=j<4?'#fff6a4':'#ff782d';ctx.fillRect(x+u-w,y-21-j,2*w+1,1)
+      }
+    }else sparkle(x,y-26,4+Math.sin(now/230),'#fff39d')
+  }
+}
+
+// Theme colors come from the dungeon's own masonry and water palette.
+function paintRoomLayout(g,d,room,colors){
+  if(!room.layout)return
+  const [ink,dark,wall,lit,joint,base,top,deep,bright,glint]=colors
+  const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
+  const random=randomStream(room.seed+818)
+  const arch=room.layout
+  g.save()
+  g.beginPath();g.rect(16,44,288,164);g.clip()
+  if(arch==='bridges'){
+    // Plank seams, alternating grain, iron straps and rivets.
+    for(let y=44;y<208;y+=9){
+      rect(16,y,288,9,'#462c30')
+      rect(16,y,288,8,random()<.45?'#ac6743':'#b8784b')
+      rect(16,y,288,1,'#edb86c')
+      for(let x=21;x<300;x+=17)rect(x,y+3+Math.floor(random()*4),4+Math.floor(random()*10),1,'#8d4e39')
+    }
+    for(const x of [139,178]){
+      rect(x,44,3,164,ink);rect(x,44,1,164,'#a7aaa2')
+      for(let y=48;y<205;y+=9)rect(x+1,y,1,1,'#fff3ae')
+    }
+  }else if(arch==='seal'||arch==='gallery'||arch==='pit'){
+    for(let i=0;i<18;i++)for(let j=0;j<11;j++){
+      const x=16+i*16,y=44+j*16
+      rect(x,y,16,16,joint);rect(x+1,y+1,15,15,(i+j)%2?base:top)
+      rect(x+1,y+1,15,1,lit+'a0')
+      rect(x,y,2,2,dark)
+    }
+    if(arch==='seal'){
+      for(let x=70;x<=250;x+=5)rect(x,119,3,2,ink)
+      for(let i=-16;i<=16;i++){
+        const a=Math.abs(i)
+        rect(144+a,120+i,33-2*a,ink)
+        if(a<13)rect(148+a,120+i,25-2*a,bright)
+        if(a<10)rect(151+a,120+i,19-2*a,deep)
+      }
+    }
+  }else if(arch==='passage'){
+    for(const [x,y,w,h] of [[16,94,288,2],[16,143,288,2],[133,44,2,164],[186,44,2,164]])rect(x,y,w,h,joint)
+    for(let y=52;y<201;y+=16)for(let x=23;x<300;x+=16){
+      rect(x,y,3,2,dark+'99');rect(x,y,2,1,lit)
+    }
+  }
+  for(const b of room.blocks){
+    const {x,y,w,h,type}=b
+    if(type==='post'||!type)continue
+    g.save()
+    g.beginPath();g.rect(x,y,w,h);g.clip()
+    rect(x,y,w,h,ink)
+    if(type==='wall'){
+      for(let j=0;j<h;j+=9)for(let i=(j%2?-10:0);i<w;i+=20){
+        rect(x+i+1,y+j+1,19,8,j<h-16?dark:wall)
+        rect(x+i+1,y+j+1,19,1,j<h-16?wall:lit)
+        if(random()<.42)rect(x+i+5,y+j+4,4,1,ink+'60')
+      }
+      rect(x,y,w,h-16,ink+'75')
+      rect(x,y+h-17,w,3,ink);rect(x,y+h-16,w,1,lit)
+      for(let i=0;i<w;i+=24)rect(x+i,y+h-18,2,5,wall)
+      rect(x,y+h-3,w,3,ink)
+    }else{
+      const pool=type==='pool'||['ember','forge'].includes(d.theme)
+      rect(x+2,y+2,w-4,h-4,pool?deep:'#100f21')
+      for(let j=0;j<3;j++)for(let i=j%2?-5:0;i<w;i+=13){
+        rect(x+i,y+2+j*5,12,4,[wall,dark,ink][j])
+        rect(x+i,y+2+j*5,12,1,[lit,wall,dark][j])
+      }
+      rect(x,y,w,2,dark);rect(x,y,w,1,lit)
+      rect(x,y+h-3,w,3,ink);rect(x,y+h-2,w,2,wall)
+      for(let i=0;i<w*h/108;i++){
+        const u=x+3+Math.floor(random()*(w-9)),v=y+16+Math.floor(random()*(h-20))
+        if(pool){
+          rect(u,v,5,1,bright+'c4')
+          if(i%4===0)rect(u+2,v-1,2,1,glint)
+        }else if(i%3===0)rect(u,v,1,1,bright+'80')
+      }
+      for(let i=4;i<w;i+=19){
+        const len=4+Math.round(random()*10)
+        rect(x+i,y+5,2,len,pool?bright:dark)
+        rect(x+i,y+4,1,len,pool?glint:wall)
+      }
+    }
+    g.restore()
+  }
+  g.restore()
 }
 
 </script>

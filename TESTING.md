@@ -1,3 +1,8 @@
+# Character and dungeon checks
+
+- Run `python3 tests/hero.py` to check touch controls for path confirmation, switching weapons, the Whisker Ring recipe and reloads. It also renders 2,457 poses, exercises 20 field and 80 dungeon death effects and checks the level animation.
+- Run `python3 tests/rooms.py` to check all 20 dungeons across six seeded visits, verify routes between doors and encounter positions, and light both braziers by touch across reloads. Both scripts accept an optional directory for sample images. A second argument to the room check can point to the previous HTML release for save compatibility checks.
+
 # Ground loot
 
 Run `python3 tests/drops.py` after building. An optional directory argument saves mobile screenshots. These Chromium checks cover touch and keyboard pickup, an obstructing wall, full potion capacity, save persistence, grouped pickup, equipment and relic rolls, guardian drops, the victory screen, all 20 dungeon entrances and grotto loot. They use controlled drops and accelerated kills. `python3 tests/keepers.py` also checks pickup and tunnel use at all eight north exits.

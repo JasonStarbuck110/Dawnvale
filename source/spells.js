@@ -166,7 +166,7 @@ function aliveScene(c){return overlay.hidden&&(!c.dg||delve===c.tok&&!delve.run.
 // ---- targeting ------------------------------------------------------------------
 function foesNear(c,range,from=c.o){
   let all=c.foes().filter(e=>dist(from,e)<range/(c.dg?tileUnit:1)*1+(c.dg&&e.role===3?14:0))
-  if(!c.dg)all=all.filter(e=>terrainClear(c.o,e))
+  all=all.filter(e=>c.dg?delve.nav.clearLine(c.o,e):terrainClear(c.o,e))
   all.sort((a,b)=>dist(a,from)-dist(b,from))
   const aimed=delve?.aim?.foe
   if(aimed&&all.includes(aimed)){all.splice(all.indexOf(aimed),1);all.unshift(aimed)}

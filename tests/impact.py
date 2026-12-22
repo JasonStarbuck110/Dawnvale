@@ -72,7 +72,8 @@ with sync_playwright() as pw:
       const now=performance.now()
       check(activeFalls(p,now).length===3,'field effects')
       draw(now+90);draw(now+400)
-      check(activeFalls(p,now+600).length===1,'guardian duration')
+      check(activeFalls(p,now+1000).length===3,'one second minimum')
+      check(activeFalls(p,now+1200).length===1,'guardian duration')
       check(activeFalls(p,now+1500).length===0,'cleanup')
       return count+' scaled poses, reach, recoil, cliffs, field and guardian deaths passed'
     }"""),flush=True)
