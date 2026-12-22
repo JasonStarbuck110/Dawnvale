@@ -1,0 +1,139 @@
+// New story assignments record their promised rewards. Older saves already
+// received payment on assignment, so absent promises must never be recreated.
+const storyNames=['A letter at sunrise','Trial of the sun','The last dawn']
+function returnTo(i){return 'Return to '+towns[i][3]+' · '+towns[i][2]}
+function storyReady(i){
+  if(i===0)return p.q>=2&&!!p.promises[0]
+  if(i===1)return p.q===2&&p.k>=4
+  return i===2&&p.q===5&&!!p.promises[2]
+}
+function storyGiver(){
+  if(storyReady(1))return 1
+  if(storyReady(2))return 2
+  if(storyReady(0))return 0
+  return -1
+}
+function freeSlime(){
+  if(p.q!==2||p.k>=4)return
+  if(++p.k===4)note(returnTo(1))
+  save()
+}
+function contractPrize(j){
+  const xp=expeditionXP(j.level,j.type==='hunt' ? .85 : j.type==='dungeon' ? .80 : 1.05)
+  return {xp,gold:6+Math.floor(j.level/4)}
+}
+function contractReady(id){
+  const job=p.expedition.jobs[id]
+  return !!job?.prize&&!job.done
+}
+function giverFor(id){return expeditionTowns[expeditionJobs[id].region]}
+function readyCount(region){
+  if(region<0)return 0
+  let n=0
+  for(let id=4*region;id<4*region+4;id++)if(contractReady(id))n++
+  return n
+}
+function waitingAt(i){
+  return storyReady(i)||(i>=4&&p.side[i-4]===2)||readyCount(expeditionTowns.indexOf(i))>0
+}
+// Lock in the scaled payout when the objective is met. This also handles
+// previously cleared dungeons, wards and guardians accepted from the journal.
+function completeExpeditions(){
+  ensureExpedition()
+  expeditionJobs.forEach((j,id)=>{
+    const job=p.expedition.jobs[id]
+    if(!job||job.done||job.prize||questCount(j,id)<j.target)return
+    job.prize=contractPrize(j)
+    if(p.expedition.tracking===id)note(returnTo(giverFor(id)))
+  })
+  save()
+}
+function turnInJobs(i,prizes){
+  const region=expeditionTowns.indexOf(i)
+  if(region<0)return
+  for(let id=4*region;id<4*region+4;id++){
+    if(!contractReady(id))continue
+    const job=p.expedition.jobs[id]
+    prizes.push({name:expeditionJobs[id].title,...job.prize})
+    job.done=true
+    if(p.expedition.tracking===id)p.expedition.tracking=-1
+  }
+}
+function questConversation(i){
+  // Only the nearby outdoor quest giver can settle work. Boards, journal,
+  // outposts, and fast travel never call the payment path.
+  if(inside||delve||!npcAt(i)||dist(p,npcAt(i))>=165)return
+  const prizes=[]
+  let speech=p.q===5?'You brought the light home.':'We’ll keep a bed for you. Come back whenever you need to rest.'
+  let button=''
+  if(i>=4){
+    const j=i-4,job=errands[j]
+    speech=p.side[j]<2?job[4]:job[5]
+    if(p.side[j]===0)button='<button class="gold" onclick="accept('+j+')">Accept errand</button>'
+    if(p.side[j]===2){
+      p.side[j]=3
+      if(p.track===j)p.track=-1
+      prizes.push({name:job[2],xp:Math.round(xpGoal()*.85),gold:12,sp:1})
+    }
+  }else if(storyReady(i)){
+    if(p.promises[i]){
+      prizes.push({name:storyNames[i],...p.promises[i]})
+      delete p.promises[i]
+    }
+    if(i===0)speech='Mira recognized the mark? Then the old tales are true. I’m proud of you, son.'+
+      (p.q===2?' Free four wild slimes and report back to her in Sunmill.':'')
+    if(i===1){
+      p.q=3
+      speech='Four little spirits set free. Take my seal to Captain Fern in Rosehaven. She knows the road to Nightspire.'
+    }
+    if(i===2)speech='The watchfires are out. For the first time in years, we can see the stars over Nightspire. You brought us the dawn.'
+  }else if(p.q===[0,1,3][i]){
+    const text=[
+      'Take my letter to Elder Mira in Sunmill, son. Train in the sewers first. Aim for level 15 before crossing the bridge east. Come home and tell me what she says.',
+      'The sun has chosen you to face the Demon Lord. '+(p.promises[0]?'Tell Father I recognized the mark. ':'')+'Break the spell on four wild slimes, then return to me here in Sunmill.',
+      'At level 60 your mark can break the seal at Nightspire. Defeat the Demon Lord, then report back to me here in Rosehaven.'
+    ]
+    p.promises[i]={xp:i===0?40:Math.round(xpGoal(Math.min(p.l,i===1?15:35))*.65),gold:3,pots:i===2?3:0}
+    p.q++
+    speech=text[i]
+    if(i<2)tutorialEvent(i?'mira':'father')
+  }else if(i===0&&p.q===1)speech='Take my letter to Elder Mira in Sunmill. Come home once she’s read it.'
+  else if(i===1&&p.q===2)speech='You’ve freed '+p.k+' of the four slimes. Come back when the others are safe.'
+  else if(i===2&&p.q===4)speech='Return here when the Demon Lord falls. I’ll keep watch until then.'
+
+  turnInJobs(i,prizes)
+  const receipt=payQuestRewards(prizes)
+  const region=expeditionTowns.indexOf(i)
+  if(region>=0)button+='<button onclick="expeditionPanel('+region+')">Regional jobs</button>'
+  if(i===0&&!p.visits[0])button+='<button onclick="dungeonAtlas(0)">Sewer map</button>'
+  p.hp=stats()[1]
+  save()
+  show(towns[i][3],pic(locals[i],'portrait')+'<p>'+speech+'</p>'+receipt+'<small>Health restored</small><p>'+button+'</p>')
+  if(receipt)panel.classList.add('turn-in')
+}
+function payQuestRewards(prizes){
+  if(!prizes.length)return ''
+  const total=k=>prizes.reduce((n,r)=>n+(r[k]||0),0)
+  const gold=total('gold'),sp=total('sp'),pots=gainPotions(total('pots'))
+  const xp=p.l>=75?0:total('xp')
+  reward(xp,gold)
+  p.sp+=sp
+  const parts=[]
+  if(xp)parts.push(['xp','+'+xp+' XP'])
+  if(gold)parts.push(['gold','+'+gold+' gold'])
+  if(sp)parts.push(['sp','+'+sp+' skill point'])
+  if(pots)parts.push(['pots','+'+pots+' potion'+(pots===1?'':'s')])
+  const row=document.createElement('div')
+  row.className='quest-float'
+  for(const [kind,label] of parts){
+    const span=document.createElement('span')
+    span.className=kind
+    span.textContent=label
+    row.appendChild(span)
+  }
+  // DOM animation stays visible while dialogue pauses the combat canvas.
+  row.addEventListener('animationend',()=>row.remove(),{once:true})
+  $('questRewards').replaceChildren(row)
+  return '<div class="quest-receipt"><small>'+prizes.map(r=>r.name).join(' · ')+'</small><b>'+
+    parts.map(a=>a[1]).join(' · ')+'</b>'+(pots<total('pots')?'<small>Potion pouch full</small>':'')+'</div>'
+}

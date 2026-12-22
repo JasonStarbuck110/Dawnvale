@@ -51,6 +51,12 @@ Forge alternate weapon styles at level 5 from **Hero → Weapon styles** or **In
 
 Potions improve with hero level as before. Carry up to 24 newly acquired potions; old saves above the cap retain their existing stock. Potion use, shortcut use and hotbar use share a 2.5-second cooldown. Purchases and brewing are unavailable while at the carry limit.
 
+## Collecting quest rewards
+
+When a tracked objective is ready, follow the arrow back to the named quest giver. Look for the question mark and choose **Talk**. Report the letter delivery to Father, the four rescued slimes to Elder Mira, and the Demon Lord’s defeat to Captain Fern.
+
+One conversation collects every reward that person owes you. The totals rise and fade at the top of the screen and stay in the dialogue until you close it. Enemy drops, discovery XP and dungeon loot still arrive immediately.
+
 ## Expeditions
 
 Open the journal and select **Regional expeditions**, or visit a town's NPC or an outpost and select **Regional jobs**. There are 28 regional contracts (four per settlement) in seven regions:
@@ -59,7 +65,7 @@ Open the journal and select **Regional expeditions**, or visit a town's NPC or a
 - Ward contracts: solve the rune inscription at the named ruin.
 - Guardian contracts: defeat a named roaming miniboss.
 
-Visit a settlement to unlock its board. Jobs can be accepted up to five levels below their recommended level. Completion rewards are automatic. Previous dungeon clears, restored wards and defeated guardians count; hunts count kills after accepting. Select Track to follow a job, and Main story to restore the normal quest arrow.
+Visit a settlement to unlock its board. Jobs can be accepted up to five levels below their recommended level. Previous dungeon clears, restored wards and defeated guardians count. Hunts count kills after accepting. Select **Track** to follow a job or **Return** to find its quest giver. The board shows **Paid** once you collect the reward in person. Select **Track main story** to restore the normal quest arrow.
 
 There are 24 restorable wards, seven named guardians, and special warning-circle traps in the keeper rooms of Clockwork Vault, Glacier Hall, Mirage Tomb and Veil Labyrinth. Guardians and traps mark the ground before impact, giving you time to dodge. Restored wards and defeated guardians are remembered in the save.
 
