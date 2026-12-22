@@ -1,3 +1,9 @@
+# Automatic loot collection
+
+- Walk close to fallen items to collect them automatically in the field, grottos and dungeons. Tap or click distant loot to walk over. Walls still block collection.
+- Individual items bob above the ground and fly toward the hero on pickup. Weapons and relics match the hero’s class. All 80 dungeon materials have pixel sprites shared with crafting and merchant screens.
+- Unclaimed drops from older saves work with automatic pickup. Extra potions wait until there is room.
+
 # Mobile movement
 
 - The D-pad accepts touches up to 18 pixels beyond its rim and sits slightly farther from the left screen edge.

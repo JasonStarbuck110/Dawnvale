@@ -25,8 +25,8 @@ with sync_playwright() as pw:
   check(hollow(g).won,'victory '+g.id)
   const gold=p.gold
   finishKeeper(true);check(dist(p,tunnelEnd(g))<1,'exit')
-  check(p.gold===gold&&interaction()?.[0]==='Pick up','keeper pouch '+g.id)
-  interact();check(p.gold>gold&&interaction()?.[0]==='Tunnel','tunnel accessible '+g.id)
+  check(p.gold===gold&&groundLoot().some(dropReady),'keeper loot '+g.id)
+  update(performance.now(),0);check(p.gold>gold&&interaction()?.[0]==='Tunnel','tunnel accessible '+g.id)
   interact();check(dist(p,g)<55,'return')
  }
  const q=rangesOfHills[0]

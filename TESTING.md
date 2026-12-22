@@ -9,7 +9,7 @@ Run `python3 tests/stick.py` after building. Chromium emulates touch input at si
 
 # Ground loot
 
-Run `python3 tests/drops.py` after building. An optional directory argument saves mobile screenshots. These Chromium checks cover touch and keyboard pickup, an obstructing wall, full potion capacity, save persistence, grouped pickup, equipment and relic rolls, guardian drops, the victory screen, all 20 dungeon entrances and grotto loot. They use controlled drops and accelerated kills. `python3 tests/keepers.py` also checks pickup and tunnel use at all eight north exits.
+Run `python3 tests/drops.py` after building. An optional directory argument saves mobile screenshots. These Chromium checks cover automatic pickup while walking or standing still, touch navigation, all 80 dungeon material sprites, workshop art, pickup animation cleanup, an obstructing wall, full potion capacity, save persistence, grouped pickup, equipment and relic rolls, guardian drops, the victory screen, all 20 dungeon entrances and grotto loot. They use controlled drops and accelerated kills. `python3 tests/keepers.py` also checks pickup and tunnel use at all eight north exits.
 
 # Quest rewards
 

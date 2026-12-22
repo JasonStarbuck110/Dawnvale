@@ -59,11 +59,11 @@ Equipped weapons change the hero’s appearance while standing, walking and atta
 
 ## Picking up enemy loot
 
-Tap or click a pouch to walk over and collect it. You can also stand nearby and press **E** or use **Pick up**. One action gathers all pouches within reach. Walking past leaves them on the ground.
+Walk within about one hero’s height of a drop to collect it automatically. You can tap or click a distant item to walk over. Walls block pickup.
 
-Watch for blue pouches from rare foes and crowned pouches from bosses and guardians. Equipment, materials, gold and potions enter your inventory when you collect them. If you already carry 24 potions, the extra ones stay on the ground.
+Coins, potions, equipment and materials appear where the enemy fell. A blue sparkle marks rare loot and a gold sparkle marks boss and guardian loot. Each item type appears once per pile. If you have 24 potions, extras wait on the ground until you have room.
 
-Pouches persist when you save or change rooms. After a boss fight, choose **Gather loot** to return to the room and pick up the rewards. If you leave a dungeon, check beside its gate for unclaimed loot. A grotto keeper’s pouch follows you to the exit you chose.
+Drops persist when you save or change rooms. After a boss fight, choose **Gather loot** to walk around the room. If you leave, unclaimed items move to the gate and collect automatically when you’re close enough. A grotto keeper’s loot follows you to the exit you choose.
 
 ## Collecting quest rewards
 

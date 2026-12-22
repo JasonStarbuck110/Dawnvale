@@ -669,7 +669,8 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
 .relic-panel .relic-select select{flex:1;min-width:0;background:#373d55;border:2px solid #ebc588;color:#fff0cf;border-radius:0}
 .relic-panel .relic-stock{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 8px;font-size:13px;line-height:1.3;margin:10px 0}
 .relic-stock span{display:flex;justify-content:space-between;gap:5px;align-items:center;background:#191b31;padding:4px 8px}
-.relic-stock b{font-size:17px}
+.relic-stock img{width:18px;height:18px;image-rendering:pixelated}
+.relic-stock b{font-size:17px;margin-left:auto}
 .loot-row em{font:15px var(--pixel);margin-left:9px;color:#aaf4e0}
 .loot-row ul{list-style:none;margin:4px 0 0;padding:0;font:14px/1.4 system-ui,sans-serif}
 .loot-row li{display:flex;gap:8px;justify-content:space-between}
@@ -2851,7 +2852,6 @@ function nearbyTown(radius=294){return towns.findIndex((t,i)=>i!==3&&dist(at(t),
 function interaction(){
   if(delve)return runInteraction()
   if(inside)return roomInteraction()
-  if(groundLoot().some(dropReady))return ['Pick up']
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(p,tunnelEnd(g))<93)
   if(tunnel)return ['Tunnel',tunnel]
   if(overWater(p.x,p.y)&&!p.voyage?.boat)return ['Boat']
@@ -2884,7 +2884,6 @@ function interact(){
   const a=interaction()
   if(!a)return
   let [verb,i]=a
-  if(verb==='Pick up')return pickUpDrops()
   if(verb==='Boat')return launchSkiff()
   if(verb==='Tunnel')return travelTunnel(i,false)
   if(verb==='Explore')return enterCave(i)
@@ -3354,7 +3353,7 @@ function draw(now){
     if(keyNPC)alertIcon(x,y-(overhead?111:130),now,waitingAt(i)?'?':'!')
 
   }
-  anchor(p);drawEffects(now);drawDirection(now)
+  anchor(p);drawEffects(now);drawPickupFlights(now);drawDirection(now)
   refreshHUD()
 }
 </script>
@@ -3542,7 +3541,7 @@ function choose(){
   panel.querySelectorAll('#paths button').forEach((btn,i)=>btn.style.setProperty('--vista','url("'+art[['winter','valley','woods'][i]].src+'")'))
 }
 function controls(){
-  return mobile.matches?'Drag the stick or tap the ground to move. Hold your attack to keep fighting. Tap a pouch to collect it or use Pick up nearby. Tap Talk near a villager. Tap a hotbar slot to cast; use the gear button to assign spells.':'Move with WASD, arrow keys or a click. Hold Space to attack. Click a pouch or press E nearby to pick up loot. Use E to interact, Q to heal, I for inventory and 1–5 to cast assigned abilities.'
+  return mobile.matches?'Drag the stick or tap the ground to move. Hold your attack to keep fighting. Walk near loot to collect it, or tap it to approach. Tap Talk near a villager. Tap a hotbar slot to cast; use the gear button to assign spells.':'Move with WASD, arrow keys or a click. Hold Space to attack. Walk near loot to collect it, or click it to approach. Use E to interact, Q to heal, I for inventory and 1–5 to cast assigned abilities.'
 }
 function pause(){
   save()
@@ -4889,7 +4888,6 @@ function roomInteraction(){
   if(!inside)return null
   const {x,y,i,kind}=inside
   if(kind==='grotto'){
-    if(groundLoot().some(dropReady))return ['Pick up']
     const lit=inside.lit||(inside.lit=[false,false])
     const k=grottoLamps.findIndex((l,n)=>!lit[n]&&Math.hypot(x-l.x,y-l.y)<14)
     if(k>=0)return ['Light',k]
@@ -4904,7 +4902,6 @@ function useRoom(){
   const action=roomInteraction()
   if(!action)return
   const {kind,i,upper,west}=inside
-  if(action[0]==='Pick up')return pickUpDrops()
   if(action[0]==='Leave')return leaveRoom()
   faceVector(0,-1)
   if(action[0]==='Light'){
@@ -5099,8 +5096,7 @@ function moveRoom(dx,dy,dt){
   if(goal&&Math.hypot(goal.x-r.x,goal.y-r.y)<=speed){
     if(r.kind==='grotto'&&rockLine(r.x,r.y,goal.x,goal.y)){r.x=goal.x;r.y=goal.y}
     r.target=null;walking=false
-    if(goal.bag)pickUpDrops(goal.bag)
-    else if(goal.action)useRoom()
+    if(goal.action)useRoom()
   }else if(!goal&&dy>0&&r.y>=124&&Math.abs(r.x-96)<13)leaveRoom()
 }
 // Narrow displays have room above and below the building for a caption.
@@ -5181,6 +5177,7 @@ function drawRoom(now){
   const x=Math.round(inside.x),v=Math.round(inside.y)
   ellipse(x,v,9,3,'#48203262')
   drawHeroMotion(x,v,24,now,false)
+  drawPickupFlights(now)
   ctx.resetTransform()
   refreshHUD()
   $('locality').hidden=false
@@ -8079,17 +8076,12 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     bag.latest=id
     const drops=[],mats=[0,0,0,0]
     let helm=false
-    for(const [key,n] of rolls){
+    for(const roll of rolls){
+      const [key,n]=resolveRelicRoll(r,roll)
       if(typeof key==='number')mats[key]+=n
-      else if(key==='ring'){
-        if(r.rank[0])mats[2]++
-        else {r.rank[0]=1;drops.unshift(info.names[0])}
-      }else if(key==='helm'){
-        if(!r.rank[1]){r.rank[1]=1;helm=true}
-      }else if(key==='radiant'){
-        if(r.radiant)mats[3]+=2
-        else {r.radiant=true;helm=true}
-      }
+      else if(key==='ring'){r.rank[0]=1;drops.unshift(info.names[0])}
+      else if(key==='helm'){r.rank[1]=1;helm=true}
+      else if(key==='radiant'){r.radiant=true;helm=true}
     }
     if(helm)drops.unshift(titleFor(id,1))
     mats.forEach((n,i)=>{
@@ -8193,7 +8185,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     return Object.entries(p.relics.items).flatMap(([id,{stock}])=>
       catalog[id].materials.map((name,index)=>({
         name,stock,index,price:[1,1,3,5][index],
-        image:pic(['bag','bag','crystal','chest'][index])
+        image:spriteTag(materialSprite(id,index))
       }))
     )
   }
@@ -8211,14 +8203,14 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     const mat=catalog[id].materials
     return [...forge,
       {name:'Health potion',hint:'Restores '+potionHeal()+' HP',image:pic('potion'),cost:[[0,1],[1,1]],action:'Brew',make:()=>gainPotions(1)},
-      {name:mat[2],image:pic('crystal'),cost:[[0,2],[1,2]],action:'Refine',make:()=>r.stock[2]++}
+      {name:mat[2],image:spriteTag(materialSprite(id,2)),cost:[[0,2],[1,2]],action:'Refine',make:()=>r.stock[2]++}
     ]
   }
   function affordable(r,row){return (row.name!=='Health potion'||p.pots<POTION_CAP)&&row.cost.every(([i,n])=>r.stock[i]>=n)}
   function workshop(ids,id){
     const r=p.relics.items[id],info=catalog[id]
     const locations=ids.map(i=>'<option value="'+i+'" '+(i===id?'selected':'')+'>'+dungeons[i].name+'</option>').join('')
-    const supplies=info.materials.map((name,i)=>'<span>'+name+' <b>×'+r.stock[i]+'</b></span>').join('')
+    const supplies=info.materials.map((name,i)=>'<span>'+spriteTag(materialSprite(id,i))+name+' <b>×'+r.stock[i]+'</b></span>').join('')
     const goods=recipes(id).map((recipe,key)=>{
       if(!recipe)return ''
       const cost=recipe.cost.map(([i,n])=>n+' '+info.materials[i]).join(' + ')
@@ -8416,7 +8408,6 @@ function usePassage(dir){
 }
 function runInteraction(){
   const {room,run}=delve
-  if(!delve.victory&&groundLoot().some(dropReady))return ['Pick up','pickup']
   if(run.cave!=null)return run.done?['Exit','keeper']:null
   if(sealedHall(room)){
     const i=braziers.findIndex((b,n)=>!(room.lights&(1<<n))&&dist(run,b)<=28)
@@ -8439,7 +8430,6 @@ function runInteraction(){
 function useRun(){
   if(delve.victory)return
   const action=runInteraction()
-  if(action?.[1]==='pickup')return pickUpDrops()
   if(delve.run.cave!=null)return keeperMenu()
   if(!action)return
   const {room,run,d}=delve
@@ -8723,7 +8713,7 @@ function delveView(){
 function runTask(){
   const {d,room,run}=delve
   if(sealedHall(room))return 'Light both braziers · '+(room.lights?1:0)+'/2'
-  if(groundLoot().some(b=>!b.potionsOnly)&&!living(room).length)return 'Pick up the loot'
+  if(groundLoot().some(b=>!b.potionsOnly)&&!living(room).length)return 'Walk near the loot'
   if(run.cave!=null)return run.done?'Tunnel open':d.foes[3]
   if(run.done)return 'Dungeon cleared'
   if(room.tag==='B')return d.foes[3]
@@ -8906,6 +8896,7 @@ function drawDelve(now){
     else drawRunFoe(actor,now)
   }
   runEffects()
+  drawPickupFlights(now)
   ctx.resetTransform()
   refreshHUD()
   const asleep=delve.sleep&&living(room).length
@@ -8967,13 +8958,13 @@ function floorMap(){
 }
 function exitQuestion(){
   if(!delve)return
-  show('Leave '+delve.d.name+'?','<p>You keep your experience and collected items. Unclaimed pouches will be left by the entrance.</p><p><button class="gold" onclick="leaveRun()">Leave dungeon</button></p>')
+  show('Leave '+delve.d.name+'?','<p>You keep your experience and collected items. Unclaimed items will be left by the entrance.</p><p><button class="gold" onclick="leaveRun()">Leave dungeon</button></p>')
 }
 function victoryPanel(finale){
   const {d,run}=delve
   const text=finale?'<p>The curse over Nightspire lifts. In Briarbrook, Father watches the first sunlight reach the well.</p>'+(storyReady(2)?'<p>Return to Captain Fern in Rosehaven for your reward.</p>':''):''
   show(finale?'The dawn returns':'Dungeon cleared','<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+' defeated</b><br><small>'+d.name+' · Clear '+p.clears[d.id]+'</small></div></div>'+text+
-    '<p>Pick up the crowned pouch for your spoils. Any unclaimed loot will wait outside the gate.</p><small>'+run.kills+' foes · '+run.xp+' XP · '+run.found+'/'+d.chests+' vaults opened</small>'+
+    '<p>Walk near the spoils to collect them. Any unclaimed loot will wait outside the gate.</p><small>'+run.kills+' foes · '+run.xp+' XP · '+run.found+'/'+d.chests+' vaults opened</small>'+
     '<p><button class="gold" onclick="resume()">Gather loot</button><button onclick="leaveRun()">Return outside</button><button onclick="relicBag()">Relics</button></p>','')
 }
 function runPause(){
@@ -9640,7 +9631,7 @@ const {drawHeroMotion,heroMotionFrame,heroPortrait}=(()=>{
 </script>
 <script>// The two numeric gear tiers are equipped items. A saved bag keeps every
 // weapon and vest the hero found, even after another piece is equipped.
-const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
+const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gearSlot}=(()=>{
   const grades=['Travel','Silver','Sunsteel','Royal','Dawnsteel','Amber','Frost','Thorn','Star','Lunar','Eclipse','Phoenix','Dawnforged']
   const requires=[1,5,10,15,20,25,30,35,40,45,50,55,60]
   const materials=[
@@ -9670,10 +9661,13 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
     p.bag.stock[id]+=n
     stock.push((n>1?n+' × ':'')+materials[id][0])
   }
-  function findGear(drops,tier,roll=Math.random()){
+  function gearSlot(tier,roll){
     const possible=[0,1].filter(i=>!p.bag.owned[i].includes(tier))
-    if(!possible.length)return collect(drops,tier>=3?5:4)
-    const slot=possible[Math.floor(roll*possible.length)]
+    return possible[Math.floor(roll*possible.length)]
+  }
+  function findGear(drops,tier,roll=Math.random()){
+    const slot=gearSlot(tier,roll)
+    if(slot==null)return collect(drops,tier>=3?5:4)
     p.bag.owned[slot].push(tier)
     drops.unshift(gear(slot,tier))
   }
@@ -9747,7 +9741,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
   const metals=['#eaad70','#cbe6f8','#81f2e4','#ffcf50','#f09dff','#ff9841','#a3ecff','#85df76','#fff194','#dcbfff','#ac86e8','#ff7751','#fff7be']
   const colors=['#79df81','#ed9053','#bd83d8','#b5b9c8','#7febff','#ffa1ef']
   const cache=new Map()
-  function icon(kind,tier){
+  function goodsSprite(kind,tier){
     const name=kind+tier
     if(cache.has(name))return cache.get(name)
     const mat=kind==='material',color=(mat?colors:metals)[tier]
@@ -9762,9 +9756,10 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
       if(!pal[s])return
       g.fillStyle=pal[s];g.fillRect(ox+x,oy+y,1,1)
     }))
-    cache.set(name,'<img alt="" src="'+c.toDataURL()+'">')
-    return cache.get(name)
+    cache.set(name,c)
+    return c
   }
+  const icon=(kind,tier)=>spriteTag(goodsSprite(kind,tier))
   const itemIcon=(slot,tier)=>slot?icon('vest',tier):weaponArt.icon(p.i,p.form||0,tier)
   const row=(image,title,details,action='',state='')=>
     '<div class="bag-row '+state+'">'+image+'<div><b>'+title+'</b><small>'+details+'</small></div>'+action+'</div>'
@@ -9917,7 +9912,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
       shop(trader,tab,feedback,top)
     })
   }
-  return {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}
+  return {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gearSlot}
 })()
 </script>
 <script>// Each waystation fits the same plot. The door sits at the bottom center,
@@ -10316,8 +10311,8 @@ const {tutorialStart,tutorialEvent,tutorialTick}=(()=>{
           (touch?'Approach a foe. Hold '+attack+' to strike the nearest enemy.':'Approach a foe. Hold Space to use '+attack+' on the nearest enemy.'),'#hit']
       case 3:
         return ['Your inventory','bag',touch?
-          'Tap the pouch to pick up loot. Check Gear → Inventory.':
-          'Press E near a pouch to pick up loot. Press I for inventory.','#menu [aria-label="Gear"]']
+          'Walk near items to collect them. Check Gear → Inventory.':
+          'Walk near items to collect them. Press I for inventory.','#menu [aria-label="Gear"]']
       case 4:
         return ['Choose a path','skills',(touch?'Open Skills.':'Press K for Skills.')+' At level 2, choose '+paths[p.i]+'. Assign active techniques to the hotbar.','#menu [aria-label="Skills"]']
       case 5:
@@ -10788,7 +10783,7 @@ const baseFieldKill=fieldKill;
 fieldKill=function(e,now){
   baseFieldKill(e,now);ensureExpedition();
   if(e.miniboss!=null&&!p.expedition.bosses.includes(e.miniboss)){p.expedition.bosses.push(e.miniboss);e.dead=Infinity;
-    reward(expeditionXP(e.level,.75));note(e.name+' defeated · Pick up the crowned pouch')}
+    reward(expeditionXP(e.level,.75));note(e.name+' defeated · Walk near the loot')}
   else if(e.miniboss==null)expeditionJobs.forEach((j,id)=>{const job=p.expedition.jobs[id];if(job&&!job.done&&!job.prize&&j.type==='hunt'&&expeditionRegion(e.X,e.Y)===j.region&&e.level>=Math.max(1,j.level-5))job.count=Math.min(j.target,job.count+1)});
   completeExpeditions()
 };
@@ -10857,6 +10852,7 @@ save=function(){
 const originalUpdate=update,expeditionDrawGates=drawGates;
 update=function(now,dt){
   originalUpdate(now,dt);
+  if(p&&overlay.hidden&&!delve?.victory&&(!inside||inside.cave))pickUpDrops();
   if(!p||delve||inside||!overlay.hidden)return;
   for(const e of enemies){
     if(e.miniboss==null||e.h<=0)continue;
@@ -12241,7 +12237,7 @@ const weaponArt=(()=>{
     return tip
   }
   const icons=new Map()
-  function icon(cls,form,tier){
+  function sprite(cls,form,tier){
     const key=[cls,form,tier].join(':')
     if(!icons.has(key)){
       const canvas=document.createElement('canvas')
@@ -12249,11 +12245,12 @@ const weaponArt=(()=>{
       const g=canvas.getContext('2d')
       if(cls===2)paint(g,cls,form,tier,16,14,1,0)
       else paint(g,cls,form,tier,9,18,1,-1)
-      icons.set(key,'<img alt="" src="'+canvas.toDataURL()+'">')
+      icons.set(key,canvas)
     }
     return icons.get(key)
   }
-  return {paint,icon}
+  const icon=(...args)=>spriteTag(sprite(...args))
+  return {paint,icon,sprite}
 })()
 
 // ---------------------------------------------------------------------------
@@ -13227,7 +13224,7 @@ function keeperVictory(e){
 }
 function keeperMenu(){
   const {d,run}=delve
-  const body=run.done?'<p>'+d.foes[3]+' has opened the tunnel.</p><b>'+run.xp+' XP</b><p>'+(groundLoot().length?'<small>Pick up the crowned pouch here or at the exit.</small><button class="gold" onclick="resume()">Gather loot</button>':'')+'<button onclick="finishKeeper(true)">North exit</button><button onclick="finishKeeper(false)">Grotto</button></p>':
+  const body=run.done?'<p>'+d.foes[3]+' has opened the tunnel.</p><b>'+run.xp+' XP</b><p>'+(groundLoot().length?'<small>Walk near the loot here or at the exit.</small><button class="gold" onclick="resume()">Gather loot</button>':'')+'<button onclick="finishKeeper(true)">North exit</button><button onclick="finishKeeper(false)">Grotto</button></p>':
     '<p>'+d.foes[3]+' · Lv '+d.level+' · '+d.spell+'</p><small>Dodge with the hotbar. Retreating resets the fight and keeps the seal open.</small><p><button class="gold" onclick="resume()">Fight</button><button onclick="finishKeeper(false)">Retreat</button></p>'
   show(run.done?'Tunnel unlocked':d.name,body+'<button onclick="save();window.title()">Title screen</button>','')
 }
@@ -13696,7 +13693,91 @@ function payQuestRewards(prizes){
     parts.map(a=>a[1]).join(' · ')+'</b>'+(pots<total('pots')?'<small>Potion pouch full</small>':'')+'</div>'
 }
 
-// Rolls are part of the save. Only the short landing animation is transient.
+// The pack, workshop and ground renderer all use the same pixel art.
+const spriteTags=new WeakMap()
+function spriteTag(canvas){
+  if(!spriteTags.has(canvas))spriteTags.set(canvas,'<img alt="" src="'+canvas.toDataURL()+'">')
+  return spriteTags.get(canvas)
+}
+
+// Rows follow each dungeon's material slots in the relic catalog.
+const materialStyles=[
+  ['whisker:e2c298','vial:86dc51','fang:f9ae27','scale:34d9ae'],
+  ['bone:ebd7b7','dust:7fc6ff','bar:b8ccf3','flame:50c5ff'],
+  ['cloth:c38152','coil:e6bc88','bar:ecac41','fang:efdbb2'],
+  ['jelly:68dc4a','vial:5cc4fa','jelly:b882fb','jelly:f8af26'],
+  ['fang:f36832','thread:fba16b','eye:ff5028','fang:fca936'],
+  ['wax:f5bd35','fang:a99256','gem:ef8d22','vial:ffa825'],
+  ['shell:ff7650','vial:94dfff','pearl:ffd6da','vial:6352a9'],
+  ['pelt:988d90','seed:a2d63f','antler:ffc844','log:ca7135'],
+  ['shard:99adc8','dust:e5ccff','gem:ad62f6','geode:b172ff'],
+  ['coil:9861ce','shard:f9b743','bar:44c2d6','pearl:51dbe8'],
+  ['pelt:ef803e','thread:eed5ff','clover:40db83','petal:ff93cd'],
+  ['cog:ef9d43','coil:ff814b','coil:61ccef','heart:f0a528'],
+  ['pelt:b5def2','feather:c6f1ff','fang:a1c3df','shard:59d9ff'],
+  ['wool:f0e0fd','feather:7975ea','feather:f7bd43','scale:a398ff'],
+  ['shell:e8bc65','vial:b8ee36','gem:f93255','scarab:ffb427'],
+  ['cloth:efd6a5','dust:f9d248','shard:aa8dfa','pearl:bc96ff'],
+  ['coil:c6b597','dust:625979','seal:55dacc','seal:8a61c9'],
+  ['fang:99a5b1','dust:f46122','scale:ff6726','geode:f74923'],
+  ['thread:d54edb','tear:8843d9','cloth:a354ce','gem:5277ee'],
+  ['chain:97a3c9','dust:e83c54','blade:f8cc61','heart:ef244f']
+]
+// h highlight, l light, m midtone, s shadow, d deep shade, g gold trim.
+const materialPixels={
+  whisker:['l    l    l',' l   h   l',' hl  l  hl','  m  m  l','  sl m lm','   m m m','   slmls','    ggg','    sgs','   m m m','  s  s  s'],
+  vial:['   gggg','   sssg','   l sm','   l sm','  hl  sm',' l    lsm',' lmmmmlsm','hhlmmlmmss','hlmmmmmssd','lmmmmssssd',' smmsssssd','  sddddd'],
+  fang:['   lllmmss','  hhlmmmssd','  hllmmmssd','   llmmsssd','    lmmsdd','    lmmsdd','   hlmssd','   lmssd','  lmssd',' lmssd','lms'],
+  scale:['     h','   hhlml',' hhlllmmms','hlllmmmsssd','hllmmssmmmd','llmssmlllms',' lmmlhlmms',' slhlmmssd','  smmmmss','   ssssd','     d'],
+  bone:['       hl','      hlls','      lmmhl','     lmmmls','    lmmsss','   lmms',' hlmms','hllms','slmml',' ssll','   s'],
+  dust:['      h','  l   l  m','    m','        l',' h   lhl','   hllmm m','  llmlmmlms',' lmlmssmmss','lmssmsmmsssd',' sssssssssd'],
+  bar:['    hllllll','   hlllllmm','  hlllllmmm',' hlllllmmss','hlllllmmss','lmmmmsmss','lmmmmsss','msssssd'],
+  flame:['      l','     lm','    llm  l','  m lmm ll',' lmlmms lm',' lmmsmmlms','lmsmlmmmsm','lmmlllmmsm','smllhlmmss',' smmllmss','  ssmssd','    dd'],
+  cloth:['  hllllllms','  lmmmshhls','  lmmlmssms',' hlmmlsmms',' llmmlmmss',' lmlmlmsms',' hlmmlmmss',' lmhlmmsms','llmmlmsmms','lmmsmmsms','s  s ss s'],
+  coil:['   hllllm','  hlmmssms',' lms    sms','hlm hllm ms','lm hlmsmsms','lm lm  ssms','lm lm  lmms','sm smmlmms',' sm  sss   m','  smmmmmmmm','    ssssss'],
+  jelly:['    hllm','  hllllmm',' hhllmmmms',' hlmmmmmms',' lmlmmmmsms','lmmlmmsmmms','lmmmssmmmmsd',' smmmmmmssd','  sssssssd'],
+  eye:['   ssssss',' ssmmlmmmss','smmlhlmmmmss','smlldddmmmss','smlldddmmssd','smmlldmmsmsd',' ssmmmmsssd','   sssssd'],
+  wax:['  hllll',' hlmmmml',' lmmsssmlml',' slmlmlmhmls','  shllllmsms',' hlmmmmmlms',' lmmmssmms',' smmmssmsd','  ssssssd'],
+  gem:['  hllllllm',' hhlmmmmmls','hllmmmmmmlls','lllhlllllmms',' mlmmmmlmss',' slmmmmlmsd','  smmmmlsd','   smmmsd','    smsd','     ss'],
+  shell:['    llmm','  hlmlmlms',' hlmlmlmlms','hlmlmlmlmlms','llmlmlmlmmss','smlmlmlmssms',' slmlmlmsss','  smlllssd','   lmmmm','  smssssm'],
+  pearl:['   llll','  lhhlmm',' lhhlmmms','lhhlmmmmms','llmmmmmmms','lmmmmmmsss',' mmmmmssl','  sssssl','   sssd'],
+  pelt:['hl        lm','llm      lms',' lhlmmmmmls','  lllmmmsd','  hlmlmmsd','  lmmlmmsd',' lmmlmmmms','hllmmmmmmsm','lmsmsmmssms','ms  sss  sd','     s'],
+  seed:['     lm hllm','     lmllms','      lms','   hllms','  hhlmmms','  llmmssm',' hlmmssms',' lmsssmm',' smmmss',' ssss'],
+  antler:['         l','     h  hl','     l  lm',' l   lmlm',' lm  sml',' lml lms','  lllms  l','   lmmslls','    lmms','    lms','   lms','   ss'],
+  log:['      ssss','    sllhlms','  sllmmssls',' sllmmssmsd','glllssmmsd','ggggmssmd','gssggmsd','gsgsgsd','ggsggd',' sssd'],
+  shard:['       h','      hll','    hhllm','   hlllmm','  hhlmlms','  lllmmss',' llmmmlss',' llmmmls',' lhmmlss','lmmsms','msss','ss'],
+  geode:['   sssss','  sdlllmd',' sdlmmmsmd','sdllhlmmmsd','sdmlmlmsssd','sdlmlhlmmsd',' sdlmmmssd','  sddssdd','    ddd'],
+  clover:['  hl  hl',' lhmlhlms',' lmmllmms','  smmlss','  lhlmlm',' hllmmmls',' lmsmlmss','  ss mss','     m','    lm','    s'],
+  petal:['        hll','      hllmm','    hlllmlm','   hlllmmms','  hllmmmms','  llmmmlms',' llmmllms',' lmlmlms',' mlmss',' lms',' s'],
+  cog:['    ll',' l lllm l','hlmmmmmlls',' lmsddsms','llms  smms','lmms  smms',' smmssmms','mlmmmmmsss',' s smms s','    ss'],
+  heart:['  lll  llm',' hlllmlmlms','hhllmmmmmmss','hlmmmmmmmmss','lmmmlmlmmssd',' smmmmmmmss','  smmmmmss','   ssmmss','    ssss','     ss'],
+  feather:['        lhl','      hllms','    hlhlmss','    llmlms','  hllmlm','   llmlmss',' hllmlmss',' lmlmlms',' lmlms',' lms','lm','s'],
+  wool:['   hlll',' hlhllmm','hllllmmllm','lllmmlhllms',' mlhllllmms','hlhllmmssms','lllmmlmlms',' ssmmlmss','   ssss'],
+  scarab:['l   gg   l',' l gggg l',' lssssssl',' hllsmlms','hlmlsmmmss',' lmmsmmss','llmmsmmssl',' smmsmmss',' lsmssmsl',' m ssss m','s        s'],
+  seal:['   llll','  hlmmml',' hlmssmml','hlmsllmsms','lmslllmmsm','lmmslmmsms',' smmsmsms','  smmmss','   ssss'],
+  thread:[' hhhhhhh',' ggggggg','  mlmls',' hllmlms',' hlmlmms',' lmlmmss',' llmlmms',' lmmlmss','  mmmss',' ggggggg',' sssssss'],
+  tear:['     l','    hl','    llm','   hlmm','   lmmms','  lhllmms',' hllmmmms',' hlmmmmms',' lmmmmsss','  mmssss','   ssss'],
+  chain:['      hllm','     hl  ms','     lm  ss','    lhllms','   hl sss','   lm  ms','  hllmms',' hl sss',' lm  ms','  mmms'],
+  blade:['       hll','      hlms','     hlms','    hlms','  m hlms','  gm ms','   ggg','   sggg','  gs   g',' gs','gg']
+}
+const materialCache=new Map()
+function materialSprite(id,index){
+  const style=materialStyles[id][index]
+  if(!materialCache.has(style)){
+    const [shape,hex]=style.split(':'),rows=materialPixels[shape]
+    const k=ramp('#'+hex),palette={h:k.hi,l:k.lt,m:k.md,s:k.sh,d:k.dk,g:'#f6b34b'}
+    const x0=Math.floor((16-Math.max(...rows.map(row=>row.length)))/2)
+    const y0=Math.floor((16-rows.length)/2)
+    materialCache.set(style,relicCanvas(({R})=>{
+      rows.forEach((row,y)=>[...row].forEach((pixel,x)=>{
+        if(palette[pixel])R(x0+x,y0+y,1,1,palette[pixel])
+      }))
+    }))
+  }
+  return materialCache.get(style)
+}
+
+// Rolls are part of the save. Sprites and animation times stay out of save data.
 const landingTimes=new WeakMap()
 function groundLoot(){
   if(delve)return delve.room.ground??=[]
@@ -13752,16 +13833,18 @@ function bossSalvage(d,pack){
     if(l>=10)add(5,1)
   }
 }
-function pickUpDrops(selected){
+function pickUpDrops(){
   const ground=groundLoot()
-  if(selected&&(!ground.includes(selected)||!canReachDrop(selected)))return
+  if(!ground.length)return
   const names=[]
   let spare=0,coins=0,potions=0
   for(let i=ground.length-1;i>=0;i--){
     const bag=ground[i]
-    if(!canReachDrop(bag))continue
+    if(!dropReady(bag))continue
+    const sprites=new Set()
     let left=0
     for(const pack of bag.packs){
+      addPackSprites(sprites,pack,p.pots<POTION_CAP)
       takeGoods(pack,names)
       if(pack.relic)names.unshift(...takeRelics(pack.relic))
       coins+=pack.gold||0
@@ -13769,6 +13852,7 @@ function pickUpDrops(selected){
       left+=(pack.pots||0)-pots
       potions+=pots
     }
+    launchPickup(bag,[...sprites])
     if(!left)ground.splice(i,1)
     else{
       spare+=left
@@ -13782,62 +13866,112 @@ function pickUpDrops(selected){
   if(delve&&names.length)rememberLoot('Picked up',names)
   save()
   const message=pickupSummary(names)
-  if(!delve||spare)note([message,spare?'Pouch full · '+spare+' left':''].filter(Boolean).join(' · '))
+  if(!delve||spare)note([message,spare?'Potions full · '+spare+' left':''].filter(Boolean).join(' · '))
 }
 function pickupSummary(names){
   if(names.length<=4)return names.join(' · ')
   return names.slice(0,3).join(' · ')+' · +'+(names.length-3)+' more'
 }
+// Resolve duplicate relics the same way for the preview and the actual award.
+function resolveRelicRoll(owned,roll){
+  const [key]=roll
+  if(key==='ring'&&owned?.rank[0])return [2,1]
+  if(key==='helm'&&owned?.rank[1])return []
+  if(key==='radiant'&&owned?.radiant)return [3,2]
+  return roll
+}
+function addPackSprites(out,pack,showPotion=true){
+  if(pack.gear){
+    const [tier,roll]=pack.gear,slot=gearSlot(tier,roll)
+    if(slot==null)out.add(goodsSprite('material',tier>=3?5:4))
+    else out.add(slot?goodsSprite('vest',tier):weaponArt.sprite(p.i,p.form||0,tier))
+  }
+  if(pack.relic){
+    const {id,rolls}=pack.relic
+    for(const roll of rolls){
+      const [key]=resolveRelicRoll(p.relics.items[id],roll)
+      if(typeof key==='number')out.add(materialSprite(id,key))
+      else if(key)out.add(classRelicIcon(relicColorOf(id),key==='ring'?0:1,p.i,id))
+    }
+  }
+  for(const key in pack.stock)if(pack.stock[key])out.add(goodsSprite('material',Number(key)))
+  if(pack.pots&&showPotion)out.add(art.potion)
+  if(pack.gold)out.add(art.coin)
+}
+function dropSprites(bag){
+  const out=new Set()
+  for(const pack of bag.packs)addPackSprites(out,pack)
+  return [...out]
+}
+// Keep the pile centered over its collision point. Extra rows extend upwards.
+function pileOffset(i,count){
+  const cols=count<=3?count:count<=6?3:4
+  const row=Math.floor(i/cols),width=Math.min(cols,count-row*cols)
+  return [(i%cols-(width-1)/2)*16,-row*16]
+}
 function tapDrop(point){
   const u=dropUnit()
-  const bag=groundLoot().find(b=>Math.hypot(point.x-b.x,point.y-b.y+9*u)<16*u)
+  const bag=groundLoot().find(b=>{
+    if(b.potionsOnly&&p.pots>=POTION_CAP)return false
+    if(Math.abs(point.x-b.x)>38*u)return false
+    return dropSprites(b).some((_,i,list)=>{
+      const [dx,dy]=pileOffset(i,list.length)
+      return Math.hypot(point.x-b.x-dx*u,point.y-b.y+(10-dy)*u)<14*u
+    })
+  })
   if(!bag)return false
-  const arrive=()=>pickUpDrops(bag)
-  if(canReachDrop(bag))arrive()
-  else if(delve){
+  if(delve){
     delve.sleep=false
-    delve.aim={path:delve.nav.walkRoute(delve.run,bag),action:arrive}
-  }else if(inside)inside.target={x:bag.x,y:bag.y,bag}
-  else headFor(bag,arrive)
+    delve.aim={path:delve.nav.walkRoute(delve.run,bag)}
+  }else if(inside)inside.target={x:bag.x,y:bag.y}
+  else headFor({x:bag.x,y:bag.y})
   return true
 }
-
-// Small tied pouches. Rare drops have a blue clasp, bosses a gold crown.
-const pouchSprites=[
-  ['#ffd78b','#d47841','#8b3f30','#fff587'],
-  ['#a6faff','#4897db','#47418b','#77ffff'],
-  ['#ffdf6b','#e95157','#912553','#ffdb47']
-].map(([light,mid,dark,gem],grade)=>{
-  const rows=[
-    '   ## ##   ','  #lm#ml#  ','  #dmmmd#  ','   #ggg#   ','  #lmmm##  ',
-    ' #llmmmmd# ',' #lm#g#md# ','#lm#gwg#md#','#mmmg#gmdd#',
-    '#dmmmmmmdd#',' #ddddddd# ','  #######  '
-  ]
-  if(grade===2)rows.splice(0,3,'  #  #  #  ','  #g#g#g#  ','  #ggwgg#  ')
-  const c=document.createElement('canvas'),g=c.getContext('2d')
-  c.width=11;c.height=12
-  const colors={'#':'#321d37',l:light,m:mid,d:dark,g:gem,w:'#fffbe2'}
-  rows.forEach((row,y)=>[...row].forEach((k,x)=>{
-    if(colors[k]){g.fillStyle=colors[k];g.fillRect(x,y,1,1)}
-  }))
-  return c
-})
+function itemSize(sprite){
+  if(sprite===art.coin)return 11
+  if(sprite===art.potion)return 13
+  return sprite.width===28?25:16
+}
 function drawDrop(bag,now){
-  const {x,y,grade}=bag,u=dropUnit()
+  const {x,y,grade}=bag,u=dropUnit(),sprites=dropSprites(bag)
   const age=Math.max(0,now-(landingTimes.get(bag)??-1000))
   const t=(now+x*5+y*3)/310
-  const lift=age<390?12*Math.sin(Math.PI*age/390):1+Math.sin(t)
-  const h=(grade===2?17:13)*u
   const color=['#fff294','#72faff','#ffcc45'][grade]
-  const bottom=y-u*(2+lift)
-  ellipse(x,y,6*u,2*u,'#29163477')
-  glow(x,bottom-h*.45,h,color+'55')
-  const m=ctx.getTransform(),size=Math.max(1,Math.round(h*m.d))
-  ctx.save();ctx.resetTransform()
-  ctx.drawImage(pouchSprites[grade],Math.round(x*m.a+m.e-size*.46),Math.round(bottom*m.d+m.f)-size,Math.round(size*11/12),size)
-  ctx.restore()
-  sparkle(x+6*u,bottom-h+u*Math.sin(t),u*(2.7+Math.sin(t*2)),color)
-  if(grade)sparkle(x-6*u,bottom-h*.55,u*(3-Math.sin(t*2)),'#fffbd3')
+  for(let i=sprites.length-1;i>=0;i--){
+    const [dx,dy]=pileOffset(i,sprites.length)
+    const lift=age<390?10*Math.sin(Math.PI*age/390):1+Math.sin(t+i)
+    const cx=x+dx*u,base=y+dy*u,bottom=base-u*(2+lift)
+    const h=itemSize(sprites[i])*u
+    ellipse(cx,base,5*u,2*u,'#29163477')
+    glow(cx,bottom-h*.45,12*u,color+'55')
+    stampImage(sprites[i],cx,bottom,h)
+    if(i===0||grade&&i===sprites.length-1)
+      sparkle(cx+6*u,bottom-h+u*Math.sin(t),u*(2.4+Math.sin(t*2)),color)
+  }
+}
+
+// Award immediately even for point-blank kills. Only the visual travels.
+const pickupFlights=new WeakMap()
+function launchPickup(bag,sprites){
+  const scene=delve||inside||p
+  if(!pickupFlights.has(scene))pickupFlights.set(scene,[])
+  pickupFlights.get(scene).push({x:bag.x,y:bag.y,start:performance.now(),sprites})
+}
+function drawPickupFlights(now){
+  const flights=pickupFlights.get(delve||inside||p)
+  if(!flights?.length)return
+  const hero=delve?.run||inside||p,u=dropUnit()
+  for(let j=flights.length-1;j>=0;j--){
+    const {x,y,start,sprites}=flights[j],t=Math.max(0,(now-start)/480)
+    if(t>=1){flights.splice(j,1);continue}
+    const a=t*t,lift=23*Math.sin(t*Math.PI)
+    sprites.forEach((sprite,i)=>{
+      const [dx,dy]=pileOffset(i,sprites.length)
+      const cx=(x+dx*u)*(1-a)+hero.x*a
+      const cy=(y+(dy-2)*u)*(1-a)+(hero.y-12*u)*a-lift*u
+      stampImage(sprite,cx,cy,itemSize(sprite)*u*Math.min(1,3*(1-t)))
+    })
+  }
 }
 
 // Room footprints are generated once per run. Drawing, navigation and drops

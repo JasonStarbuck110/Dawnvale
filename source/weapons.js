@@ -124,7 +124,7 @@ const weaponArt=(()=>{
     return tip
   }
   const icons=new Map()
-  function icon(cls,form,tier){
+  function sprite(cls,form,tier){
     const key=[cls,form,tier].join(':')
     if(!icons.has(key)){
       const canvas=document.createElement('canvas')
@@ -132,9 +132,10 @@ const weaponArt=(()=>{
       const g=canvas.getContext('2d')
       if(cls===2)paint(g,cls,form,tier,16,14,1,0)
       else paint(g,cls,form,tier,9,18,1,-1)
-      icons.set(key,'<img alt="" src="'+canvas.toDataURL()+'">')
+      icons.set(key,canvas)
     }
     return icons.get(key)
   }
-  return {paint,icon}
+  const icon=(...args)=>spriteTag(sprite(...args))
+  return {paint,icon,sprite}
 })()
