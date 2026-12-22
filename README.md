@@ -8,6 +8,14 @@
 
 Explore a fantasy world, battle enemies, discover dungeons, collect equipment and develop your character. Dawnvale is an actively developed independent game with desktop and mobile controls.
 
+## Play online
+
+[Play Storm & Wilds](https://jasonstarbuck110.github.io/Dawnvale/) · [Play Exploration](https://jasonstarbuck110.github.io/Dawnvale/exploration/)
+
+Storm & Wilds is the main edition. Exploration is an alternate build based on Highlands. Open the Quest journal and choose **Grotto trails** to find the eight seal puzzles, keepers and tunnels. Swimming, boats and drops are also available in this edition. The two editions keep separate browser saves. Offline saves stay with the original browser and file location.
+
+GitHub Pages serves the root of `main`. The root entry opens `Dawnvale.html`. The alternate game is self-contained in `exploration/index.html`.
+
 ## Getting started
 
 1. Download or clone this repository.
