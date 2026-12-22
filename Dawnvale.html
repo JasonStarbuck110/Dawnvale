@@ -12043,8 +12043,11 @@ setInterval(()=>{try{applyGear()}catch(e){console.error(e)}},350)
 // ---------------------------------------------------------------------------
 const FOE_INK='#35223a'
 function foeCanvas(w,h,body,detail){
+  // Leave room for the outline and props that extend past the body box.
+  w+=6;h+=2
   const c=document.createElement('canvas');c.width=w;c.height=h
   const g=c.getContext('2d')
+  g.translate(3,1)
   const R=(x,y,ww,hh,col)=>{g.fillStyle=col;g.fillRect(x,y,ww,hh)}
   const E=(cx,cy,rx,ry,col)=>{g.fillStyle=col;for(let y=-ry;y<=ry;y++){const half=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry+.01))));g.fillRect(cx-half,cy+y,half*2+1,1)}}
   const L=(x0,y0,x1,y1,col,t=1)=>{g.fillStyle=col;const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))||1;for(let i=0;i<=n;i++)g.fillRect(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),t,t)}
@@ -12089,13 +12092,28 @@ const foeMakers={
     E(10,8,5,4,'#4a2f6b');E(17,8,3,3,'#5a3a80')
   },({R})=>{R(10,6,3,2,'#c0402f');R(19,7,1,1,'#ff4040');R(19,9,1,1,'#ff4040');R(17,6,1,1,'#ff4040')}),
   goblin:()=>foeCanvas(18,24,({R,E,L})=>{
-    R(0,6,4,2,'#6fc04e');R(14,6,4,2,'#6fc04e');E(9,7,4,4,'#6fc04e')
-    R(5,11,8,7,'#7a5a3a');R(3,12,2,6,'#6fc04e');R(13,12,2,5,'#6fc04e');R(5,18,3,5,'#4a3a2a');R(10,18,3,5,'#4a3a2a')
-    L(16,12,17,4,'#8a5a30',2);E(17,4,2,2,'#6a4220')
-  },({R})=>{R(6,6,2,2,'#ffe27a');R(10,6,2,2,'#ffe27a');R(7,7,1,1,'#35223a');R(11,7,1,1,'#35223a');R(8,10,3,1,'#35223a');R(5,15,8,1,'#c8a04a')}),
+    const green='#73ba48',shade='#408049'
+    // Club behind the gripping hand, with a continuous outline around the ears.
+    L(15,15,17,5,'#79432a',2);E(18,5,2,3,'#995636')
+    for(const x of [0,12]){
+      R(x,5,6,2,green);R(x+1,7,4,2,shade)
+      R(x+2,6,2,1,'#f1bc75')
+    }
+    R(5,18,3,5,'#503039');R(10,18,3,5,'#503039')
+    R(4,22,4,1,'#955137');R(10,22,4,1,'#955137')
+    R(3,12,12,5,shade);R(5,11,8,8,'#914930')
+    R(3,16,2,2,green);R(14,13,3,3,green)
+    E(9,7,5,5,green);R(5,9,8,3,shade)
+  },({R})=>{
+    R(6,4,4,1,'#aaea62');R(5,6,3,2,'#ffe883');R(11,6,3,2,'#ffe883')
+    R(7,6,1,2,FOE_INK);R(12,6,1,2,FOE_INK);R(9,8,2,1,'#a5db54')
+    R(7,10,6,1,FOE_INK);R(7,9,1,2,'#fff3c5');R(12,9,1,2,'#fff3c5')
+    R(5,12,8,1,'#de7834');R(5,16,8,2,'#4b2c36');R(8,16,3,2,'#ffca52')
+    R(17,4,2,1,'#f2ae61');R(16,6,4,1,'#5c3d34')
+  }),
   skeleton:()=>foeCanvas(18,26,({R,E,L})=>{
     E(9,6,4,4,'#efe9d6');R(7,10,5,2,'#efe9d6');R(8,12,2,7,'#d9d2bd')
-    R(5,13,8,1,'#efe9d6');R(5,15,8,1,'#efe9d6');R(6,17,6,1,'#efe9d6');R(4,12,1,7,'#d9d2bd');R(14,12,1,7,'#d9d2bd')
+    R(5,13,8,1,'#efe9d6');R(5,15,8,1,'#efe9d6');R(13,17,4,2,'#efe9d6');R(6,17,6,1,'#efe9d6');R(4,12,1,7,'#d9d2bd');R(14,12,1,7,'#d9d2bd')
     R(6,19,2,6,'#efe9d6');R(10,19,2,6,'#efe9d6');L(16,18,17,8,'#9a8a7a',2);R(15,18,3,2,'#6a4a3a')
   },({R})=>{R(6,5,2,3,'#35223a');R(10,5,2,3,'#35223a');R(8,9,2,1,'#35223a');R(7,7,1,1,'#ff6a4a');R(11,7,1,1,'#ff6a4a')}),
   wisp:()=>foeCanvas(16,22,({R,E,T})=>{
@@ -12118,11 +12136,11 @@ const foeMakers={
     E(15,9,13,8,'#4c9a3c');E(8,13,6,5,'#5cb04a');E(22,13,6,5,'#5cb04a');E(15,4,8,4,'#6cc058');E(3,12,3,3,'#4c9a3c');E(27,12,3,3,'#4c9a3c')
   },({R})=>{R(11,20,3,3,'#ffe27a');R(16,20,3,3,'#ffe27a');R(12,21,1,2,'#35223a');R(17,21,1,2,'#35223a');R(12,26,6,1,'#2a1a10');R(9,5,2,2,'#a6e08a');R(19,8,2,2,'#a6e08a')}),
   shroom:()=>foeCanvas(18,20,({R,E})=>{
-    R(5,10,8,8,'#f2e6c9');R(3,17,4,3,'#e6d8b8');R(11,17,4,3,'#e6d8b8');E(9,7,8,6,'#d8433b')
+    R(5,10,8,8,'#f2e6c9');R(3,17,4,3,'#e6d8b8');R(11,17,4,3,'#e6d8b8');E(9,7,8,6,'#d8433b');R(5,11,8,3,'#f2e6c9')
   },({R})=>{R(5,4,3,3,'#fff');R(11,5,2,2,'#fff');R(9,2,2,2,'#fff');R(6,12,2,3,'#35223a');R(11,12,2,3,'#35223a');R(8,16,3,1,'#35223a')}),
-  yeti:()=>foeCanvas(28,30,({R,E})=>{
+  yeti:()=>foeCanvas(28,30,({R,E,L})=>{
     E(14,18,9,10,'#e8f0f8');E(14,7,6,6,'#f4f8fc');E(4,19,3,8,'#dbe6f2');E(24,19,3,8,'#dbe6f2');R(7,26,6,4,'#c8d6e8');R(15,26,6,4,'#c8d6e8')
-    R(2,3,3,3,'#f4f8fc');R(23,3,3,3,'#f4f8fc')
+    L(8,7,4,4,'#c5d7e9',3);L(20,7,24,4,'#c5d7e9',3);R(4,3,2,2,'#fff');R(25,3,2,2,'#fff')
   },({R})=>{R(10,6,9,5,'#6a80a8');R(11,7,2,2,'#35223a');R(16,7,2,2,'#35223a');R(12,10,5,1,'#fff');R(13,13,1,1,'#7fd4ff');R(10,17,3,1,'#9ec2e8');R(15,19,3,1,'#9ec2e8')}),
   wraith:()=>foeCanvas(22,30,({R,E,T})=>{
     const rows=[2,3,3,4,5,5,6,6,7,7,7,8,8,8,8,9,9,9,9,9,9,9];for(let i=0;i<rows.length;i++)R(11-rows[i],6+i,rows[i]*2+1,1,'#4a3a78')
@@ -12131,7 +12149,7 @@ const foeMakers={
   imp:()=>foeCanvas(20,22,({R,E,L})=>{
     E(3,11,3,4,'#7a1f2b');E(17,11,3,4,'#7a1f2b');E(10,13,4,5,'#c0392b');E(10,7,4,4,'#d04a38')
     L(10,18,16,21,'#c0392b');R(16,20,3,2,'#ffcf5a');R(8,18,2,3,'#a02f24');R(11,18,2,3,'#a02f24');L(18,9,18,20,'#9aa6b8');R(17,7,3,2,'#cfd8e6')
-  },({R})=>{R(5,1,1,3,'#fff5cb');R(14,1,1,3,'#fff5cb');R(7,6,2,2,'#ffe27a');R(11,6,2,2,'#ffe27a');R(9,9,3,1,'#35223a')})
+  },({R})=>{R(6,2,2,4,'#fff5cb');R(13,2,2,4,'#fff5cb');R(7,6,2,2,'#ffe27a');R(11,6,2,2,'#ffe27a');R(9,9,3,1,'#35223a')})
 }
 // Recolour an existing sprite: new hue, saturation scale and lightness shift.
 function tintFoe(src,hue,sat,lift){
@@ -12210,30 +12228,47 @@ function foeCaster(e,r,now,dt){
   return true
 }
 // --- animation ------------------------------------------------------------------
-function drawStrips(name,x,y,h,flip,a){
-  const img=art[name],m=ctx.getTransform(),scale=h*m.d/img.height
-  const W0=Math.round(scale*img.width),H0=Math.round(scale*img.height)
-  const W=Math.round(W0*a.sx),H=Math.round(H0*a.sy)
-  const left=Math.round(m.a*x+m.e-W/2),top=Math.round(m.d*(y-a.lift)+m.f)-H
-  const px=Math.max(1,scale),rows=img.height,step=2
-  ctx.save();ctx.imageSmoothingEnabled=false
-  for(let r=0;r<rows;r+=step){
-    const sh=Math.min(step,rows-r),frac=1-(r+sh/2)/rows
-    const lean=Math.round(a.lean*frac*frac*px*(flip?-1:1)*1.2)
-    const dy=top+Math.round(r*H/rows),dh=Math.max(1,Math.round(sh*H/rows))
-    const part=(sx0,sw,ox,oy)=>{
-      const dw=Math.round(sw*W/img.width),dxo=Math.round(sx0*W/img.width)
-      if(flip){ctx.setTransform(-1,0,0,1,left+W-dxo+lean,0);ctx.drawImage(img,sx0,r,sw,sh,-ox*0+0,dy+oy,dw,dh)}
-      else{ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(img,sx0,r,sw,sh,left+dxo+lean+ox,dy+oy,dw,dh)}
+// Create the few stride and wing poses once on the native pixel grid. Keep
+// the torso intact. Compress a foot toward its hip or fold the outer wing.
+const poses=new WeakMap()
+function foePose(img,step,flap){
+  if(!step&&!flap)return img
+  let cache=poses.get(img)
+  if(!cache){cache=new Map();poses.set(img,cache)}
+  const id=step||flap*2
+  if(cache.has(id))return cache.get(id)
+  const c=document.createElement('canvas'),w=c.width=img.width,h=c.height=img.height
+  const g=c.getContext('2d')
+  g.imageSmoothingEnabled=false
+  g.drawImage(img,0,0)
+  if(step){
+    const x=step>0?0:Math.floor(w/2),width=step>0?Math.floor(w/2):w-x
+    const y=Math.round(h*.76)
+    g.clearRect(x,y,width,h-y)
+    g.drawImage(img,x,y,width,h-y,x,y,width,h-y-1)
+  }else{
+    const width=Math.floor(w*.3)
+    for(const x of [0,w-width]){
+      g.clearRect(x,0,width,h)
+      g.drawImage(img,x,0,width,h,x,flap>0?0:2,width,h-2)
     }
-    if(a.legs&&frac<.3){
-      const half=Math.floor(img.width/2),o=Math.round(a.legs*px)
-      part(0,half,0,o);part(half,img.width-half,0,-o)
-    }else if(a.flap&&frac>.25){
-      const t1=Math.floor(img.width*.32),t2=Math.ceil(img.width*.68),o=Math.round(a.flap*px*1.6)
-      part(0,t1,0,o);part(t1,t2-t1,0,0);part(t2,img.width-t2,0,o)
-    }else part(0,img.width,0,0)
   }
+  cache.set(id,c)
+  return c
+}
+function drawFoePose(img,x,y,h,flip,a){
+  const m=ctx.getTransform(),scale=h*m.d/img.height
+  const w=Math.max(1,Math.round(scale*img.width*a.sx))
+  const height=Math.max(1,Math.round(scale*img.height*a.sy))
+  const sprite=foePose(img,clamp(Math.round(a.legs),-1,1),Math.round(a.flap))
+  // Snap once after projection. One full blit avoids cracks at fractional
+  // zoom levels and keeps the outline continuous in both facing directions.
+  const left=Math.round(m.a*x+m.e-w/2+(flip?-1:1)*a.lean*scale*.6)
+  const top=Math.round(m.d*(y-a.lift)+m.f)-height
+  ctx.save()
+  ctx.setTransform(flip?-1:1,0,0,1,flip?left+w:left,top)
+  ctx.imageSmoothingEnabled=false
+  ctx.drawImage(sprite,0,0,w,height)
   ctx.restore()
 }
 function drawFoe(o,now){
@@ -12265,7 +12300,7 @@ function drawFoe(o,now){
   groundShadow(x,y,h*.44*(1-Math.min(.4,a.lift/90)))
   if(now<o.hit||o.dot)glow(x,y-25,54,o.dot?(o.dot.poison?'#a728eb82':'#ff6736ba'):'#ffe4a2dc')
   const hitShake=now<o.hit?(Math.round(now/40)%2?1:-1)*1.6:0
-  drawStrips(o.kind,x+hitShake,y,h,x>p.x,a)
+  drawFoePose(img,x+hitShake,y,h,x>p.x,a)
   const top=y-h*a.sy-a.lift
   FX.status(o,x,top-4,h*.8,y-a.lift-h*.5,tileUnit,now)
   if(dist(o,p)<410){
@@ -12288,7 +12323,21 @@ stampImage=function(name,x,y,h,flip=false){
   const now=performance.now(),k=swayAmount[name]??1
   const gust=Math.sin(now/3100+x*.0021)*.6+.4
   const lean=(Math.sin(now/(name==='reeds'||name==='wheat'?650:1050)+x*.017+y*.011)*gust*1.15)*k
-  drawStrips(name,x,y,h,flip,{lift:0,sx:1,sy:1,lean,legs:0,flap:0})
+  // Shared strip boundaries keep swaying foliage free of transparent seams.
+  const img=art[name],m=ctx.getTransform(),scale=h*m.d/img.height
+  const width=Math.round(scale*img.width),height=Math.round(scale*img.height)
+  const left=Math.round(m.a*x+m.e-width/2),top=Math.round(m.d*y+m.f)-height
+  ctx.save()
+  ctx.imageSmoothingEnabled=false
+  for(let row=0;row<img.height;row+=2){
+    const end=Math.min(row+2,img.height),dy=Math.round(row*height/img.height)
+    const dh=Math.round(end*height/img.height)-dy
+    if(!dh)continue
+    const dx=Math.round(lean*(1-row/img.height)**2*scale*1.2)*(flip?-1:1)
+    ctx.setTransform(flip?-1:1,0,0,1,left+dx+(flip?width:0),top+dy)
+    ctx.drawImage(img,0,row,img.width,end-row,0,0,width,dh)
+  }
+  ctx.restore()
 }
 // --- footprints ---------------------------------------------------------------
 const prints=[]

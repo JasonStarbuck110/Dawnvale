@@ -9,7 +9,21 @@ stampImage=function(name,x,y,h,flip=false){
   const now=performance.now(),k=swayAmount[name]??1
   const gust=Math.sin(now/3100+x*.0021)*.6+.4
   const lean=(Math.sin(now/(name==='reeds'||name==='wheat'?650:1050)+x*.017+y*.011)*gust*1.15)*k
-  drawStrips(name,x,y,h,flip,{lift:0,sx:1,sy:1,lean,legs:0,flap:0})
+  // Shared strip boundaries keep swaying foliage free of transparent seams.
+  const img=art[name],m=ctx.getTransform(),scale=h*m.d/img.height
+  const width=Math.round(scale*img.width),height=Math.round(scale*img.height)
+  const left=Math.round(m.a*x+m.e-width/2),top=Math.round(m.d*y+m.f)-height
+  ctx.save()
+  ctx.imageSmoothingEnabled=false
+  for(let row=0;row<img.height;row+=2){
+    const end=Math.min(row+2,img.height),dy=Math.round(row*height/img.height)
+    const dh=Math.round(end*height/img.height)-dy
+    if(!dh)continue
+    const dx=Math.round(lean*(1-row/img.height)**2*scale*1.2)*(flip?-1:1)
+    ctx.setTransform(flip?-1:1,0,0,1,left+dx+(flip?width:0),top+dy)
+    ctx.drawImage(img,0,row,img.width,end-row,0,0,width,dh)
+  }
+  ctx.restore()
 }
 // --- footprints ---------------------------------------------------------------
 const prints=[]
