@@ -126,6 +126,35 @@ If you saved inside an older dungeon, you can finish its original layout. The ex
 
 Demon Castle still requires level 60 and Captain Fern's quest. The level cap remains 75. Enemy levels increase with distance from Briarbrook.
 
+## Dungeon mechanics
+
+Read the tip at the entrance or pause inside the dungeon for a reminder. The new hazards stop when the last enemy falls. Healing blossoms, cooldown stars and mirror gates remain available. Quiet rooms, seal puzzles and spike galleries keep their own rules.
+
+![The twenty dungeon effects in the order listed below, left to right across each row](docs/traits.png)
+
+| Dungeon | What to watch for |
+|---|---|
+| Briarbrook Sewers | Floodwater slows you and the rats. Move to higher ground. |
+| Whisper Crypt | Move off cracked tiles before they collapse. Holes close after a few seconds. |
+| Goblin Fortress | Light a fuse by stepping on a plate. Get clear and let the blast stun pursuing goblins. |
+| Slime Castle | Dodge across sticky pools. Defeated slimes leave puddles behind. |
+| Ember Burrows | Leave a glowing vent before the steam erupts. |
+| Honeycomb Hollow | A honeycomb shields you for three seconds. |
+| Saltwind Grotto | Walk against the pull of an active whirlpool. |
+| Thornroot Den | Thorns follow your footsteps. Lead enemies into them to pin them. |
+| Crystal Mine | Move diagonally to escape both lines of the prism beam. |
+| Sunken Abbey | Stay inside the golden circle when the bell tolls. |
+| Moonpetal Shrine | A blossom heals 8% of your maximum HP. It stays put at full health. |
+| Clockwork Vault | Cross the track behind the moving saw. |
+| Glacier Hall | Releasing the stick or movement keys on ice causes a short slide. Steer to brake. |
+| Skyfall Spire | Move with the arrows to catch a speed boost. |
+| Mirage Tomb | Keep moving to pull free of sinking sand. |
+| Starfall Archive | Stars cut four seconds from active skill cooldowns. Potions are unaffected. |
+| Blackwake Hold | Move above or below the firing lane to dodge the broadside. |
+| Ashen Forge | Lure enemies into the hammer strike and get out before it lands. |
+| Veil Labyrinth | Tap a violet ring or use **Blink** beside it. The gates recharge in three seconds. |
+| Demon Castle | Stay above the lava. The tide speeds up at half boss health. |
+
 ## Verification and limitations
 
 See TESTING.md in the release pack for the tested scenarios. The automated harness executes the actual game JavaScript with a simulated DOM and native canvas rendering. It verifies logic and responsive viewport calculations, but does not replace interactive browser layout testing, physical touch-device testing or an uninterrupted manual playthrough.
