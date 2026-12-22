@@ -1,3 +1,7 @@
+# Mobile movement
+
+Run `python3 tests/stick.py` after building. Chromium emulates touch input at six viewport sizes. The checks cover drags beyond the rim, loss of pointer capture, browser height changes, two-finger combat, pause, blur, cancellation, and walking through a dungeon door. Physical device edge gestures require separate testing.
+
 # Character and dungeon checks
 
 - Run `python3 tests/hero.py` to check touch controls for path confirmation, switching weapons, the Whisker Ring recipe and reloads. It also renders 2,457 poses, exercises 20 field and 80 dungeon death effects and checks the level animation.
