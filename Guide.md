@@ -51,6 +51,12 @@ Forge alternate weapon styles at level 5 from **Hero → Weapon styles** or **In
 
 Potions improve with hero level as before. Carry up to 24 newly acquired potions; old saves above the cap retain their existing stock. Potion use, shortcut use and hotbar use share a 2.5-second cooldown. Purchases and brewing are unavailable while at the carry limit.
 
+## Hero appearance and advancement
+
+At level 2, open **Skills** and tap a path to preview your hero’s outfit. You can go back and compare all three paths. Confirming spends one skill point and **permanently sets that hero’s specialization**. Heroes with an existing specialization keep it. A new hero can choose a different path.
+
+Equipped weapons change the hero’s appearance while standing, walking and attacking. Changing styles keeps the same gear tier. Inventory, crafting, shop and style previews use the same weapon art. A gold ring and rising stars mark each level gained. The Whisker Ring grants +1, +2 and +3 power at ranks 1, 2 and 3.
+
 ## Picking up enemy loot
 
 Tap or click a pouch to walk over and collect it. You can also stand nearby and press **E** or use **Pick up**. One action gathers all pouches within reach. Walking past leaves them on the ground.
@@ -80,6 +86,10 @@ There are 24 restorable wards, seven named guardians, and special warning-circle
 First-time dungeon clears grant substantially more XP and supply caches, so early equipment upgrades remain viable while reducing repetitive dungeon farming. Town and outpost discovery also awards XP. Repeated clears retain their original reduced XP.
 
 ## Dungeon progression
+
+New runs have 10–28 rooms. Follow the narrow sewer walkway around the bend, circle the central pits and cross chasms on plank bridges. The floor map shows connected rooms and marks seal halls in purple. Light both braziers in a seal hall to unlock the doors. Tap a brazier to walk over and light it, or stand nearby and press **E**.
+
+If you saved inside an older dungeon, you can finish its original layout. The expanded floor plan appears on the next run.
 
 | Recommended level | Dungeon | Boss level |
 |---:|---|---:|

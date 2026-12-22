@@ -49,7 +49,9 @@ html=html[:i]+'''  function relicMult(id){const L=dungeons[id].level;return [.5+
     // Each rank adds roughly half again. Defense stays small on purpose.
     const m=relicMult(id),k=1+.45*(level-1)
     const values=base.map((n,i)=>Math.round(n/2*m[i]*k))
-    if(!values.some(Boolean))values[base[1]>base[0]?1:0]=level
+    // A small primary stat can round to the same value at all three ranks.
+    const main=base[1]>base[0]?1:0
+    values[main]=Math.max(values[main],Math.max(1,Math.round(base[main]/2*m[main]))+level-1)
     const L=dungeons[id].level
     if(slot&&r.radiant){values[0]+=1+Math.round(L*.18);values[1]+=4+Math.round(L*.9)}
     return values

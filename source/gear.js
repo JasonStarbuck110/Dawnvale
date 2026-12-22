@@ -89,30 +89,24 @@ const gearTiers=[null,
   ['#ffb35c','#f0553c','#9e2634','#fff0a8'],      // Phoenix
   ['#fff7d6','#ffd88a','#d8964a','#ffffff']       // Dawnforged
 ]
+// Keep the original artwork for hero selection. Strip the baked-in starter
+// weapons from copies before applying armour and composing the hand poses.
+const heroBodies={}
 let gearSignature=''
-const heroBase={}
-function heroSources(){
-  // Keep one pristine copy of the original sprites.
-  const names=heroNames[p.i],out=[]
-  for(const face of ['','Right','Back'])for(const f of ['','0','1'])out.push(names+face+f)
-  for(const n of out)if(!heroBase[n]){
-    const src=art[n]
-    const c=document.createElement('canvas');c.width=src.width;c.height=src.height
-    c.getContext('2d').drawImage(src,0,0);heroBase[n]=c
-  }
-  return out
-}
-const lum=(r,g,b)=>(r*.3+g*.59+b*.11)/255
-function recolor(data,test,rampFor){
-  for(let i=0;i<data.data.length;i+=4){
-    if(data.data[i+3]<40)continue
-    const x=(i/4)%data.width,y=Math.floor(i/4/data.width)
-    const r=data.data[i],g=data.data[i+1],b=data.data[i+2]
-    const hex=((r<<16)|(g<<8)|b).toString(16).padStart(6,'0')
-    const to=test(hex,x,y)
-    if(!to)continue
-    const c=hexRgb(rampFor(to,x,y))
-    data.data[i]=c[0];data.data[i+1]=c[1];data.data[i+2]=c[2]
+function clearStarter(g,id,side){
+  if(id===0){
+    g.clearRect(17,6,4,18)
+    if(side)g.fillRect(16,10,1,3)
+  }else if(id===1){
+    g.clearRect(16,15,5,9)
+    g.fillRect(15,15,1,6)
+    if(side){
+      g.clearRect(14,16,2,5)
+      g.fillRect(14,16,1,5)
+    }
+  }else{
+    g.clearRect(16,11,5,13)
+    g.fillRect(15,11,1,10)
   }
 }
 // Colours used by the three base sprites (see Dawnvale art).
@@ -125,59 +119,118 @@ const relicTierNames=[[1,'Crude'],[5,'Fine'],[12,'Superior'],[22,'Exquisite'],[3
 function relicTierIndex(id){const L=dungeons[id].level;let t=0;relicTierNames.forEach(([n],i)=>{if(L>=n)t=i});return t}
 const relicTierName=id=>relicTierNames[relicTierIndex(id)][1]
 const relicTierColor=id=>['#b9b3a8','#8fe08a','#7fc4ff','#c79bff','#ffcf5a','#ff8a5a','#ff5a7a'][relicTierIndex(id)]
-function applyGear(force=false){
+function applyGear(){
   if(!p||!art[heroNames[p.i]])return
   const bag=p.relics||{items:{},worn:[-1,-1]}
-  const sig=[p.i,p.gear?.[0]||0,p.gear?.[1]||0,bag.worn.join(),Object.values(bag.items).map(r=>r.rank.join('')).join('|')].join(':')
-  if(sig===gearSignature&&!force)return
+  const sig=[p.i,p.gear[0],p.gear[1],p.form||0,p.path,bag.worn[1]].join(':')
+  if(sig===gearSignature)return
+  for(const face of ['','Right','Back'])for(const step of ['','0','1']){
+    heroBodies[heroNames[p.i]+face+step]=heroBody(face,step,pathId())
+  }
   gearSignature=sig
-  const hues=heroHues[p.i],armor=gearTiers[Math.min(12,p.gear?.[0+1]||0)],weapon=gearTiers[Math.min(12,p.gear?.[0]||0)]
+  for(const k of Object.keys(art))if(k.startsWith('motion'))delete art[k]
+  $('avatar').innerHTML=heroPortrait()
+}
+function heroBody(face,step,discipline){
+  const bag=p.relics
+  const hues=heroHues[p.i],armor=gearTiers[p.gear[1]]
   const worn=bag.worn.map((id,s)=>id>=0&&bag.items[id]?.rank[s]?id:-1)
   const helmColor=worn[1]>=0?relicColorOf(worn[1]):null
-  for(const n of heroSources()){
-    const base=heroBase[n],c=document.createElement('canvas');c.width=base.width;c.height=base.height
-    const g=c.getContext('2d');g.drawImage(base,0,0)
-    const img=g.getImageData(0,0,c.width,c.height),W=c.width
-    const px=(x,y)=>(y*W+x)*4
-    const set=(x,y,hex)=>{if(x<0||y<0||x>=W||y>=c.height)return;const o=px(x,y),v=hexRgb(hex);img.data[o]=v[0];img.data[o+1]=v[1];img.data[o+2]=v[2];img.data[o+3]=255}
-    const hexAt=(x,y)=>{const o=px(x,y);return img.data[o+3]<40?null:((img.data[o]<<16)|(img.data[o+1]<<8)|img.data[o+2]).toString(16).padStart(6,'0')}
-    const opaqueRow=y=>{let a=-1,b=-1;for(let x=0;x<W;x++)if(img.data[px(x,y)+3]>=40){if(a<0)a=x;b=x}return [a,b]}
-    let top=0;while(top<c.height&&opaqueRow(top)[0]<0)top++
-    // Headgear
-    if(helmColor){
-      const k=ramp(helmColor)
-      const map=p.i===1?{e88b3b:'#cfd9e6',aa572f:'#98a9c3','733938':'#55637f'}:{[hues.hat[0]]:k.lt,[hues.hat[1]]:k.md,[hues.hat[2]]:k.sh}
-      for(let y=0;y<=hues.hatRows;y++)for(let x=0;x<W;x++){const h=hexAt(x,y);if(h&&map[h])set(x,y,map[h])}
-      const [a,b]=opaqueRow(top+3),cx=Math.round((a+b)/2)
-      if(p.i===1){for(const [dx,dy,col] of [[-1,0,k.md],[0,0,k.lt],[1,0,k.md],[-1,1,k.md],[0,1,k.md],[1,1,k.sh]])set(cx+dx,Math.max(0,top-1)+dy,col);set(cx,Math.max(0,top-1),'#ffffff')}
-      if(p.i===2){for(const [dx,dy] of [[3,1],[4,2],[4,3],[3,3]])set(cx+dx,top+dy,k.lt);set(cx+3,top+2,k.md)}
-      if(p.i===0){
-        for(let y=5;y<=7;y++){const row=[];for(let x=0;x<W;x++)if(hexAt(x,y)==='ffdb63')row.push(x);if(row.length){set(row[Math.floor(row.length/2)],y,'#ffffff');break}}
-        set(cx,top+1,k.hi)
-      }
+  const n=heroNames[p.i]+face+step
+  const base=art[n],c=document.createElement('canvas');c.width=base.width;c.height=base.height
+  const g=c.getContext('2d');g.drawImage(base,0,0)
+  g.fillStyle='#35223a'
+  clearStarter(g,p.i,face==='Right')
+  const img=g.getImageData(0,0,c.width,c.height),W=c.width
+  const px=(x,y)=>(y*W+x)*4
+  const set=(x,y,hex)=>{if(x<0||y<0||x>=W||y>=c.height)return;const o=px(x,y),v=hexRgb(hex);img.data[o]=v[0];img.data[o+1]=v[1];img.data[o+2]=v[2];img.data[o+3]=255}
+  const hexAt=(x,y)=>{const o=px(x,y);return img.data[o+3]<40?null:((img.data[o]<<16)|(img.data[o+1]<<8)|img.data[o+2]).toString(16).padStart(6,'0')}
+  const opaqueRow=y=>{let a=-1,b=-1;for(let x=0;x<W;x++)if(img.data[px(x,y)+3]>=40){if(a<0)a=x;b=x}return [a,b]}
+  let top=0;while(top<c.height&&opaqueRow(top)[0]<0)top++
+  // Headgear
+  if(helmColor){
+    const k=ramp(helmColor)
+    const map=p.i===1?{e88b3b:'#cfd9e6',aa572f:'#98a9c3','733938':'#55637f'}:{[hues.hat[0]]:k.lt,[hues.hat[1]]:k.md,[hues.hat[2]]:k.sh}
+    for(let y=0;y<=hues.hatRows;y++)for(let x=0;x<W;x++){const h=hexAt(x,y);if(h&&map[h])set(x,y,map[h])}
+    const [a,b]=opaqueRow(top+3),cx=Math.round((a+b)/2)
+    if(p.i===1){for(const [dx,dy,col] of [[-1,0,k.md],[0,0,k.lt],[1,0,k.md],[-1,1,k.md],[0,1,k.md],[1,1,k.sh]])set(cx+dx,Math.max(0,top-1)+dy,col);set(cx,Math.max(0,top-1),'#ffffff')}
+    if(p.i===2){for(const [dx,dy] of [[3,1],[4,2],[4,3],[3,3]])set(cx+dx,top+dy,k.lt);set(cx+3,top+2,k.md)}
+    if(p.i===0){
+      for(let y=5;y<=7;y++){const row=[];for(let x=0;x<W;x++)if(hexAt(x,y)==='ffdb63')row.push(x);if(row.length){set(row[Math.floor(row.length/2)],y,'#ffffff');break}}
+      set(cx,top+1,k.hi)
     }
-    // Armour plates and trim follow the vest grade.
-    if(armor){
-      const map={};hues.body.slice(0,3).forEach((h,i)=>map[h]=armor[i])
-      for(let y=hues.bodyFrom;y<c.height-3;y++)for(let x=0;x<W;x++){const h=hexAt(x,y);if(h&&map[h])set(x,y,map[h])}
-      const [a,b]=opaqueRow(hues.bodyFrom+1)
-      for(const x of [a+1,a+2,b-2,b-1])for(const y of [hues.bodyFrom,hues.bodyFrom+1])set(x,y,y===hues.bodyFrom?armor[3]:armor[0])
-      if(p.gear[1]>=3){const mid=Math.round((a+b)/2);set(mid,hues.bodyFrom+3,armor[3])}
-    }
-    // Weapon grade colours the staff orb, blade or bow limbs.
-    if(weapon){
-      for(let y=0;y<c.height;y++)for(let x=0;x<W;x++){
-        const h=hexAt(x,y);if(!h)continue
-        if(p.i===0&&h==='75edfe')set(x,y,weapon[0])
-        else if(p.i===1&&h==='a4c0d9')set(x,y,weapon[0])
-        else if(p.i===2&&x>=15&&h==='aa572f')set(x,y,weapon[1])
-        else if(p.i===2&&x>=15&&h==='733938')set(x,y,weapon[2])
-      }
-    }
-    g.putImageData(img,0,0)
-    c.src=c.toDataURL()
-    art[n]=c
   }
-  for(const k of Object.keys(art))if(k.startsWith('motion'))delete art[k]
+  // Armour plates and trim follow the vest grade.
+  if(armor){
+    const map={};hues.body.slice(0,3).forEach((h,i)=>map[h]=armor[i])
+    for(let y=hues.bodyFrom;y<c.height-3;y++)for(let x=0;x<W;x++){const h=hexAt(x,y);if(h&&map[h])set(x,y,map[h])}
+    const [a,b]=opaqueRow(hues.bodyFrom+1)
+    for(const x of [a+1,a+2,b-2,b-1])for(const y of [hues.bodyFrom,hues.bodyFrom+1])set(x,y,y===hues.bodyFrom?armor[3]:armor[0])
+    if(p.gear[1]>=3){const mid=Math.round((a+b)/2);set(mid,hues.bodyFrom+3,armor[3])}
+  }
+  dressHero(discipline,face==='Right',face==='Back',hexAt,set)
+  g.putImageData(img,0,0)
+  return c
 }
-setInterval(()=>{try{applyGear()}catch(e){console.error(e)}},350)
+
+// Three cloth tones and a trim color per discipline. Keep faces and hands
+// untouched, and let equipped helms and vests retain their own metal colors.
+const pathCloth=[
+  ['#ff9944','#cf3d2a','#80203d','#fff697'],
+  ['#8affff','#199dda','#294fa4','#ebfdff'],
+  ['#dc9eff','#8250db','#412775','#ffe76c'],
+  ['#ceeeff','#4f7ec4','#263571','#63bfff'],
+  ['#fff8e3','#e4ae47','#935528','#ffffbf'],
+  ['#ffdfc6','#b83756','#561e43','#ff663c'],
+  ['#ffd971','#c37136','#723842','#ffe8b1'],
+  ['#b4ef65','#359669','#124957','#a9ffed'],
+  ['#b591ec','#5b407e','#2e254c','#baff59']
+]
+function pathOutfit(id){
+  if(id<0)return {}
+  const [hi,mid,lo,trim]=pathCloth[id]
+  if(id<3)return {A:hi,a:mid,B:lo,g:trim}
+  if(id<6)return {A:hi,a:mid,B:lo,r:trim,d:mid}
+  return {G:hi,J:mid,T:lo,g:trim}
+}
+function dressHero(id,side,back,get,set){
+  if(id<0)return
+  const [hi,mid,lo,trim]=pathCloth[id]
+  const dyes={'5591fa':hi,'4257cc':mid,'243979':lo,'57bd57':hi,'21835c':mid,'185057':lo,
+    'f34641':trim,'ab2850':mid}
+  if(id<3||id>5)dyes.ffdb63=trim
+  for(let y=0;y<22;y++)for(let x=0;x<18;x++){
+    const c=dyes[get(x,y)]
+    if(c)set(x,y,c)
+  }
+  // Flame, wave, bolt, plumed visor, winged coronet, headband and hoods.
+  const marks=[
+    ['..t..','.tht.','tmwh.','.tt..'],
+    ['...hh','..hwh','.hwtt','..hh.'],
+    ['..ttt','.ttt.','tttt.','..t..','.t...'],
+    ['..xx..','.xtthx','xthmx.','xmmx..','.xx...'],
+    ['t...t...t','ht.hwh.th','.ttttttt.','..hhthh..'],
+    ['x..x..','htthtx','.xthtx','...xx.'],
+    ['....x','...xh','..xht','.xhtx','xhtx.','ttx..'],
+    ['...x..','..xtxx','.xtthx','xtthx.','.xxx..'],
+    ['..t..','.tht.','..t..']
+  ]
+  const colors={t:trim,x:'#35223a',h:hi,m:mid,w:'#ffffff',l:lo}
+  function stamp(x,y,rows){
+    rows.forEach((row,j)=>[...row].forEach((k,i)=>{if(colors[k])set(x+i,y+j,colors[k])}))
+  }
+  if(id===3||id===4){
+    for(let y=1;y<=8;y++)for(let x=2;x<=17;x++){
+      const c=get(x,y)
+      if(c&&c!=='35223a')set(x,y,y===7?lo:x<8?hi:mid)
+    }
+    if(!back)stamp(side?6:4,7,[id===3?'hhhhmmtmmmmm':'ttttthwhtttt','xxxxxxxxxxxx'])
+  }
+  if(id===5){
+    stamp(4,7,['ttttttttttttt','mmmmmmmmmmmmm'])
+    stamp(1,8,marks[id])
+  }else if(id===8){
+    if(!back)stamp(side?11:6,11,[side?'mmmlmx':'mmmmmmmmm',side?'llllx':'lllllllll'])
+    stamp(side?7:8,4,marks[id])
+  }else stamp(id<3?5:id===3?7:id===4?6:2,id===4?4:id<3?2:0,marks[id])
+}

@@ -1,3 +1,11 @@
+# Hero outfits, equipment and dungeon layouts
+
+- Each of the nine specializations has an outfit preview. Confirming a path makes it permanent for that hero. Existing heroes retain their chosen path.
+- All 13 equipment tiers and nine class weapon styles have matching sprites in gameplay and equipment menus. A halo and rising stars mark level gains.
+- The 20 dungeons now have 10–28 rooms. New layouts include angled passages, waterways, bridges, pits, barricades, galleries and seal halls. Existing runs keep their room data until exit.
+- Enemy deaths last 1.1–1.86 seconds. Slimes splash, skeletons scatter bones, treants shed leaves and other foes have their own effects.
+- Fixed rounded relic upgrades that showed no improvement. The Whisker Ring now grants +1, +2 and +3 power across its three ranks.
+
 # Enemy loot on the ground
 
 - Enemies leave animated pouches where they fall. Tap or click one to approach and collect it, or use **Pick up** or **E** nearby.

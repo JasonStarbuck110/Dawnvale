@@ -3087,7 +3087,7 @@ function glow(x,y,r,color){
   ellipse(x,y,r,r,g)
 }
 function stampImage(name,x,y,h,flip=false){
-  const img=art[name]
+  const img=typeof name==='string'?art[name]:name
   const m=ctx.getTransform(),scale=h*m.d/img.height
   // Snap the feet and both edges, so moving a fractional step never distorts a face.
   const height=Math.round(scale*img.height),width=Math.round(scale*img.width)
@@ -3566,7 +3566,7 @@ function journal(){
   }).join('')+'<button onclick="dungeonAtlas()">Dungeons</button>')
 }
 function setupHUD(){
-  $('avatar').innerHTML=pic(heroNames[p.i])
+  applyGear()
   $('questImage').innerHTML=pic('quest')
   $('menu').innerHTML=[['skills','Skills','tree()'],['map','Map','mapPanel()'],['bag','Gear','hero()'],['','Menu','pause()']].map(([icon,title,fn])=>'<button title="'+title+'" aria-label="'+title+'" onclick="'+fn+'">'+(icon?pic(icon):'<span class="pauseIcon" aria-hidden="true"></span>')+'<span class="caption">'+title+'</span></button>').join('')
   pot.innerHTML=pic('potion')+'<b id="count"></b><span class="caption">Potion</span>'
@@ -5714,26 +5714,26 @@ const dungeons=[
 // save keep working even after the story ends. R is a sigil keeper, T a
 // treasure room, H a healing spring. All exits are reciprocal.
 const plans=[
- ['.B.','TbR','.S.'],
- ['.B..','.bRT','bb..','TS..'],
- ['.B..','bbb.','R.bT','THS.'],
+ ['..B..','TbbRT','..b..','Sbb..'],
+ ['.B..','.bRT','bb..','A.bT','bbS.'],
+ ['.B...','bbb..','R.bAT','THS..'],
  ['.T.B.T.','.bbbbb.','TR.H.RT','.bbbbb.','.b.H.b.','TbbSbbT'],
- ['B.bT','bbR.','.S..'],
- ['.T.','Rbb','bbB','.S.'],
- ['..B.','TRb.','..bb','..ST'],
- ['B.T.','bHb.','bbR.','S.T.'],
+ ['B.bT','bbR.','.bbT','.S..'],
+ ['.T..','Rbb.','bbB.','.bAT','.S..'],
+ ['..B.','TRb.','..bb','bAST','T...'],
+ ['B.T.','bHb.','bbR.','S.AT'],
  ['.B.','bbT','R.b','bbH','TS.'],
- ['.B..','TbRT','.b..','RbbH','..S.'],
+ ['.B..','TbRT','.A..','RbbH','..S.'],
  ['..B.','.Tbb','.b.R','RbbT','.S..'],
- ['.B.T.','.bbb.','TR.HR','.bbb.','..S..'],
+ ['.B.T.','.bAb.','TR.HR','.bbb.','..S..'],
  ['B..T','bbRb','.H.b','TRbb','..S.'],
  ['.B..','TbRT','.b..','RbbH','.bT.','.S..'],
  ['...B.','TRbb.','.H.b.','.bbRT','TS...'],
- ['.B.T.','.b.R.','RbbbT','Tb.H.','.bbS.'],
+ ['.B.T.','.b.R.','RbAbT','Tb.H.','.bbS.'],
  ['B...T','bRbHb','..b.R','Tbb.b','..S.T'],
  ['T.B.T','RbbbR','..H..','bbbbb','T.S.T'],
- ['.T.B.T.','.R.b.R.','.bbbbb.','.b.H.b.','TRbbbT.','...S...'],
- ['..B..','T.b.T','RbbbR','..H..','bRbRb','T.b.T','..S..']
+ ['.T.B.T.','.R.b.R.','.bbbbb.','.b.H.b.','TRbAbT.','...S...'],
+ ['...B...','.T.b.T.','.RbbbR.','.b.H.b.','bbRbRbb','T.A.b.T','..bbb..','...S...']
 ]
 const depthLore=[
  'The old millstream runs beneath Briarbrook. At low tide, something with three heads guards the overflow.',
@@ -7862,7 +7862,9 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
       if(m==='veil')web(x+11,y-24,-19,20,glint+'c0')
       if(m==='slime')stream(x-9,y-24,9,5)
     }
+    paintRoomLayout(g,d,room,colors[m])
     for(const b of room.blocks){
+      if(b.type&&b.type!=='post')continue
       const x=b.x+(b.w>>1),y=b.y+b.h
       shade(x,y-2,(b.w>>1)+3)
       if(is('petal','grove')){
@@ -8259,6 +8261,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
         if(!bag.items[i]?.rank[slot])return
         const on=bag.worn[slot]!==i
         bag.worn[slot]=on?i:-1
+        applyGear()
         id=i
         notice=(on?'Equipped ':'Removed ')+titleFor(i,slot)
       }else if('recipe' in action){
@@ -8295,10 +8298,6 @@ function newFoe(d,role,x,y){
 function generateRun(d){
   const seed=Math.floor(Math.random()*0xfffffff),rand=randomStream(seed)
   const rooms=[],byCell={}
-  const formations=[
-    [[72,80],[225,148]],[[65,142],[232,82]],[[75,77],[221,77],[75,153],[221,153]],
-    [[110,85],[185,147]],[[101,141],[197,86]],[[55,72],[242,159]],[[77,117],[221,117]]
-  ]
   const plan=plans[d.id]
   const flip=p.visits[d.id]%2===1
   for(let gy=0;gy<plan.length;gy++){
@@ -8310,30 +8309,14 @@ function generateRun(d){
       const room={gx,gy,index:rooms.length,kind,tag,seed:Math.floor(rand()*1e8),exits:{},blocks:[],foes:[],seen:false,used:false}
       byCell[gx+','+gy]=room.index
       rooms.push(room)
-      if(kind==='treasure'||kind==='spring')continue
-      if(kind==='boss'){
-        room.foes.push(newFoe(d,3,160,96))
-        continue
-      }
-      const formation=formations[Math.floor(rand()*formations.length)]
-      if(kind!=='start'||d.id!==0)room.blocks=formation.map(([x,y])=>({x,y,w:22,h:16}))
-      let roles=tag==='R'?[2,rand()<.55?0:1]:[0,1]
-      if(tag==='b'&&rand()<.16)roles[0]=2
-      if(tag==='b'&&rand()<.50||tag==='R'&&d.level>=5)roles.push(rand()<.5?1:0)
-      if(tag==='S'&&d.id===0)roles=[0,0]
-      const spots=[[116,103],[207,85],[159,145],[87,136],[236,139],[156,78],[69,84]]
-      for(let j=0;j<roles.length;j++){
-        const candidates=spots.filter(([x,y])=>!room.foes.some(f=>dist(f,{x,y})<50)&&
-          room.blocks.every(b=>x<b.x-14||x>b.x+b.w+14||y<b.y-13||y>b.y+b.h+15))
-        const [x,y]=candidates[Math.floor(rand()*candidates.length)]||[160,117]
-        room.foes.push(newFoe(d,roles[j],x,y))
-      }
+      if(kind==='boss')room.foes.push(newFoe(d,3,160,96))
     }
   }
   for(const r of rooms)for(const [dir,[a,b]] of Object.entries(steps)){
     const neighbor=byCell[(r.gx+a)+','+(r.gy+b)]
     if(neighbor!=null)r.exits[dir]=neighbor
   }
+  furnishRooms(d,rooms,rand)
   return {id:d.id,seed,rooms,current:rooms.findIndex(r=>r.tag==='S'),x:160,y:170,kills:0,found:0,keys:0,xp:0,done:false,recent:[]}
 }
 function startRun(id){
@@ -8348,8 +8331,13 @@ function startRun(id){
   resume()
 }
 function prepareRoom(){
-  const run=p.run,d=run.cave==null?dungeons[run.id]:keeperData(grottos[run.cave]),room=run.rooms[run.current]
-  const boxes=room.blocks.map(b=>({x0:b.x-5,y0:b.y-2,x1:b.x+b.w+5,y1:b.y+b.h+4}))
+  const run=p.run,room=run.rooms[run.current]
+  // A save made before the expansion keeps its original map and counts.
+  const d=run.cave!=null?keeperData(grottos[run.cave]):{
+    ...dungeons[run.id],chests:run.rooms.filter(r=>r.tag==='T').length,
+    sigils:run.rooms.filter(r=>r.tag==='R').length
+  }
+  const boxes=roomBoxes(room)
   const nav=navigationFor(boxes,24,48,296,202)
   Object.assign(run,nav.freePosition(run))
   room.seen=true
@@ -8394,6 +8382,7 @@ const living=room=>room.foes.filter(e=>e.h>0)
 const centerSpot={x:160,y:123}
 function passageLock(dir){
   const {room,run,d}=delve
+  if(sealedHall(room))return 'Light both braziers'
   if(living(room).length)return 'Defeat the remaining enemies'
   if(run.rooms[room.exits[dir]]?.kind==='boss'&&run.keys<d.sigils)return 'Find the sigils · '+run.keys+'/'+d.sigils
   return ''
@@ -8415,6 +8404,10 @@ function runInteraction(){
   const {room,run}=delve
   if(!delve.victory&&groundLoot().some(dropReady))return ['Pick up','pickup']
   if(run.cave!=null)return run.done?['Exit','keeper']:null
+  if(sealedHall(room)){
+    const i=braziers.findIndex((b,n)=>!(room.lights&(1<<n))&&dist(run,b)<=28)
+    if(i>=0)return ['Light brazier','light',i]
+  }
   if(!room.used&&dist(run,centerSpot)<36){
     if(room.kind==='treasure')return ['Open chest','chest']
     if(room.kind==='spring')return ['Restore HP','spring']
@@ -8423,8 +8416,8 @@ function runInteraction(){
     if(dist(run,spot)>26)continue
     if(room.tag==='S'&&dir==='S')return ['Exit dungeon',dir]
     const next=run.rooms[room.exits[dir]]
-    if(!next||living(room).length)continue
-    return [({B:'Boss door',R:'Keeper',T:'Treasure',H:'Spring'})[next.tag]||'Next room',dir]
+    if(!next||living(room).length||sealedHall(room))continue
+    return [({B:'Boss door',R:'Keeper',T:'Treasure',H:'Spring',A:'Seal hall'})[next.tag]||'Next room',dir]
   }
   if(run.done&&room.tag==='B')return ['Return','return']
   return null
@@ -8436,6 +8429,7 @@ function useRun(){
   if(delve.run.cave!=null)return keeperMenu()
   if(!action)return
   const {room,run,d}=delve
+  if(action[1]==='light')return lightBrazier(action[2])
   if(action[1]==='return')return leaveRun()
   if(action[1]==='chest'&&!room.used){
     room.used=true;run.found++
@@ -8493,7 +8487,7 @@ function runAttack(now){
   delve.sleep=false
   const reach=runRange()
   const chosen=delve.aim?.foe
-  const list=living(room).filter(e=>dist(e,run)<reach+(e.role===3?14:4))
+  const list=living(room).filter(e=>dist(e,run)<reach+(e.role===3?14:4)&&delve.nav.clearLine(run,e))
     .sort((a,b)=>a===chosen?-1:b===chosen?1:dist(run,a)-dist(run,b))
   if(!list.length){
     if(living(room).length){last=now+245;note('Move closer or tap an enemy')}
@@ -8557,7 +8551,8 @@ function runFoes(dt,now){
     const r=dist(e,run),boss=e.role===3,rare=e.role===2,ranged=e.role===1
     const power=[4,5,7,10][e.role]+Math.floor(d.level*[2.15,2.3,2.65,3.35][e.role])
     e.timer-=dt;e.flash=Math.max(0,e.flash-dt);e.casting-=dt
-    if(e.timer<=0){
+    const sight=nav.clearLine(e,run)
+    if(e.timer<=0&&sight){
       if(boss){
         const enraged=d.level>=25&&e.h<e.max*.35
         castSpell(e,enraged&&e.turn%2===0?(d.id===3?'leap':'fan'):d.pattern,power)
@@ -8580,8 +8575,8 @@ function runFoes(dt,now){
       }
     }
     const stop=ranged?89:boss?25:14
-    if(!ranged&&r<stop+3&&e.casting<=0)hurtHero(power,now)
-    if(r>stop&&e.casting<=0){
+    if(sight&&!ranged&&r<stop+3&&e.casting<=0)hurtHero(power,now)
+    if((r>stop||!sight)&&e.casting<=0){
       const next=nav.walkRoute(e,run)[0],vx=next.x-e.x,vy=next.y-e.y
       const speed=boss?25+d.level*.35:rare?37+d.level*.5:ranged?29:32+d.level*.55
       const f=Math.min(1,dt*speed*(e.slow?.42:1)/(Math.hypot(vx,vy)||1))
@@ -8598,7 +8593,9 @@ function runFoes(dt,now){
     if(fx.wait>0){fx.wait-=dt;continue}
     fx.t-=dt
     if(fx.type==='shot'){
-      fx.x+=fx.dx*dt;fx.y+=fx.dy*dt
+      const next={x:fx.x+fx.dx*dt,y:fx.y+fx.dy*dt}
+      if(!nav.clearLine(fx,next)){fx.t=0;continue}
+      Object.assign(fx,next)
       if(dist(fx,run)<10){hurtHero(fx.damage,now);fx.t=0}
       if(fx.x<15||fx.x>305||fx.y<37||fx.y>212)fx.t=0
     }
@@ -8633,6 +8630,10 @@ function pointInRun(px,py){
     delve.aim={foe:foe[0],path:[]}
     return
   }
+  if(sealedHall(room)){
+    const i=braziers.findIndex((b,n)=>!(room.lights&(1<<n))&&dist({x,y:y+10},b)<22)
+    if(i>=0)return moveTo({x:braziers[i].x,y:136},()=>lightBrazier(i))
+  }
   if(!room.used&&(room.tag==='T'||room.tag==='H')&&dist({x,y:y+9},centerSpot)<26){
     return moveTo({x:160,y:141},useRun)
   }
@@ -8657,7 +8658,7 @@ function updateDelve(x,y,dt,now){
   if(aim?.foe){
     const foe=aim.foe
     if(foe.h<=0)state.aim=null
-    else if(dist(run,foe)<runRange()+(foe.role===3?13:3)){
+    else if(dist(run,foe)<runRange()+(foe.role===3?13:3)&&nav.clearLine(run,foe)){
       aim.path=[]
       attack()
     }else aim.path=nav.walkRoute(run,foe)
@@ -8707,6 +8708,7 @@ function delveView(){
 }
 function runTask(){
   const {d,room,run}=delve
+  if(sealedHall(room))return 'Light both braziers · '+(room.lights?1:0)+'/2'
   if(groundLoot().some(b=>!b.potionsOnly)&&!living(room).length)return 'Pick up the loot'
   if(run.cave!=null)return run.done?'Tunnel open':d.foes[3]
   if(run.done)return 'Dungeon cleared'
@@ -8861,6 +8863,7 @@ function drawDelve(now){
   ctx.drawImage(bg,0,0)
   dungeonAmbience(ctx,d,room,now)
   drawDoors(now)
+  drawBraziers(now)
   for(const fx of events)if(fx.type==='warning'&&fx.e.h>0){
     ellipse(fx.x,fx.y,fx.r,fx.r,'#ff234662')
     ctx.lineWidth=2;ctx.strokeStyle='#ff6a63'
@@ -8898,16 +8901,19 @@ function drawDelve(now){
     delve.recentTime>0&&recent?pickupSummary(recent.drops):runTask()
   $text('runMessage',hint)
   if(narrow&&run.cave==null){
-    const rows=plans[d.id].length
+    const {rows}=planSize(run)
     const gap=h-Math.ceil(285*h/innerHeight)-(oy+230)
     const scale=Math.min(20,Math.floor((gap-18)/rows))
     if(scale>=11)drawPlan(ctx,w*.5,oy+230+gap*.5,scale)
   }
 }
+function planSize(run){
+  return {rows:1+Math.max(...run.rooms.map(r=>r.gy)),cols:1+Math.max(...run.rooms.map(r=>r.gx))}
+}
 function drawPlan(g,x,y,k){
   const {d,run,room}=delve
-  const grid=plans[d.id]
-  const pos=r=>[Math.round(x+(r.gx-(grid[0].length-1)*.5)*k),Math.round(y+(r.gy-(grid.length-1)*.5)*k)]
+  const {cols,rows}=planSize(run)
+  const pos=r=>[Math.round(x+(r.gx-(cols-1)*.5)*k),Math.round(y+(r.gy-(rows-1)*.5)*k)]
   const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
   for(const r of run.rooms){
     const [u,v]=pos(r)
@@ -8916,8 +8922,8 @@ function drawPlan(g,x,y,k){
   }
   const half=Math.floor(k*.36)
   for(const r of run.rooms){
-    const [u,v]=pos(r),done=r.seen&&!living(r).length&&(!['H','T'].includes(r.tag)||r.used)
-    const col=done?'#4ea19a':({B:'#ff7371',R:'#ffb42d',S:'#92bcff',T:'#ffe38c',H:'#75ebf2'})[r.tag]||'#706384'
+    const [u,v]=pos(r),done=r.seen&&!sealedHall(r)&&!living(r).length&&(!['H','T'].includes(r.tag)||r.used)
+    const col=done?'#4ea19a':({A:'#f694ff',B:'#ff7371',R:'#ffb42d',S:'#92bcff',T:'#ffe38c',H:'#75ebf2'})[r.tag]||'#706384'
     box(u-half,v-half,half*2+1,half*2+1,r===room?'#ffffff':col)
     box(u-half+1,v-half+1,half*2-1,half*2-1,r===room?'#2f839a':'#211e38')
     if(r===room){box(u-2,v-2,5,5,'#69ffff');continue}
@@ -8925,6 +8931,7 @@ function drawPlan(g,x,y,k){
     if(k<18){box(u-2,v-2,5,5,col);continue}
     const type=({T:'chest',H:'potion',B:'demon',S:'hero'})[r.tag]
     if(type)g.drawImage(art[type],u-half+1,v-half+1,2*half-2,2*half-2)
+    if(r.tag==='A')for(const dx of [-3,2])box(u+dx,v-3,2,6,col)
     if(r.tag==='R')for(let j=-4;j<=4;j++){
       const w=4-Math.abs(j);box(u-w,v+j,2*w+1,1,col)
     }
@@ -8934,7 +8941,7 @@ function floorMap(){
   if(delve?.run.cave!=null)return keeperMenu()
   if(!delve)return
   const {d,run}=delve
-  const n=plans[d.id].length,w=plans[d.id][0].length
+  const {rows:n,cols:w}=planSize(run)
   show(d.name,'<div class="floor-layout"><canvas id="floor-plan" width="'+(w*26)+'" height="'+(n*26)+'"></canvas>'+
     '<div><b>'+runTask()+'</b><p>'+run.keys+'/'+d.sigils+' sigils · '+run.found+'/'+d.chests+' vaults</p>'+
     '<div class="plan-key"><span>You</span><span>Keeper</span><span>Boss</span><span>Vault</span><span>Cleared</span></div>'+
@@ -9226,6 +9233,7 @@ function stats(){
 function reward(x,gold=0){
   p.xp+=x;p.gold+=gold
   while(p.l<75&&p.xp>=xpGoal()){
+    levelFlashes.set(p,{})
     p.xp-=xpGoal();p.l++;p.pts+=3;if(p.l<=59&&p.l%3===2)p.sp++;p.hp=stats()[1]
     note('Level '+p.l+' · +3 stat points · '+(p.l===2?'Choose a path in Skills':p.l<=59&&p.l%3===2?'+1 skill point':'Train in Hero'))
   }
@@ -9238,9 +9246,15 @@ function syncAttack(){
   hit.setAttribute('aria-label',name)
   hit.title=name
 }
+function confirmPath(index){
+  if(p.l<2||p.path!==-1||!p.sp)return
+  const [name,,tip,first]=disciplines[p.i][index]
+  show('Choose '+name+'?',heroPortrait(p.i*3+index)+'<p>'+tip+'</p><p>Learn <b>'+first+'</b> for 1 skill point.</p><p><b>This choice is permanent for this hero.</b></p><button class="gold" onclick="choosePath('+index+')">Choose '+name+'</button>','tree()')
+}
 function choosePath(index){
   if(p.l<2||p.path!==-1||p.sp<1||!disciplines[p.i][index])return
   p.path=index
+  applyGear()
   learn(0)
 }
 function canLearn(i){
@@ -9254,23 +9268,15 @@ function learn(i){
   p.hp+=stats()[1]-old
   syncAttack();save();tree()
 }
-function resetPath(){
-  if(p.path<0||delve)return
-  // Never make restudying a path into a source of healing.
-  const healthLost=stats()[1]-p.hp
-  p.sp+=p.skills.reduce((sum,n)=>sum+n,0);p.skills=[0,0,0,0];p.path=-1
-  p.hp=Math.max(1,stats()[1]-healthLost);p.combo=0
-  syncAttack();save();tree()
-}
 function tree(){
   tutorialEvent('skills')
   const details='<div class="path-meta">Lv '+p.l+' · '+p.sp+' skill point'+(p.sp===1?'':'s')+' · Every 3 levels through 59 + errands</div>'
   if(p.path<0){
     const buttons=disciplines[p.i].map(([name,color,tip,first,passive,mid,final],i)=>
-      '<button class="path-card" style="--accent:'+color+'" onclick="choosePath('+i+')" '+(p.l<2||!p.sp?'disabled':'')+'>'+
+      '<button class="path-card" style="--accent:'+color+'" onclick="confirmPath('+i+')" '+(p.l<2||!p.sp?'disabled':'')+'>'+
       '<span class="path-icon">'+pathIcon(p.i*3+i)+'</span><span><b>'+name+'</b><small>'+tip+'</small>'+
       '<span class="path-steps">'+first+' → '+mid+' → '+final+'</span></span></button>').join('')
-    show(classes[p.i]+' paths',details+'<p>'+(p.l<2?'Start with '+moves[p.i]+'. Choose a path at level 2.':'Choose a path to learn its first attack for 1 point.')+'</p><div class="path-choices">'+buttons+'</div>')
+    show(classes[p.i]+' paths',details+'<p>'+(p.l<2?'Start with '+moves[p.i]+'. Choose a path at level 2.':'Choose a permanent path for 1 skill point.')+'</p><div class="path-choices">'+buttons+'</div>')
   }else{
     const path=disciplines[p.i][p.path]
     const benefits=['+3 power','+9 HP · +'+(pathId()===3?'2':'1')+' defense','+4 power · +3 HP','+4 power · +6 HP · +1 defense']
@@ -9280,13 +9286,9 @@ function tree(){
       return '<button class="path-node" '+(!canLearn(i)?'disabled':'')+' onclick="learn('+i+')"><b>'+path[i+3]+'</b><small>'+benefit+'</small>'+
       '<span class="path-ranks">'+Array.from({length:pathCaps[i]},(_,n)=>'<i class="'+(n<lvl?'lit':'')+'"></i>').join('')+'</span><span>'+condition+'</span></button>'
     }).join('')
-    const change=delve?'':'<button onclick="confirmPathReset()">Change path</button>'
-    show(path[0]+' · '+classes[p.i],details+'<p>'+path[2]+'</p><div class="path-tree" style="--accent:'+path[1]+'">'+grid+'</div><p><button onclick="resume()">Back</button>'+change+'</p>','')
+    show(path[0]+' · '+classes[p.i],details+'<p>'+path[2]+'</p><div class="path-tree" style="--accent:'+path[1]+'">'+grid+'</div><p><button onclick="resume()">Back</button></p>','')
   }
   panel.classList.add('paths-panel')
-}
-function confirmPathReset(){
-  show('Change path?','<p>Return your skill points and choose again. Your current techniques and their stat bonuses will be removed.</p><button onclick="resetPath()">Return points</button>','tree()')
 }
 function reach(){return ranges[p.i]+p.skills[2]*10+(pathId()===6?85:0)}
 function hurtAmount(power){
@@ -9360,22 +9362,23 @@ function magicBolt(x,y,scale,color){
 </script>
 <script>// The three upper-body poses share the original 21 x 24 head sprites.
 // Allow extra space around the feet for the reach of a sword or drawn bow.
-const drawHeroMotion=(()=>{
-  const W=51,H=46,leftEdge=15,topEdge=12,foot=topEdge+24
+const {drawHeroMotion,heroMotionFrame,heroPortrait}=(()=>{
+  const W=61,H=54,leftEdge=20,topEdge=14,foot=topEdge+24
   const palette={
     x:'#35223a',s:'#e69369',f:'#ffcf92',o:'#fff5cb',u:'#a4c0d9',g:'#ffdb63',y:'#df8e34',
     b:'#733938',n:'#aa572f',h:'#e88b3b',r:'#f34641',d:'#ab2850',B:'#243979',
     a:'#4257cc',A:'#5591fa',c:'#75edfe',T:'#185057',J:'#21835c',G:'#57bd57',L:'#b9ed6e',
     w:'#ffffff',v:'#ba85ff'
   }
-  function poseArt(id,face,stage,tint){
+  function poseArt(id,face,stage,tint,preview=null){
     const img=document.createElement('canvas')
     img.width=W;img.height=H
     const g=img.getContext('2d')
     g.translate(leftEdge,topEdge)
     const side=face==='Right',back=face==='Back'
     const mage=id===0,sword=id===1
-    const pal={...palette,m:tint}
+    const weapon=(x,y,dx,dy,phase=-1)=>weaponArt.paint(g,id,p.form||0,p.gear[0],x,y,dx,dy,phase)
+    const pal={...palette,...pathOutfit(preview??pathId()),m:tint}
     const box=(c,x,y,w=1,h=1)=>{
       g.fillStyle=pal[c]
       g.fillRect(Math.round(x),Math.round(y),w,h)
@@ -9407,20 +9410,31 @@ const drawHeroMotion=(()=>{
     }
     // In the passing pose, tuck the trailing heel up beneath the cloak.
     // Retain the walking sprite's equipment, silhouette and palette.
-    if(stage===3){
-      const sprite=art[heroNames[id]+face]
+    if(stage>=3){
+      const suffix=['','','0','1'][stage-3]
+      const sprite=preview==null?heroBodies[heroNames[id]+face+suffix]:heroBody(face,suffix,preview)
       g.drawImage(sprite,0,0)
-      g.clearRect(5,22,11,2)
-      if(side){
-        stamp(6,21,'.xxxxx.xx. xnnxbnnnx. .xxxxxxxx.')
-      }else{
-        stamp(5,22,'xnnnx.xbbbx xxxxx..xxx.')
-        if(!mage){
-          stamp(11,21,'xnnnx')
-          stamp(11,22,'.xxx.')
-          g.clearRect(11,23,5,1)
+      if(stage===3){
+        g.clearRect(5,22,11,2)
+        if(side){
+          stamp(6,21,'.xxxxx.xx. xnnxbnnnx. .xxxxxxxx.')
+        }else{
+          stamp(5,22,'xnnnx.xbbbx xxxxx..xxx.')
+          if(!mage){
+            stamp(11,21,'xnnnx')
+            stamp(11,22,'.xxx.')
+            g.clearRect(11,23,5,1)
+          }
         }
       }
+      const swing=[0,0,1,-1][stage-3]
+      const x=mage?18:sword?17:20,y=(!mage&&!sword&&p.form===1?14:side?18:17)+swing
+      const sleeve=sword?'u':mage?'a':'J'
+      arm(side?13:14,16,x,y,sleeve)
+      if(mage)weapon(x,y,2+swing,-10)
+      else if(sword)weapon(x,y,(side?10:7)+swing,side?-6:-10)
+      else weapon(x,y,1,0)
+      mitt(x,y,sleeve)
       return img
     }
     // Crouch for the windup and plant the front foot for the strike.
@@ -9489,7 +9503,7 @@ const drawHeroMotion=(()=>{
     }
     function head(){
       const dx=lean+(side&&stage===1?1:0),dy=sink+(back?-1:0)
-      const sprite=art[heroNames[id]+face]
+      const sprite=heroBodies[heroNames[id]+face]
       if(sword)g.drawImage(sprite,0,0,21,14,dx,dy,21,14)
       else{
         // Separate the hat brim and hood from the weapon at the right cheek.
@@ -9504,21 +9518,6 @@ const drawHeroMotion=(()=>{
         line('b',1,lean+13,14+dy,lean+8,19+dy)
       }
     }
-    function blade(x,y,tx,ty){
-      const d=Math.hypot(tx-x,ty-y)
-      const a=(tx-x)/d,b=(ty-y)/d
-      const u=Math.round(x+a*2),v=Math.round(y+b*2)
-      const h=Math.round(tx-a*2),k=Math.round(ty-b*2)
-      line('x',3,x-2*a,y-2*b,u,v,tx,ty)
-      line('x',4,u,v,h,k)
-      line('u',2,u,v,h,k)
-      line('o',1,u,v,tx,ty)
-      line('w',1,h,k,tx,ty)
-      line('x',3,u-2*b,v+2*a,u+2*b,v-2*a)
-      line('g',1,u-2*b,v+2*a,u+2*b,v-2*a)
-      box('y',u,v)
-      line('y',1,x-2*a,y-2*b,x,y)
-    }
     function swordHand(){
       const frames=side?
         [[13,12,8,1],[21,15,33,13],[19,18,27,26]]:
@@ -9526,7 +9525,7 @@ const drawHeroMotion=(()=>{
         [[17,14,22,4],[15,19,18,31],[7,19,-4,22]]
       const [x,y,u,v]=frames[stage]
       arm(shoulder+(side?1:4),16+sink,x,y,'u')
-      blade(x,y,u,v)
+      const tip=weapon(x,y,u-x,v-y)
       stamp(x-1,y-1,'xxx xfx xsx .x.')
       if(stage===1){
         if(side){
@@ -9539,12 +9538,12 @@ const drawHeroMotion=(()=>{
           line('m',2,23,14,24,19,22,26,18,30,11,31)
           line('w',1,24,14,25,19,23,26,18,31,11,32)
         }
-        star(u,v,3)
+        star(...tip,3)
       }else if(stage===2){
         if(side)line('o',1,31,19,29,23,27,26,23,27)
         else if(back)line('o',1,10,-3,3,-2,-2,3)
         else line('o',1,14,30,5,29,-1,26,-5,22)
-        star(u,v)
+        star(...tip)
       }
     }
     function staffHand(){
@@ -9552,14 +9551,10 @@ const drawHeroMotion=(()=>{
         [[13,12,10,1],[20,15,29,12],[17,17,23,10]]:
         back?[[17,11,18,1],[16,9,15,-2],[17,13,20,4]]:
         [[17,12,20,2],[12,18,13,26],[16,16,21,22]]
-      const [x,y,u,v]=poses[stage]
-      const dx=Math.round((x-u)*.53),dy=Math.round((y-v)*.53)
+      const [x,y,tx,ty]=poses[stage]
       arm(shoulder+3,16+sink,x,y,'a')
-      line('x',3,x+dx,y+dy,u,v)
-      line('b',1,x+dx,y+dy,u,v)
-      box('g',x+dx,y+dy)
+      const [u,v]=weapon(x,y,tx-x,ty-y)
       mitt(x,y,'a')
-      stamp(u-3,v-3,'.xxxxx. xgggggx xgmwmgy xgwmwgx xgmmmgy .xgggx. ..xxx..')
       star(u-4,v-3,2)
       if(stage===1){
         star(u+4,v+1,3);star(u-2,v+4);star(u+2,v-4)
@@ -9569,19 +9564,13 @@ const drawHeroMotion=(()=>{
     function bowHands(){
       // Bend the limbs inward as the string is pulled. The third pose shows
       // the string sprung straight with the archer's elbow still drawn back.
-      const grip=side?[18,21,20][stage]:back?[12,11,11][stage]:[13,15,13][stage]
+      const grip=side?[18,21,20][stage]:back?[12,11,11][stage]:[15,17,15][stage]
       const level=side?[17,15,16][stage]:back?[7,0,1][stage]:[18,20,20][stage]
-      const long=stage===1?6:8,curve=stage===1?5:3
       const pos=(a,b)=>side?[grip+a,level+b]:[grip+b,level+a*(back?-1:1)]
-      const draw=stage===2?-curve:stage===1?-13:-6
-      const [x,y]=pos(draw,0)
+      const [x,y]=pos(stage===1?-13:-6,0)
       arm(shoulder+4,16+sink,grip,level,'G')
       arm(shoulder-4,16+sink,x,y,'G')
-      const arc=[...pos(-curve,-long),...pos(-1,-long+3),...pos(0,0),...pos(-1,long-3),...pos(-curve,long)]
-      line('x',3,...arc)
-      line('g',1,...arc)
-      const string=[...pos(-curve,-long),x,y,...pos(-curve,long)]
-      line('o',1,...string)
+      weapon(grip,level,side?1:0,side?0:back?-1:1,stage)
       if(stage!==2){
         const end=stage===0?8:4
         line('x',3,x,y,...pos(end,0))
@@ -9591,7 +9580,7 @@ const drawHeroMotion=(()=>{
         box('w',...pos(end,0))
       }else star(...pos(5,0))
       stamp(grip-1,level-1,'xxx xfx xsx .x.')
-      if(!back)stamp(x-1+(stage===2?-3:0),y-1,'xxx xfx xsx .x.')
+      if(!back)stamp(x-1,y-1,'xxx xfx xsx .x.')
     }
     boots()
     cloak()
@@ -9609,23 +9598,28 @@ const drawHeroMotion=(()=>{
     }
     return img
   }
-  return function drawHeroMotion(x,y,h,now,attacking=true,canWalk=true){
-    const face=sideFacing?'Right':backFacing?'Back':''
-    const frames=['','0','2','1']
-    const move=walking&&canWalk
-    const step=move?Math.floor(now/92)%4:0
-    const strike=attacking&&strikeUntil>now
-    const unit=h/24
-    if(!strike&&step!==2){
-      stampImage(heroNames[p.i]+face+frames[step],x,y-(step?unit:0),h,left)
-      return
-    }
-    const stage=strike?Math.min(2,Math.max(0,Math.floor((300-(strikeUntil-now))/100))):3
-    const tint=strike?pathColor():'#75edfe'
+  function heroMotionFrame(face,stage,tint='#75edfe'){
     const key='motion'+p.i+face+stage+tint
-    if(!art[key])art[key]=poseArt(p.i,face,stage,tint)
-    stampImage(key,x,y+(H-foot)*unit,H*unit,left)
+    return art[key]??=poseArt(p.i,face,stage,tint)
   }
+  function drawHeroMotion(x,y,h,now,attacking=true,canWalk=true){
+    const face=sideFacing?'Right':backFacing?'Back':''
+    const step=walking&&canWalk?Math.floor(now/92)%4:0
+    const strike=attacking&&strikeUntil>now
+    const stage=strike?clamp(Math.floor((300-(strikeUntil-now))/100),0,2):[4,5,3,6][step]
+    const frame=heroMotionFrame(face,stage,strike?pathColor():undefined)
+    const bob=!strike&&step&&step!==2?1:0
+    stampImage(frame,x,y+(H-foot-bob)*h/24,H*h/24,left)
+    drawLevelFlash(x,y,h/24,now)
+  }
+  function heroPortrait(preview=null){
+    const frame=preview==null?heroMotionFrame('',4):poseArt(p.i,'',4,pathColor(),preview)
+    const portrait=document.createElement('canvas')
+    portrait.width=32;portrait.height=28
+    portrait.getContext('2d').drawImage(frame,2-leftEdge,1-topEdge)
+    return '<img alt="" class="'+(preview==null?'':'portrait')+'" src="'+portrait.toDataURL()+'">'
+  }
+  return {drawHeroMotion,heroMotionFrame,heroPortrait}
 })()
 </script>
 <script>// The two numeric gear tiers are equipped items. A saved bag keeps every
@@ -9704,24 +9698,8 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
     return drops
   }
 
-  // Small native pixel icons. The blade, bow, staff and vest share the same
-  // metal trim, so a piece has the same appearance in all three menus.
+  // Weapons share their art with the hero. Vests and materials use 16px icons.
   const patterns={
-    blade:[
-      '             xxx','            xhx','           xhsx','          xhsx',
-      '         xhsx','        xhsx','   xx  xhsx','   xgxxhsx','    xghsx',
-      '     xggxx','    xbxggx','   xbx xx','  xbx',' xgx','  x'
-    ],
-    staff:[
-      '         xxx','       xxhhsx','      xghkhgsx','      xghskgsx',
-      '      xgxhdxgx','       xggggx','       xbgxx','      xgx','     xbx',
-      '    xbx','   xbx','  xbx',' xgx','  x'
-    ],
-    bow:[
-      '      xxxx','     xgggsxx','      xxxxghx','       x  xghx','      x    xgsx',
-      '     x     xgsx','    x      xhsx','   x       xhsx','  x        xgsx',
-      ' x         xgsx','x         xgsx','xxxxxxxxxxgsx','        xggx','         xx'
-    ],
     vest:[
       '   xxx   xxx','  xhhsx xhhsx',' xhhdsxxxdhhsx',' xhshdhhdhshsx',
       ' xhsxhssshxssx','  xxxhshshxxx','    xshkhx','    xshshx','    xggggx',
@@ -9771,7 +9749,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
     cache.set(name,'<img alt="" src="'+c.toDataURL()+'">')
     return cache.get(name)
   }
-  const itemIcon=(slot,tier)=>icon(slot?'vest':['staff','blade','bow'][p.i],tier)
+  const itemIcon=(slot,tier)=>slot?icon('vest',tier):weaponArt.icon(p.i,p.form||0,tier)
   const row=(image,title,details,action='',state='')=>
     '<div class="bag-row '+state+'">'+image+'<div><b>'+title+'</b><small>'+details+'</small></div>'+action+'</div>'
   const button=(action,title,enabled=true,active=false)=>
@@ -9865,6 +9843,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
         const [slot,tier]=ids
         if(!p.bag.owned[slot]?.includes(tier)||p.l<requires[tier])return
         p.gear[slot]=tier
+        applyGear()
         feedback='Equipped '+gear(slot)
       }else if(action==='make'){
         const r=rows[ids[0]]
@@ -9912,7 +9891,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
       if(action==='buy'){
         const o=offers[ids[0]]
         if(!o?.available()||p.gold<o.cost)return
-        p.gold-=o.cost;o.buy();feedback='Bought '+o.name
+        p.gold-=o.cost;o.buy();applyGear();feedback='Bought '+o.name
       }else if(action==='sell'){
         const o=forSale[ids[0]]
         if(!o||o.stock[o.index]<=0)return
@@ -10520,10 +10499,7 @@ function abilitySpec(key){
 }
 function abilityIcon(key){if(key==='potion')return pic('potion');const [motif,ramp]=abilitySpec(key);return arsenalSprite(motif,ramp)}
 function shortAbilityName(key){return abilitySpec(key)[2]}
-function weaponFormIcon(form){
- const specs=[[['staff','water'],['staff','fire'],['wand','water']],[['sword','silver'],['greatsword','blade'],['rapier','gold']],[['bow','ranger'],['longbow','gold'],['shortbow','aim']]];
- return arsenalSprite(...specs[p.i][form])
-}
+function weaponFormIcon(form){return weaponArt.icon(p.i,form,p.gear[0])}
 function jobIcon(type){return arsenalSprite(...({hunt:['scroll','gold'],dungeon:['gate','stone'],ruin:['monolith','storm'],boss:['crown','fire']}[type]||['scroll','gold']))}
 function renderHotbar(now=performance.now()){
   if(!p)return;
@@ -10645,7 +10621,7 @@ function weaponStylePanel(){
 function equipWeaponForm(i){
   ensureArsenal();if(![0,1,2].includes(i))return;
   if(!p.forms.includes(i)){if(p.l<5||p.bag.stock[0]<3||p.bag.stock[1]<3||p.gold<12)return;p.bag.stock[0]-=3;p.bag.stock[1]-=3;p.gold-=12;p.forms.push(i)}
-  p.form=i;save();weaponStylePanel()
+  p.form=i;applyGear();save();weaponStylePanel()
 }
 
 // Regional expeditions: four independent jobs per settlement, relic puzzles and named field bosses.
