@@ -1,3 +1,9 @@
+# Combat and sprite checks
+
+Run `python3 tests/impact.py` after building. It checks 600 sprite combinations across the 20 overworld enemy types, five scales, both directions and three poses. It also checks attack distances, recoil, collision, spell impacts, effect cleanup and three different victory panels. Supply an existing output directory as the first argument to save sampled frames.
+
+Boss checks use an accelerated finishing hit. These tests cover the reward and animation sequence. Full difficulty balance and physical phone performance still need playtesting.
+
 # Unified release checks
 
 Rebuild with `python3 tools/build.py`. Use Python with Playwright and Chromium available on PATH, or Playwright’s installed Chromium. All tests run against local files using a disposable browser profile.

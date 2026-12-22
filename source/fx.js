@@ -192,12 +192,13 @@ const FX=(()=>{
       for(let s=0;s<n;s++){
         const off=s*.28,tt=clamp((t-off)/(1-off*(n-1)),0,1);if(tt<=0)continue
         const sweep=f.span*ease(tt),start=f.ang-f.span/2+(s%2?f.span*.15:0)
-        for(let i=0;i<14;i++){
-          const q=i/14,aa=start+sweep*q*(s%2?-1:1)+(s%2?sweep:0)
+        const samples=Math.max(14,Math.ceil(f.r*sweep/2))
+        for(let i=0;i<samples;i++){
+          const q=i/samples,aa=start+sweep*q*(s%2?-1:1)+(s%2?sweep:0)
           const rr=f.r*(1-.1*Math.abs(q-.5)*2)
           ctx.globalAlpha=Math.max(0,(1-tt))*(.35+.65*q)
           const x=f.x+Math.cos(aa)*rr*u,y=f.y+Math.sin(aa)*rr*u*.82
-          Pt(x,y,c[0],u,4);Pt(x,y,c[1],u,3);Pt(x,y,i>9?c[3]:c[2],u,2)
+          Pt(x,y,c[0],u,4);Pt(x,y,c[1],u,3);Pt(x,y,q>.68?c[3]:c[2],u,2)
         }
         ctx.globalAlpha=1
       }

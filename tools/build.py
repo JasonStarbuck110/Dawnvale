@@ -10,7 +10,7 @@ def sub(old,new,count=1):
     html=html.replace(old,new)
 patches=root/'source/patches.py'
 exec(compile(patches.read_text(encoding='utf-8'),'patches.py','exec'))
-mods=[m for m in sys.argv[1:]] or ['fx','spells','combat','gear','enemies','world','setpieces','traversal','keeper-art','chambers']
+mods=[m for m in sys.argv[1:]] or ['fx','spells','combat','gear','enemies','world','setpieces','traversal','keeper-art','chambers','impact']
 code='\n'.join((src/(m+'.js')).read_text(encoding='utf-8') for m in mods)
 marker='<script>let joystick=null,finger=null,jx=0,jy=0'
 if html.count(marker)!=1: raise SystemExit('marker missing')

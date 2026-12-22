@@ -2679,7 +2679,7 @@ function terrainChunk(i,j){
 }
 </script>
 <script>const classes=['Mage','Swordsman','Archer'],heroNames=['mage','swordsman','archer']
-const moves=['Magic Bolt','Slash','Shot'],ranges=[248,116,293],delay=[530,405,380],base=[10,9,6]
+const moves=['Magic Bolt','Slash','Shot'],ranges=[248,156,293],delay=[530,405,380],base=[10,9,6]
 // Halve the combat numbers, then raise the enemy baseline by 20 percent.
 const enemyScale=.5*1.2
 const quests=['Talk to Father','Find Elder Mira in Sunmill','Free four wild slimes','Meet Captain Fern in Rosehaven','Defeat the Demon Lord','Dawnvale is safe']
@@ -2924,7 +2924,7 @@ function terrainClear(a,b){
 }
 function attack(){
   let now=performance.now()
-  if(!p||!overlay.hidden||now<last)return
+  if(!p||!overlay.hidden||delve?.victory||now<last)return
   if(inside)return inside.kind==='grotto'?roomAttack(now):undefined
   if(delve)return runAttack(now)
   const range=reach()
@@ -2936,9 +2936,11 @@ function attack(){
   for(const [e,damage] of volley){
     e.h=Math.max(0,e.h-damage);e.hit=now+230
     if(!e.h)fieldKill(e,now)
+    else shove(e,p,strikeForce())
   }
 }
 function fieldKill(e,now){
+  startFall(e,now)
   e.dead=now+50000;e.dot=null
   const xp=killXP(e.level),loot=worldDrop(e)
   note('+'+xp+' XP · '+loot.join(' · '))
@@ -3020,7 +3022,7 @@ function update(now,dt){
   for(let e of enemies){
     if(e.h<=0){if(e.miniboss==null&&now>e.dead){e.h=e.max;e.x=e.X;e.y=e.Y;e.stun=e.slow=0}continue}
     if(e.dot||e.stun||e.slow||e.vuln||e.shock)tickStatus(e,dt,now)
-    if(!e.h||e.stun>0)continue
+    if(!e.h||recoilStep(e,dt)||e.stun>0)continue
     if(Math.abs(e.x-p.x)>750||Math.abs(e.y-p.y)>750){e.x=e.X;e.y=e.Y;e.nav=null;continue}
     let r=dist(p,e)
     const leash=Math.hypot(e.x-e.X,e.y-e.Y)
@@ -3036,7 +3038,13 @@ function update(now,dt){
 }
 function frame(t){
   if(p&&overlay.hidden){
-    update(t,Math.min(.052,(t-previous)/1000))
+    if(delve?.victory){
+      if(t>=delve.finaleAt){
+        const finish=delve.victory
+        delete delve.victory
+        finish()
+      }
+    }else update(t,Math.min(.052,(t-previous)/1000))
     draw(t)
   }
   tutorialTick()
@@ -3294,7 +3302,7 @@ function draw(now){
     anchor(target)
     ctx.strokeStyle='#fffac6';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(target.x,target.y,18+Math.sin(now/120)*3,8,0,0,TAU);ctx.stroke()
   }
-  const items=[p],showTown=[]
+  const items=[p,...activeFalls(p,now)],showTown=[]
   const visible=(x,y)=>y>p.y-groundEnd&&y<p.y+front+535&&Math.abs(x-p.x)*perspective(y-p.y)<W*.5+265
   nearby(p.x,p.y,(overhead?W*.5:W*1.1)+300,Math.max(groundEnd,front+535),o=>{if(visible(o.x,o.y))items.push(o)})
   for(const trader of traders)if(visible(trader.x,trader.y))items.push(trader)
@@ -3308,7 +3316,8 @@ function draw(now){
   items.sort((a,b)=>a.y-b.y)
   for(let o of items){
     anchor(o)
-    if(o.img)scenery(o,now)
+    if(o.fall)drawFall(o,now)
+    else if(o.img)scenery(o,now)
     else if(o.treasure)chestAt(o,now)
     else drawCharacter(o,now)
   }
@@ -4998,20 +5007,22 @@ function spawnBat(k){
 }
 function roomAttack(now){
   const bats=inside.bats||[]
-  const list=bats.filter(b=>Math.hypot(b.x-inside.x,b.y-inside.y)<34).sort((a,b)=>Math.hypot(a.x-inside.x,a.y-inside.y)-Math.hypot(b.x-inside.x,b.y-inside.y))
+  const list=bats.filter(b=>Math.hypot(b.x-inside.x,b.y-inside.y)<(p.i===1?46:34)).sort((a,b)=>Math.hypot(a.x-inside.x,a.y-inside.y)-Math.hypot(b.x-inside.x,b.y-inside.y))
   if(!list.length){last=now+380;return}
   last=now+attackDelay();strikeUntil=now+300;faceVector(list[0].x-inside.x,list[0].y-inside.y)
   const b=list[0]
   b.h-=Math.max(1,stats()[0]);b.hit=now+220
   if(b.h<=0){
+    startFall(b,performance.now())
     inside.bats=bats.filter(a=>a!==b)
     reward(Math.max(1,Math.ceil(killXP(p.l)/2)))
     note(inside.bats.length?(b.kind==='slime'?'A cave slime bursts':'A cave bat falls'):'The cave is quiet. The chest is yours.')
-  }
+  }else shove(b,inside,strikeForce()*.6)
 }
 function tickBats(dt){
   const now=performance.now()
   for(const b of inside.bats||[]){
+    if(recoilStep(b,dt))continue
     const dx=inside.x-b.x,dy=inside.y-b.y,d=Math.hypot(dx,dy)||1,step=Math.min(d,dt*(b.kind==='slime'?17:34))
     if(d>9){
       const nx=b.x+dx/d*step,ny=b.y+dy/d*step
@@ -5108,7 +5119,10 @@ function drawRoom(now){
   ctx.setTransform(1,0,0,1,ox,oy);ctx.globalAlpha=1
   ctx.drawImage(inside.mat,-ox,-oy)
   ctx.drawImage(background,0,0)
-  if(kind==='grotto'){drawCaveChest(now);drawSeal(now)}
+  if(kind==='grotto'){
+    drawCaveChest(now);drawSeal(now)
+    for(const f of activeFalls(inside,now))drawFall(f,now)
+  }
   else{
   const flameY=kind==='shrine'||kind==='palace'?69:kind==='inn'||kind==='lodge'?72:79
   for(const x of [17,175]){
@@ -8409,6 +8423,7 @@ function rememberLoot(name,drops){
   delve.recentTime=3
 }
 function defeatFoe(e){
+  startFall(e,performance.now())
   if(delve.run.cave!=null)return keeperVictory()
   const {d,room,run,events}=delve
   const boss=e.role===3
@@ -8419,7 +8434,9 @@ function defeatFoe(e){
   rememberLoot(d.foes[e.role],[...drops,'+'+xp+' XP'])
   events.push({type:'burst',x:e.x,y:e.y-10,t:.48,col:d.tint})
   if(d.id===3&&p.q===2&&++p.k===4){p.q++;note('Trial complete!')}
-  if(boss)room.foes.forEach(f=>f.h=0)
+  if(boss)for(const other of living(room)){
+    startFall(other,performance.now());other.h=0
+  }
   if(!living(room).length){
     if(room.tag==='R'){run.keys++;note('Sigil recovered · '+run.keys+'/'+d.sigils)}
     for(const event of events)if(event.hostile)event.t=0
@@ -8451,7 +8468,7 @@ function defeatFoe(e){
     run.prize=drops
     if(delve.aim)delve.aim=null
     save()
-    victoryPanel(finale)
+    afterBoss(()=>victoryPanel(finale))
   }else save()
 }
 function runRange(){return reach()/tileUnit}
@@ -8473,6 +8490,7 @@ function runAttack(now){
     if(!e.h)continue
     e.h=Math.max(0,e.h-damage);e.flash=.16
     if(!e.h)defeatFoe(e)
+    else shove(e,run,strikeForce())
   }
 }
 function hurtHero(power,now){
@@ -8518,8 +8536,8 @@ function runFoes(dt,now){
   for(const e of alive){
     if(e.h<=0)continue
     tickStatus(e,dt,now)
-    if(!overlay.hidden)return
-    if(!e.h||e.stun>0)continue
+    if(!overlay.hidden||delve.victory)return
+    if(!e.h||recoilStep(e,dt)||e.stun>0)continue
     const r=dist(e,run),boss=e.role===3,rare=e.role===2,ranged=e.role===1
     const power=[4,5,7,10][e.role]+Math.floor(d.level*[2.15,2.3,2.65,3.35][e.role])
     e.timer-=dt;e.flash=Math.max(0,e.flash-dt);e.casting-=dt
@@ -8582,6 +8600,7 @@ function runFoes(dt,now){
   if(!p.hp)leaveRun(true)
 }
 function pointInRun(px,py){
+  if(delve.victory)return
   const {run,room,nav,d}=delve
   const {ox,oy,w,h}=delveView()
   const x=px*w/innerWidth-ox,y=py*h/innerHeight-oy
@@ -8611,6 +8630,7 @@ function pointInRun(px,py){
   moveTo(point)
 }
 function updateDelve(x,y,dt,now){
+  if(delve.victory)return
   const state=delve,{nav,room,run}=state
   if(x||y||finger!==null||keys[' '])state.sleep=false
   if(state.sleep)return
@@ -8654,7 +8674,7 @@ function updateDelve(x,y,dt,now){
     }
   }
   if(keys[' ']||finger!==null)attack()
-  if(overlay.hidden)runFoes(dt,now)
+  if(overlay.hidden&&!state.victory)runFoes(dt,now)
 }
 </script>
 <script>// The complete room stays in view, with the same projection for drawing
@@ -8844,8 +8864,9 @@ function drawDelve(now){
     if(!room.used)for(let i=0;i<4;i++)sparkle(160+17*Math.sin(i*5+now/460),111+16*Math.cos(i+now/630),3,'#fff9ae')
     runText(room.used?(treasure?'Opened':'Rested'):(treasure?'Treasure':'Healing spring'),160,116-size)
   }
-  for(const actor of [...living(room),run].sort((a,b)=>a.y-b.y)){
+  for(const actor of [...living(room),...activeFalls(delve,now),run].sort((a,b)=>a.y-b.y)){
     if(actor===run)drawRunHero(now)
+    else if(actor.fall)drawFall(actor,now)
     else drawRunFoe(actor,now)
   }
   runEffects()
@@ -11042,12 +11063,13 @@ const FX=(()=>{
       for(let s=0;s<n;s++){
         const off=s*.28,tt=clamp((t-off)/(1-off*(n-1)),0,1);if(tt<=0)continue
         const sweep=f.span*ease(tt),start=f.ang-f.span/2+(s%2?f.span*.15:0)
-        for(let i=0;i<14;i++){
-          const q=i/14,aa=start+sweep*q*(s%2?-1:1)+(s%2?sweep:0)
+        const samples=Math.max(14,Math.ceil(f.r*sweep/2))
+        for(let i=0;i<samples;i++){
+          const q=i/samples,aa=start+sweep*q*(s%2?-1:1)+(s%2?sweep:0)
           const rr=f.r*(1-.1*Math.abs(q-.5)*2)
           ctx.globalAlpha=Math.max(0,(1-tt))*(.35+.65*q)
           const x=f.x+Math.cos(aa)*rr*u,y=f.y+Math.sin(aa)*rr*u*.82
-          Pt(x,y,c[0],u,4);Pt(x,y,c[1],u,3);Pt(x,y,i>9?c[3]:c[2],u,2)
+          Pt(x,y,c[0],u,4);Pt(x,y,c[1],u,3);Pt(x,y,q>.68?c[3]:c[2],u,2)
         }
         ctx.globalAlpha=1
       }
@@ -11376,15 +11398,6 @@ function critChance(a){
   const id=pathId();if(id===6||id===8)c+=.08
   return Math.min(1,c)
 }
-function shove(e,c,from,dist){
-  if(!dist||e.role===3||e.miniboss!=null)return
-  let dx=e.x-from.x,dy=e.y-from.y;const l=Math.hypot(dx,dy)||1
-  const d=dist*c.u,steps=4
-  for(let i=0;i<steps;i++){
-    const a=dx/l*d/steps,b=dy/l*d/steps
-    if(c.dg)delve.nav.walkStep(e,a,b);else walkStep(e,a,b)
-  }
-}
 function impact(e,raw,a,opt={}){
   const c=opt.c||scene(),now=performance.now()
   if(!e.h||e.h<=0)return 0
@@ -11413,7 +11426,7 @@ function impact(e,raw,a,opt={}){
   FX.popup(body.x,body.y-(c.dg?12:28)*(c.dg?1:1),d,col,{crit,delay:opt.delay||0,big:raw>=3})
   if(!e.h){
     if(c.dg)defeatFoe(e);else fieldKill(e,now)
-  }
+  }else shove(e,opt.origin||c.o,opt.force??a.knock??(a.pulses||a.count||a.waves?2:5))
   return d
 }
 function aliveScene(c){return overlay.hidden&&(!c.dg||delve===c.tok&&!delve.run.done)}
@@ -11586,8 +11599,7 @@ const spellModes={
     }
     hits.forEach((e,i)=>later.add(80+i*35,()=>{
       if(!aliveScene(c))return
-      impact(e,a.amount,a,{c})
-      if(a.knock)shove(e,c,center,a.knock)
+      impact(e,a.amount,a,{c,origin:center})
       const b=bodyOf(e,c);FX.add({k:'burst',x:b.x,y:b.y,el:a.el,dur:300,r:10,dg:c.dg,n:8})
     }))
     return true
@@ -11695,7 +11707,7 @@ const spellModes={
       FX.add({k:'nova',x:f.x,y:f.y,r:a.r+10,el:'fire',dur:640,dg:c.dg,n:14})
       FX.add({k:'pillar',x:f.x,y:f.y,h:c.dg?50:70,r:8,el:'fire',dur:480,dg:c.dg})
       FX.add({k:'burst',x:f.x,y:f.y,el:'fire',r:26,n:16,dur:520,dg:c.dg})
-      for(const e of within(c.foes(),focus,a.r,c.u,a.n)){impact(e,a.amount,a,{c});shove(e,c,focus,10)}
+      for(const e of within(c.foes(),focus,a.r,c.u,a.n)){impact(e,a.amount,a,{c,origin:focus,force:10})}
     })
     return true
   },
@@ -11745,7 +11757,7 @@ function beginCast(a,c,focus){
 }
 const originalCast=castAbility
 castAbility=function(key){
-  if(!p||inside||!overlay.hidden)return false
+  if(!p||inside||!overlay.hidden||delve?.victory)return false
   ensureArsenal()
   const a=abilityList()[key],now=performance.now()
   if(!a?.open)return false
@@ -11825,7 +11837,7 @@ function basicFx(hits){
     }
   }else if(p.i===1){
     const ang=Math.atan2(first.y-from.y,first.x-from.x),n=id===5?2:1
-    FX.add({k:'slash',x:from.x,y:from.y+(c.dg?3:8),ang,r:c.dg?20:22,span:id===3?2.2:2.7,el,dur:260,n,dg:c.dg})
+    FX.add({k:'slash',x:from.x,y:from.y+(c.dg?3:8),ang,r:clamp(far+3,23,reach()/tileUnit+4),span:id===3?2.2:2.7,el,dur:260,n,dg:c.dg})
     if(id===3)FX.add({k:'nova',x:first.x,y:first.y+(c.dg?6:14),r:14,el:'steel',dur:300,dg:c.dg,n:8,t0:t0+60})
     if(id===4)bodies.slice(0,3).forEach((b,i)=>FX.add({k:'burst',x:b.x,y:b.y,el:'holy',r:14,n:10,dur:380,dg:c.dg,t0:t0+80+i*40}))
     hits.forEach((_,i)=>{pop(i,70+i*40);burst(bodies[i],70+i*40,10)})
@@ -12043,8 +12055,11 @@ setInterval(()=>{try{applyGear()}catch(e){console.error(e)}},350)
 // ---------------------------------------------------------------------------
 const FOE_INK='#35223a'
 function foeCanvas(w,h,body,detail){
+  // Leave room for the outline and props that extend past the body box.
+  w+=6;h+=2
   const c=document.createElement('canvas');c.width=w;c.height=h
   const g=c.getContext('2d')
+  g.translate(3,1)
   const R=(x,y,ww,hh,col)=>{g.fillStyle=col;g.fillRect(x,y,ww,hh)}
   const E=(cx,cy,rx,ry,col)=>{g.fillStyle=col;for(let y=-ry;y<=ry;y++){const half=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry+.01))));g.fillRect(cx-half,cy+y,half*2+1,1)}}
   const L=(x0,y0,x1,y1,col,t=1)=>{g.fillStyle=col;const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))||1;for(let i=0;i<=n;i++)g.fillRect(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),t,t)}
@@ -12089,13 +12104,28 @@ const foeMakers={
     E(10,8,5,4,'#4a2f6b');E(17,8,3,3,'#5a3a80')
   },({R})=>{R(10,6,3,2,'#c0402f');R(19,7,1,1,'#ff4040');R(19,9,1,1,'#ff4040');R(17,6,1,1,'#ff4040')}),
   goblin:()=>foeCanvas(18,24,({R,E,L})=>{
-    R(0,6,4,2,'#6fc04e');R(14,6,4,2,'#6fc04e');E(9,7,4,4,'#6fc04e')
-    R(5,11,8,7,'#7a5a3a');R(3,12,2,6,'#6fc04e');R(13,12,2,5,'#6fc04e');R(5,18,3,5,'#4a3a2a');R(10,18,3,5,'#4a3a2a')
-    L(16,12,17,4,'#8a5a30',2);E(17,4,2,2,'#6a4220')
-  },({R})=>{R(6,6,2,2,'#ffe27a');R(10,6,2,2,'#ffe27a');R(7,7,1,1,'#35223a');R(11,7,1,1,'#35223a');R(8,10,3,1,'#35223a');R(5,15,8,1,'#c8a04a')}),
+    const green='#73ba48',shade='#408049'
+    // Club behind the gripping hand, with a continuous outline around the ears.
+    L(15,15,17,5,'#79432a',2);E(18,5,2,3,'#995636')
+    for(const x of [0,12]){
+      R(x,5,6,2,green);R(x+1,7,4,2,shade)
+      R(x+2,6,2,1,'#f1bc75')
+    }
+    R(5,18,3,5,'#503039');R(10,18,3,5,'#503039')
+    R(4,22,4,1,'#955137');R(10,22,4,1,'#955137')
+    R(3,12,12,5,shade);R(5,11,8,8,'#914930')
+    R(3,16,2,2,green);R(14,13,3,3,green)
+    E(9,7,5,5,green);R(5,9,8,3,shade)
+  },({R})=>{
+    R(6,4,4,1,'#aaea62');R(5,6,3,2,'#ffe883');R(11,6,3,2,'#ffe883')
+    R(7,6,1,2,FOE_INK);R(12,6,1,2,FOE_INK);R(9,8,2,1,'#a5db54')
+    R(7,10,6,1,FOE_INK);R(7,9,1,2,'#fff3c5');R(12,9,1,2,'#fff3c5')
+    R(5,12,8,1,'#de7834');R(5,16,8,2,'#4b2c36');R(8,16,3,2,'#ffca52')
+    R(17,4,2,1,'#f2ae61');R(16,6,4,1,'#5c3d34')
+  }),
   skeleton:()=>foeCanvas(18,26,({R,E,L})=>{
     E(9,6,4,4,'#efe9d6');R(7,10,5,2,'#efe9d6');R(8,12,2,7,'#d9d2bd')
-    R(5,13,8,1,'#efe9d6');R(5,15,8,1,'#efe9d6');R(6,17,6,1,'#efe9d6');R(4,12,1,7,'#d9d2bd');R(14,12,1,7,'#d9d2bd')
+    R(5,13,8,1,'#efe9d6');R(5,15,8,1,'#efe9d6');R(13,17,4,2,'#efe9d6');R(6,17,6,1,'#efe9d6');R(4,12,1,7,'#d9d2bd');R(14,12,1,7,'#d9d2bd')
     R(6,19,2,6,'#efe9d6');R(10,19,2,6,'#efe9d6');L(16,18,17,8,'#9a8a7a',2);R(15,18,3,2,'#6a4a3a')
   },({R})=>{R(6,5,2,3,'#35223a');R(10,5,2,3,'#35223a');R(8,9,2,1,'#35223a');R(7,7,1,1,'#ff6a4a');R(11,7,1,1,'#ff6a4a')}),
   wisp:()=>foeCanvas(16,22,({R,E,T})=>{
@@ -12118,11 +12148,11 @@ const foeMakers={
     E(15,9,13,8,'#4c9a3c');E(8,13,6,5,'#5cb04a');E(22,13,6,5,'#5cb04a');E(15,4,8,4,'#6cc058');E(3,12,3,3,'#4c9a3c');E(27,12,3,3,'#4c9a3c')
   },({R})=>{R(11,20,3,3,'#ffe27a');R(16,20,3,3,'#ffe27a');R(12,21,1,2,'#35223a');R(17,21,1,2,'#35223a');R(12,26,6,1,'#2a1a10');R(9,5,2,2,'#a6e08a');R(19,8,2,2,'#a6e08a')}),
   shroom:()=>foeCanvas(18,20,({R,E})=>{
-    R(5,10,8,8,'#f2e6c9');R(3,17,4,3,'#e6d8b8');R(11,17,4,3,'#e6d8b8');E(9,7,8,6,'#d8433b')
+    R(5,10,8,8,'#f2e6c9');R(3,17,4,3,'#e6d8b8');R(11,17,4,3,'#e6d8b8');E(9,7,8,6,'#d8433b');R(5,11,8,3,'#f2e6c9')
   },({R})=>{R(5,4,3,3,'#fff');R(11,5,2,2,'#fff');R(9,2,2,2,'#fff');R(6,12,2,3,'#35223a');R(11,12,2,3,'#35223a');R(8,16,3,1,'#35223a')}),
-  yeti:()=>foeCanvas(28,30,({R,E})=>{
+  yeti:()=>foeCanvas(28,30,({R,E,L})=>{
     E(14,18,9,10,'#e8f0f8');E(14,7,6,6,'#f4f8fc');E(4,19,3,8,'#dbe6f2');E(24,19,3,8,'#dbe6f2');R(7,26,6,4,'#c8d6e8');R(15,26,6,4,'#c8d6e8')
-    R(2,3,3,3,'#f4f8fc');R(23,3,3,3,'#f4f8fc')
+    L(8,7,4,4,'#c5d7e9',3);L(20,7,24,4,'#c5d7e9',3);R(4,3,2,2,'#fff');R(25,3,2,2,'#fff')
   },({R})=>{R(10,6,9,5,'#6a80a8');R(11,7,2,2,'#35223a');R(16,7,2,2,'#35223a');R(12,10,5,1,'#fff');R(13,13,1,1,'#7fd4ff');R(10,17,3,1,'#9ec2e8');R(15,19,3,1,'#9ec2e8')}),
   wraith:()=>foeCanvas(22,30,({R,E,T})=>{
     const rows=[2,3,3,4,5,5,6,6,7,7,7,8,8,8,8,9,9,9,9,9,9,9];for(let i=0;i<rows.length;i++)R(11-rows[i],6+i,rows[i]*2+1,1,'#4a3a78')
@@ -12131,7 +12161,7 @@ const foeMakers={
   imp:()=>foeCanvas(20,22,({R,E,L})=>{
     E(3,11,3,4,'#7a1f2b');E(17,11,3,4,'#7a1f2b');E(10,13,4,5,'#c0392b');E(10,7,4,4,'#d04a38')
     L(10,18,16,21,'#c0392b');R(16,20,3,2,'#ffcf5a');R(8,18,2,3,'#a02f24');R(11,18,2,3,'#a02f24');L(18,9,18,20,'#9aa6b8');R(17,7,3,2,'#cfd8e6')
-  },({R})=>{R(5,1,1,3,'#fff5cb');R(14,1,1,3,'#fff5cb');R(7,6,2,2,'#ffe27a');R(11,6,2,2,'#ffe27a');R(9,9,3,1,'#35223a')})
+  },({R})=>{R(6,2,2,4,'#fff5cb');R(13,2,2,4,'#fff5cb');R(7,6,2,2,'#ffe27a');R(11,6,2,2,'#ffe27a');R(9,9,3,1,'#35223a')})
 }
 // Recolour an existing sprite: new hue, saturation scale and lightness shift.
 function tintFoe(src,hue,sat,lift){
@@ -12210,30 +12240,47 @@ function foeCaster(e,r,now,dt){
   return true
 }
 // --- animation ------------------------------------------------------------------
-function drawStrips(name,x,y,h,flip,a){
-  const img=art[name],m=ctx.getTransform(),scale=h*m.d/img.height
-  const W0=Math.round(scale*img.width),H0=Math.round(scale*img.height)
-  const W=Math.round(W0*a.sx),H=Math.round(H0*a.sy)
-  const left=Math.round(m.a*x+m.e-W/2),top=Math.round(m.d*(y-a.lift)+m.f)-H
-  const px=Math.max(1,scale),rows=img.height,step=2
-  ctx.save();ctx.imageSmoothingEnabled=false
-  for(let r=0;r<rows;r+=step){
-    const sh=Math.min(step,rows-r),frac=1-(r+sh/2)/rows
-    const lean=Math.round(a.lean*frac*frac*px*(flip?-1:1)*1.2)
-    const dy=top+Math.round(r*H/rows),dh=Math.max(1,Math.round(sh*H/rows))
-    const part=(sx0,sw,ox,oy)=>{
-      const dw=Math.round(sw*W/img.width),dxo=Math.round(sx0*W/img.width)
-      if(flip){ctx.setTransform(-1,0,0,1,left+W-dxo+lean,0);ctx.drawImage(img,sx0,r,sw,sh,-ox*0+0,dy+oy,dw,dh)}
-      else{ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(img,sx0,r,sw,sh,left+dxo+lean+ox,dy+oy,dw,dh)}
+// Create the few stride and wing poses once on the native pixel grid. Keep
+// the torso intact. Compress a foot toward its hip or fold the outer wing.
+const poses=new WeakMap()
+function foePose(img,step,flap){
+  if(!step&&!flap)return img
+  let cache=poses.get(img)
+  if(!cache){cache=new Map();poses.set(img,cache)}
+  const id=step||flap*2
+  if(cache.has(id))return cache.get(id)
+  const c=document.createElement('canvas'),w=c.width=img.width,h=c.height=img.height
+  const g=c.getContext('2d')
+  g.imageSmoothingEnabled=false
+  g.drawImage(img,0,0)
+  if(step){
+    const x=step>0?0:Math.floor(w/2),width=step>0?Math.floor(w/2):w-x
+    const y=Math.round(h*.76)
+    g.clearRect(x,y,width,h-y)
+    g.drawImage(img,x,y,width,h-y,x,y,width,h-y-1)
+  }else{
+    const width=Math.floor(w*.3)
+    for(const x of [0,w-width]){
+      g.clearRect(x,0,width,h)
+      g.drawImage(img,x,0,width,h,x,flap>0?0:2,width,h-2)
     }
-    if(a.legs&&frac<.3){
-      const half=Math.floor(img.width/2),o=Math.round(a.legs*px)
-      part(0,half,0,o);part(half,img.width-half,0,-o)
-    }else if(a.flap&&frac>.25){
-      const t1=Math.floor(img.width*.32),t2=Math.ceil(img.width*.68),o=Math.round(a.flap*px*1.6)
-      part(0,t1,0,o);part(t1,t2-t1,0,0);part(t2,img.width-t2,0,o)
-    }else part(0,img.width,0,0)
   }
+  cache.set(id,c)
+  return c
+}
+function drawFoePose(img,x,y,h,flip,a){
+  const m=ctx.getTransform(),scale=h*m.d/img.height
+  const w=Math.max(1,Math.round(scale*img.width*a.sx))
+  const height=Math.max(1,Math.round(scale*img.height*a.sy))
+  const sprite=foePose(img,clamp(Math.round(a.legs),-1,1),Math.round(a.flap))
+  // Snap once after projection. One full blit avoids cracks at fractional
+  // zoom levels and keeps the outline continuous in both facing directions.
+  const left=Math.round(m.a*x+m.e-w/2+(flip?-1:1)*a.lean*scale*.6)
+  const top=Math.round(m.d*(y-a.lift)+m.f)-height
+  ctx.save()
+  ctx.setTransform(flip?-1:1,0,0,1,flip?left+w:left,top)
+  ctx.imageSmoothingEnabled=false
+  ctx.drawImage(sprite,0,0,w,height)
   ctx.restore()
 }
 function drawFoe(o,now){
@@ -12265,7 +12312,7 @@ function drawFoe(o,now){
   groundShadow(x,y,h*.44*(1-Math.min(.4,a.lift/90)))
   if(now<o.hit||o.dot)glow(x,y-25,54,o.dot?(o.dot.poison?'#a728eb82':'#ff6736ba'):'#ffe4a2dc')
   const hitShake=now<o.hit?(Math.round(now/40)%2?1:-1)*1.6:0
-  drawStrips(o.kind,x+hitShake,y,h,x>p.x,a)
+  drawFoePose(img,x+hitShake,y,h,x>p.x,a)
   const top=y-h*a.sy-a.lift
   FX.status(o,x,top-4,h*.8,y-a.lift-h*.5,tileUnit,now)
   if(dist(o,p)<410){
@@ -12288,7 +12335,21 @@ stampImage=function(name,x,y,h,flip=false){
   const now=performance.now(),k=swayAmount[name]??1
   const gust=Math.sin(now/3100+x*.0021)*.6+.4
   const lean=(Math.sin(now/(name==='reeds'||name==='wheat'?650:1050)+x*.017+y*.011)*gust*1.15)*k
-  drawStrips(name,x,y,h,flip,{lift:0,sx:1,sy:1,lean,legs:0,flap:0})
+  // Shared strip boundaries keep swaying foliage free of transparent seams.
+  const img=art[name],m=ctx.getTransform(),scale=h*m.d/img.height
+  const width=Math.round(scale*img.width),height=Math.round(scale*img.height)
+  const left=Math.round(m.a*x+m.e-width/2),top=Math.round(m.d*y+m.f)-height
+  ctx.save()
+  ctx.imageSmoothingEnabled=false
+  for(let row=0;row<img.height;row+=2){
+    const end=Math.min(row+2,img.height),dy=Math.round(row*height/img.height)
+    const dh=Math.round(end*height/img.height)-dy
+    if(!dh)continue
+    const dx=Math.round(lean*(1-row/img.height)**2*scale*1.2)*(flip?-1:1)
+    ctx.setTransform(flip?-1:1,0,0,1,left+dx+(flip?width:0),top+dy)
+    ctx.drawImage(img,0,row,img.width,end-row,0,0,width,dh)
+  }
+  ctx.restore()
 }
 // --- footprints ---------------------------------------------------------------
 const prints=[]
@@ -12956,7 +13017,7 @@ function keeperVictory(){
   const xp=p.l>=75?0:expeditionXP(d.level,.24),gold=5+Math.floor(d.level/5)
   run.xp=xp;reward(xp,gold)
   run.prize=[n+' × '+['Slime resin','Tough hide','Bat wing','Iron ore','Moonstone','Dawn crystal'][mat],gold+' gold',xp+' XP']
-  save();keeperMenu()
+  save();afterBoss(keeperMenu)
 }
 function keeperMenu(){
   const {d,run}=delve
@@ -12996,6 +13057,155 @@ function grottoHint(){
   return hollow(inside.cave).open?'Enter the east passage':'Tap the chest for a rune clue'
 }
 
+// Movement impulses and defeat effects are visual/session state. Only the
+// resulting coordinates, health, and awarded loot belong in the save.
+const recoil = new WeakMap()
+function strikeForce(){
+  return p.i===1 ? [12,17,8][p.form||0] : p.i===2 ? 6 : 5
+}
+function shove(e,from,power){
+  if(!power||e.h<=0)return
+  const hero=delve?.run||inside||p
+  let dx=e.x-from.x,dy=e.y-from.y
+  if(!dx&&!dy){dx=e.x-hero.x;dy=e.y-hero.y}
+  if(!dx&&!dy)dy=-1
+  const boss=e.role===3||e.miniboss!=null
+  const heavy=e.role===2||foeStats[e.kind]?.heavy
+  const mass=boss ? .18 : heavy ? .55 : 1
+  const scale=(delve||inside?1:tileUnit)*mass
+  const d=power*scale/Math.hypot(dx,dy)
+  const duration=boss ? .065 : .115
+  recoil.set(e,{x:dx*d,y:dy*d,t:0,duration})
+  if(e.nav)e.nav=null
+}
+function recoilStep(e,dt){
+  const r=recoil.get(e)
+  if(!r)return false
+  const old=1-r.t/r.duration
+  r.t=Math.min(r.duration,r.t+dt)
+  const fraction=old*old-(1-r.t/r.duration)**2
+  const dx=r.x*fraction,dy=r.y*fraction
+  if(inside){
+    const x=clamp(e.x+dx,27,165),y=clamp(e.y+dy,65,124)
+    if(rockLine(e.x,e.y,x,y)){e.x=x;e.y=y}
+  }else if(delve)delve.nav.walkStep(e,dx,dy)
+  else walkStep(e,dx,dy)
+  if(r.t>=r.duration)recoil.delete(e)
+  return true
+}
+
+const falls=new WeakMap()
+const whiteMasks=new WeakMap()
+function whiteMask(img){
+  if(!whiteMasks.has(img)){
+    const c=document.createElement('canvas')
+    c.width=img.width;c.height=img.height
+    const g=c.getContext('2d')
+    g.drawImage(img,0,0)
+    g.globalCompositeOperation='source-in'
+    g.fillStyle='#fff6c8';g.fillRect(0,0,c.width,c.height)
+    whiteMasks.set(img,c)
+  }
+  return whiteMasks.get(img)
+}
+function startFall(e,now){
+  recoil.delete(e)
+  const scene=delve||inside||p
+  const boss=e.role===3||e.miniboss!=null
+  const rare=e.role===2
+  const img=delve?foeSprite(delve.d,e.role):art[e.kind]
+  const unit=delve?1:inside ? .48 : tileUnit*(boss?1.6:1)
+  const air=foeStats[e.kind]?.cat==='fly'
+  const lift=delve?1:inside?(air?6:0):air?26:0
+  const accent=delve?.d.tint||(boss?'#ffb14d':air?'#8eeaff':e.kind==='slime'?'#70dfff':'#ffc87a')
+  const duration=boss?(delve?.d.id===19?1580:1160):rare?510:340
+  const f={fall:true,x:e.x,y:e.y,flip:!delve&&!inside&&e.x>p.x,img,unit,lift,
+    boss,rare,accent,start:now,duration,dir:Math.sign(e.x-(delve?.run||inside||p).x)||1}
+  if(!falls.has(scene))falls.set(scene,[])
+  falls.get(scene).push(f)
+  if(boss&&delve)delve.finaleAt=now+duration
+}
+function activeFalls(scene,now){
+  const list=falls.get(scene)
+  if(!list)return []
+  for(let i=list.length-1;i>=0;i--)if(now>=list[i].start+list[i].duration)list.splice(i,1)
+  return list
+}
+function drawFall(f,now){
+  const t=clamp((now-f.start)/f.duration,0,1)
+  const {img,boss,rare,accent}=f,w=img.width,h=img.height
+  const burst=boss ? .39 : .12
+  const k=clamp((t-burst)/(1-burst),0,1)
+  const rise=1-(1-k)**2
+  const radius=boss?Math.max(21,w*.68):rare?17:11
+  ctx.save()
+  ctx.translate(f.x,f.y-f.lift*(1-rise));ctx.scale(f.unit,f.unit)
+  const alpha=ctx.globalAlpha
+  ctx.imageSmoothingEnabled=false
+  if(boss){
+    glow(0,-h*.45,radius*(.9+rise),accent+'90')
+    // A ring of sparks closes on the keeper before the seal breaks.
+    if(!k)for(let i=0;i<10;i++){
+      const a=i*TAU/10+t*4,r=(1-t/burst)*radius
+      sparkle(Math.cos(a)*r,-h*.46+Math.sin(a)*r,3,accent)
+    }
+  }
+  if(k<.64){
+    const progress=k/.64
+    const kick=boss?Math.round(1.7*Math.sin(t*63)):Math.round(f.dir*rise*6)
+    const jump=boss?0:Math.sin(progress*Math.PI)*3
+    const height=Math.max(1,Math.round(h*(1-progress**2*.86)))
+    const width=Math.round(w*(1+(boss?-.16:.19)*progress))
+    ctx.save()
+    ctx.translate(kick,Math.round(-jump));ctx.scale(f.flip?-1:1,1)
+    ctx.globalAlpha=alpha*(1-progress**2)
+    const x=-Math.round(width/2)
+    ctx.drawImage(img,x,-height,width,height)
+    const flash=boss ? .48+.43*Math.cos(t*34):Math.max(0,1-t*5)
+    ctx.globalAlpha*=flash
+    ctx.drawImage(whiteMask(img),x,-height,width,height)
+    ctx.restore()
+  }
+  if(k>0){
+    ctx.globalAlpha=alpha*(1-k*k)
+    if(boss){
+      const r=radius*rise*1.65
+      for(let i=0;i<60;i++){
+        const a=i*TAU/60
+        ctx.fillStyle=i%3?accent:'#fff4be'
+        ctx.fillRect(Math.round(r*Math.cos(a)),Math.round(-3+r*.38*Math.sin(a)),2,1)
+      }
+      if(k<.48){
+        ctx.save()
+        ctx.globalAlpha*=1-k/.48
+        const beam=Math.ceil(5*(1-k/.48))
+        ctx.fillStyle=accent;ctx.fillRect(-beam,-100,beam*2,100)
+        ctx.fillStyle='#fffbd1';ctx.fillRect(-1,-94,2,94)
+        ctx.restore()
+      }
+    }
+    const count=boss?32:rare?14:8
+    for(let i=0;i<count;i++){
+      const angle=i*2.4,r=radius*rise*(.55+(i%5)*.19)
+      const x=Math.round(Math.cos(angle)*r)
+      const y=Math.round(-h*.31+Math.sin(angle)*r*.6-(boss?rise*(12+i%7*4):12*k-15*k*k))
+      const color=i%3===0?'#fff8bb':i%3===1?accent:'#fff'
+      if(boss&&i%4===0)sparkle(x,y,2+Math.sin(k*Math.PI)*2,color)
+      else{ctx.fillStyle=color;const n=Math.ceil((1-k)*(boss?4:2));ctx.fillRect(x,y,n,n)}
+    }
+  }
+  ctx.restore()
+}
+
+// Rewards and completion flags are already saved when this starts. Keep
+// the room still until the last sparks fade, then open its normal reward UI.
+function afterBoss(onFinish){
+  resetTouch()
+  delve.events=[]
+  delve.victory=onFinish
+  hud.inert=true
+}
+
 </script>
 <script>let joystick=null,finger=null,jx=0,jy=0
 function steer(e){
@@ -13019,9 +13229,10 @@ stick.onlostpointercapture=e=>{if(joystick===e.pointerId)stopStick()}
 hit.onpointerdown=e=>{if(finger!==null)return;finger=e.pointerId;hit.setPointerCapture(finger);hit.classList.add('held');attack()}
 hit.onlostpointercapture=e=>{if(finger===e.pointerId)stopAttack()}
 hit.onclick=e=>{if(!e.detail)attack()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetTouch();save();if(p&&overlay.hidden)pause()}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resetTouch();save();if(p&&overlay.hidden&&!delve?.victory)pause()}})
 window.onresize=()=>{resize();if(p)draw(performance.now())}
 window.onkeydown=e=>{
+  if(delve?.victory)return
   const k=e.key.toLowerCase()
   if(!p)return
   if(k==='escape'){if(!e.repeat){overlay.hidden?pause():resume()}return}

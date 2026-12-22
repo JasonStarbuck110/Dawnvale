@@ -15,6 +15,7 @@ sub("""  for(const [e,damage] of combatHits(list)){
   for(const [e,damage] of volley){
     e.h=Math.max(0,e.h-damage);e.hit=now+230
     if(!e.h)fieldKill(e,now)
+    else shove(e,p,strikeForce())
   }""")
 sub("""  for(const [e,damage] of combatHits(list)){
     if(!e.h)continue
@@ -27,6 +28,7 @@ sub("""  for(const [e,damage] of combatHits(list)){
     if(!e.h)continue
     e.h=Math.max(0,e.h-damage);e.flash=.16
     if(!e.h)defeatFoe(e)
+    else shove(e,run,strikeForce())
   }""")
 sub("if(e.dot||e.stun||e.slow)tickStatus(e,dt,now)","if(e.dot||e.stun||e.slow||e.vuln||e.shock)tickStatus(e,dt,now)")
 sub("  if(e.dot)glow(x,y-h*.5,16,e.dot.poison?'#ae5aff99':'#ff523991')\n}","  if(e.dot)glow(x,y-h*.5,16,e.dot.poison?'#ae5aff99':'#ff523991')\n  FX.status(e,x,top,w,y-h*.5-lift,1,now)\n}")
