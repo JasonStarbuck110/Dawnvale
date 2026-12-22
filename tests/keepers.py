@@ -23,7 +23,10 @@ with sync_playwright() as pw:
   castSpell(e,delve.d.pattern,1);draw(performance.now())
   e.h=1;delve.run.y=130;last=0;attack()
   check(hollow(g).won,'victory '+g.id)
+  const gold=p.gold
   finishKeeper(true);check(dist(p,tunnelEnd(g))<1,'exit')
+  check(p.gold===gold&&interaction()?.[0]==='Pick up','keeper pouch '+g.id)
+  interact();check(p.gold>gold&&interaction()?.[0]==='Tunnel','tunnel accessible '+g.id)
   interact();check(dist(p,g)<55,'return')
  }
  const q=rangesOfHills[0]
