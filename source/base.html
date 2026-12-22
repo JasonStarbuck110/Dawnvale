@@ -16,6 +16,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+html,body{overscroll-behavior:none}
 body{margin:0;overflow:hidden;background:var(--ink);font:16px/1.5 system-ui,sans-serif;color:var(--cream);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #world,#cover,#overlay,#hud,#cover picture,#coverArt{position:absolute;inset:0;width:100%;height:100%}
 #world,#hud,#stick,#hit{touch-action:none}
@@ -96,8 +97,10 @@ small{font:14px/1.45 system-ui;color:#c7dfeb}
 .wallet img{width:24px;height:24px}
 @media(pointer:coarse),(max-width:800px){
   #shortcuts{display:none}
-  #stick{display:grid;place-items:center;left:var(--l);bottom:var(--b);width:clamp(97px,29vw,132px);aspect-ratio:1;border-radius:50%;border:2px solid #fff3baba;background:#11233161;box-shadow:inset 0 0 19px #19344590,0 2px 5px #1330324d}
-  #stick span{width:45%;aspect-ratio:1;border-radius:50%;background:radial-gradient(at 40% 25%,#56839a,#17324a 72%);border:2px solid #ffe094;box-shadow:var(--rim),0 3px 7px #14253899}
+  #stick{display:grid;place-items:center;left:max(20px,var(--l));bottom:var(--b);width:clamp(97px,29vw,132px);aspect-ratio:1;border-radius:50%;border:2px solid #fff3baba;background:#11233161;box-shadow:inset 0 0 19px #19344590,0 2px 5px #1330324d}
+  /* Extend the touch target without growing the artwork or covering the hotbar. */
+  #stick::before{content:"";position:absolute;inset:-20px;border-radius:50%;touch-action:none}
+  #stick span{pointer-events:none;width:45%;aspect-ratio:1;border-radius:50%;background:radial-gradient(at 40% 25%,#56839a,#17324a 72%);border:2px solid #ffe094;box-shadow:var(--rim),0 3px 7px #14253899}
   #panel{padding:17px}
   #talk{min-width:83px}
 }
@@ -3076,7 +3079,7 @@ function resize(){
   canvas.width=Math.round(W*pixelScale)
   canvas.height=Math.round(H*pixelScale)
   ctx.imageSmoothingEnabled=false
-  if(typeof resetTouch==='function')resetTouch()
+  // A mobile address bar can resize the viewport mid-drag. Keep held input.
 }
 function ellipse(x,y,w,h,color){
   ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,TAU);ctx.fillStyle=color;ctx.fill()
@@ -8330,7 +8333,7 @@ function startRun(id){
   prepareRoom()
   resume()
 }
-function prepareRoom(){
+function prepareRoom(keepStick=false){
   const run=p.run,room=run.rooms[run.current]
   // A save made before the expansion keeps its original map and counts.
   const d=run.cave!=null?keeperData(grottos[run.cave]):{
@@ -8350,7 +8353,7 @@ function prepareRoom(){
   $('locality').hidden=false
   $('toast').hidden=true
   hurt=last=strikeUntil=0;effects=[];sideFacing=left=false;backFacing=true
-  resetTouch()
+  resetTouch(keepStick)
 }
 function clearDelve(){
   if(!delve)return
@@ -8396,7 +8399,7 @@ function usePassage(dir){
   run.current=room.exits[dir]
   const entry=doorSpots[opposite[dir]],step=steps[dir]
   run.x=entry.x+step[0]*20;run.y=entry.y+step[1]*20
-  prepareRoom()
+  prepareRoom(true)
   faceVector(...step)
   save()
 }
@@ -10837,23 +10840,44 @@ drawGates=function(now){expeditionDrawGates(now);
 </script>
 <script>let joystick=null,finger=null,jx=0,jy=0
 function steer(e){
-  if(e.pointerId!==joystick)return
-  const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2
-  const d=Math.hypot(dx,dy),ratio=Math.min(1,r.width*.29/(d||1))
+  if(!joystick||e.pointerId!==joystick.id)return
+  if(e.pointerType==='mouse'&&!e.buttons)return stopStick()
+  const dx=e.clientX-joystick.x,dy=e.clientY-joystick.y
+  const d=Math.hypot(dx,dy),ratio=Math.min(1,joystick.radius/(d||1))
   jx=d>7?dx/d:0;jy=d>7?dy/d:0
   stick.firstElementChild.style.transform='translate('+dx*ratio+'px,'+dy*ratio+'px)'
 }
 function stopStick(){jx=jy=0;joystick=null;stick.firstElementChild.style.transform=''}
 function stopAttack(){finger=null;hit.classList.remove('held')}
-function resetTouch(){
+function resetTouch(keepStick=false){
   if(delve)delve.aim=null
   if(inside)inside.target=null
-  stopStick();stopAttack();target=null;walking=false
+  if(!keepStick)stopStick()
+  stopAttack();target=null;walking=false
   for(let k in keys)keys[k]=0
 }
-stick.onpointerdown=e=>{if(joystick!==null)return;joystick=e.pointerId;stick.setPointerCapture(joystick);target=null;steer(e)}
-stick.onpointermove=steer
-stick.onlostpointercapture=e=>{if(joystick===e.pointerId)stopStick()}
+stick.onpointerdown=e=>{
+  if(joystick!==null||e.button!==0)return
+  e.preventDefault()
+  // Keep the neutral point fixed until this finger lifts, even if browser
+  // chrome moves the HUD. Only the on-screen knob has a travel limit.
+  const r=stick.getBoundingClientRect()
+  joystick={id:e.pointerId,x:r.left+r.width/2,y:r.top+r.height/2,radius:r.width*.30}
+  target=null
+  steer(e)
+  if(stick.setPointerCapture)stick.setPointerCapture(e.pointerId)
+}
+// Capture can be lost while the finger is still down. Follow its pointer
+// across the game and ignore fingers used for attacking or casting.
+function releaseStick(e){if(joystick?.id===e.pointerId)stopStick()}
+document.addEventListener('pointermove',steer,true)
+document.addEventListener('pointerup',releaseStick,true)
+document.addEventListener('pointercancel',releaseStick,true)
+// Some mobile browsers also need a non-passive touch handler to prevent
+// page dragging. Scope it to gestures that started on the D-pad.
+for(const type of ['touchstart','touchmove']){
+  stick.addEventListener(type,e=>{if(e.cancelable)e.preventDefault()},{passive:false})
+}
 hit.onpointerdown=e=>{if(finger!==null)return;finger=e.pointerId;hit.setPointerCapture(finger);hit.classList.add('held');attack()}
 hit.onlostpointercapture=e=>{if(finger===e.pointerId)stopAttack()}
 hit.onclick=e=>{if(!e.detail)attack()}

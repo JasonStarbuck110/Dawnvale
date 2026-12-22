@@ -1,3 +1,8 @@
+# Mobile movement
+
+- The D-pad accepts touches up to 18 pixels beyond its rim and sits slightly farther from the left screen edge.
+- Keep steering outside the circle, during a mobile viewport resize, and through dungeon doorways. A second finger can attack while you move.
+
 # Hero outfits, equipment and dungeon layouts
 
 - Each of the nine specializations has an outfit preview. Confirming a path makes it permanent for that hero. Existing heroes retain their chosen path.
