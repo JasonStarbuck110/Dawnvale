@@ -14,9 +14,9 @@ with sync_playwright() as pw:
     count,png=js("""()=>{
       begin(1);resume()
       const sample=document.createElement('canvas')
-      sample.width=960;sample.height=224*3
+      sample.width=320*4;sample.height=224*4
       const g=sample.getContext('2d')
-      const kinds=['passage','bridges','pit','seal','barricade','gallery','pillars','spring','treasury']
+      const kinds=['sluice','switchback','viaduct','canals','tombs','rift','spikes','cavern','cloister','gallery','pillars','pit','bridges','treasury','seal','spring']
       let seen=new Set(),paths=0,count=0
       const roll=Math.random
       try{
@@ -25,7 +25,12 @@ with sync_playwright() as pw:
           p.visits[d.id]=seed
           const run=generateRun(d),rooms=run.rooms
           const ok=(v,msg)=>{if(!v)throw Error(d.name+' #'+seed+' '+msg)}
-          ok(rooms.length===d.total&&d.total>=8,'room count')
+          ok(rooms.length===d.total&&d.total>=12,'room count')
+          ok(new Set(rooms.map(r=>r.layout)).size>=7,'too many repeats')
+          if(d.id===0){
+            const bend=rooms.find(r=>r.layout==='sluice'&&r.exits.N!=null)
+            ok(bend&&bend.exits[seed%2?'E':'W']!=null,'missing sewer bend')
+          }
           const reachable=new Set([run.current])
           for(const i of reachable)for(const j of Object.values(rooms[i].exits)){
             if(rooms[j].tag!=='B')reachable.add(j)
@@ -33,12 +38,27 @@ with sync_playwright() as pw:
           ok(reachable.size===rooms.length-1,'gated room '+rooms.filter(r=>!reachable.has(r.index)).map(r=>r.tag))
           for(const r of rooms){
             count++
+            for(const [dir,to] of Object.entries(r.exits))ok(rooms[to].exits[opposite[dir]]===r.index,'non-reciprocal door')
+            if(r.platform){
+              for(let y=46;y<208;y+=4)for(let x=18;x<304;x+=4){
+                const contains=([a,b,w,h])=>x>=a&&x<a+w&&y>=b&&y<b+h
+                ok(r.platform.pads.some(contains)!==r.blocks.some(b=>contains([b.x,b.y,b.w,b.h])),'collision mask')
+              }
+            }
             const nav=navigationFor(roomBoxes(r),24,48,296,202)
             const doors=roomDirections(r).map(dir=>doorSpots[dir])
             ok(doors.length,'sealed room')
             const points=[...doors,...r.foes]
             if(r.tag==='A')points.push(...braziers)
+            if(r.tag==='X'){
+              ok(r.traps.length>=2,'dead-end trap')
+              points.push(...r.traps)
+            }
             if(['H','T'].includes(r.tag))points.push(centerSpot)
+            for(const dir of Object.keys(r.exits)){
+              const {x,y}=doorSpots[dir],[dx,dy]=steps[dir]
+              points.push({x:x-20*dx,y:y-20*dy})
+            }
             if(r.tag==='S')points.push({x:160,y:170})
             for(const pt of points)ok(dist(nav.freePosition(pt),pt)<.01,'obstructed '+r.index+' '+r.layout+' '+pt.x+' '+pt.y)
             for(const a of doors)for(const z of points){
@@ -55,7 +75,7 @@ with sync_playwright() as pw:
             const idx=kinds.indexOf(r.layout)
             if(idx>=0&&!seen.has(idx)&&(idx!==0||r.exits.N!=null&&r.exits.W!=null)){
               seen.add(idx)
-              g.drawImage(dungeonBackdrop(d,r),idx%3*320,Math.floor(idx/3)*224)
+              g.drawImage(dungeonBackdrop(d,r),idx%4*320,Math.floor(idx/4)*224)
             }
           }
         }
@@ -80,6 +100,43 @@ with sync_playwright() as pw:
     assert js("!passageLock(Object.keys(delve.room.exits)[0])")
     assert not errors,errors
     print('Seal hall, tap navigation and reload passed')
+    js("""()=>{
+      begin(1);resume()
+      const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+      p.run=generateRun(dungeons[1])
+      p.run.current=p.run.rooms.findIndex(r=>r.tag==='X')
+      prepareRoom()
+      const t=delve.room.traps[0],hp=p.hp
+      Object.assign(p.run,{x:t.x,y:t.y})
+      delve.shield=0;delve.clock=2.2-t.phase
+      tickSpikeLane()
+      check(p.hp===hp,'warning damage')
+      delve.clock=2.9-t.phase;draw(performance.now());tickSpikeLane()
+      check(p.hp<hp,'active spikes')
+      const after=p.hp
+      tickSpikeLane();check(after===p.hp,'repeated spike damage')
+      save();title();start(readSave())
+      check(delve.room.tag==='X'&&delve.room.traps.length>1,'saved traps')
+      floorMap()
+      check(panel.textContent.includes('rooms explored'),'map counter')
+      resume()
+      begin(1);resume()
+      p.run=generateRun(dungeons[0])
+      const bend=p.run.rooms.find(r=>r.layout==='sluice'&&r.exits.N!=null)
+      bend.foes=[];p.run.current=bend.index
+      Object.assign(p.run,{x:44,y:120})
+      prepareRoom();resume()
+      check(!delve.nav.clearLine(p.run,doorSpots.N),'shortcut over water')
+      window.destination=bend.exits.N
+    }""")
+    point=js("""()=>{
+      const {ox,oy,w,h}=delveView()
+      return [(ox+160)*innerWidth/w,(oy+31)*innerHeight/h]
+    }""")
+    t.touchscreen.tap(*point)
+    t.wait_for_function('p.run.current===destination',timeout=8000)
+    assert not errors,errors
+    print('Trap warnings, damage, floor counter and mobile sewer turn passed')
     # Pass the previous standalone HTML as the second argument to load real
     # in-progress saves in every dungeon, including the old five-room sewer.
     if len(sys.argv)>2:

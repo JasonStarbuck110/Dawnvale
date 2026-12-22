@@ -717,6 +717,7 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
 .plan-key span:nth-child(3):before{background:#ff7371}
 .plan-key span:nth-child(4):before{background:#ffe38c}
 .plan-key span:nth-child(5):before{background:#4ea19a}
+.plan-key span:nth-child(6):before{background:#ff9764}
 .run-log{font:13px/1.45 system-ui;color:#d4e4f5;text-align:left}
 .run-log div{margin:3px 0;background:#191931;padding:4px 7px}
 @media(max-width:805px),(max-height:500px){
@@ -5714,27 +5715,28 @@ const dungeons=[
 // Each ruin has a permanent underlying plan. The counters in an existing
 // save keep working even after the story ends. R is a sigil keeper, T a
 // treasure room, H a healing spring. All exits are reciprocal.
+// X marks a timed spike gallery. S always has a clear exit to the south.
 const plans=[
- ['..B..','TbbRT','..b..','Sbb..'],
- ['.B..','.bRT','bb..','A.bT','bbS.'],
- ['.B...','bbb..','R.bAT','THS..'],
- ['.T.B.T.','.bbbbb.','TR.H.RT','.bbbbb.','.b.H.b.','TbbSbbT'],
- ['B.bT','bbR.','.bbT','.S..'],
- ['.T..','Rbb.','bbB.','.bAT','.S..'],
- ['..B.','TRb.','..bb','bAST','T...'],
- ['B.T.','bHb.','bbR.','S.AT'],
- ['.B.','bbT','R.b','bbH','TS.'],
- ['.B..','TbRT','.A..','RbbH','..S.'],
- ['..B.','.Tbb','.b.R','RbbT','.S..'],
- ['.B.T.','.bAb.','TR.HR','.bbb.','..S..'],
- ['B..T','bbRb','.H.b','TRbb','..S.'],
+ ['..B..','TbbRT','.Hb.b','..b..','Sbb..'],
+ ['.B...','.bRT.','bb.X.','A.bbT','bbS..'],
+ ['.B...','bbb.T','R.bAX','THS.b','...bT'],
+ ['.T.B.T.','.bbbbb.','TR.H.RT','.bbbbb.','.b.H.b.','TbbSbbT','.X...X.','.bT.Tb.'],
+ ['B.bT','bbR.','XbbT','bS..'],
+ ['.T..','Rbb.','bbB.','.bAT','bS..'],
+ ['..B.','TRb.','b.bb','bAST','T...'],
+ ['B.T.','bHb.','bbR.','SbAT'],
+ ['.B.','bbT','R.b','bbH','TSb'],
+ ['.B..','TbRT','.A..','RbbH','.XS.'],
+ ['..B.','.Tbb','.b.R','RbbT','.Sb.'],
+ ['.B.T.','.bAb.','TR.HR','.bbb.','.XS..'],
+ ['B..T','bbRb','XH.b','TRbb','..S.'],
  ['.B..','TbRT','.b..','RbbH','.bT.','.S..'],
- ['...B.','TRbb.','.H.b.','.bbRT','TS...'],
+ ['...B.','TRbb.','.H.b.','.bXRT','TS.b.'],
  ['.B.T.','.b.R.','RbAbT','Tb.H.','.bbS.'],
- ['B...T','bRbHb','..b.R','Tbb.b','..S.T'],
- ['T.B.T','RbbbR','..H..','bbbbb','T.S.T'],
- ['.T.B.T.','.R.b.R.','.bbbbb.','.b.H.b.','TRbAbT.','...S...'],
- ['...B...','.T.b.T.','.RbbbR.','.b.H.b.','bbRbRbb','T.A.b.T','..bbb..','...S...']
+ ['B...T','bRbHb','X.b.R','Tbb.b','..S.T'],
+ ['T.B.T','RbbbR','b.H.X','bbbbb','T.S.T'],
+ ['.T.B.T.','.R.b.R.','.bbbbb.','.b.H.b.','TRbAbT.','.X.S.b.','.bT.Tb.'],
+ ['...B...','.T.b.T.','.RbbbR.','.b.H.b.','bbRbRbb','T.A.b.T','bXbbb.X','b..S.bb','T.....T']
 ]
 const depthLore=[
  'The old millstream runs beneath Briarbrook. At low tide, something with three heads guards the overflow.',
@@ -7863,6 +7865,7 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
       if(m==='veil')web(x+11,y-24,-19,20,glint+'c0')
       if(m==='slime')stream(x-9,y-24,9,5)
     }
+    if(room.platform)return paintPlatform(canvas,d,room,colors[m])
     paintRoomLayout(g,d,room,colors[m])
     for(const b of room.blocks){
       if(b.type&&b.type!=='post')continue
@@ -7923,6 +7926,7 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
   }
   function dungeonAmbience(g,d,room,now){
     const [ink,,,,,,,deep,bright,glint]=colors[d.theme]
+    if(room.platform)return platformAmbience(g,room,now,colors[d.theme])
     const {rect:r,diamond}=native(g.canvas,g)
     g.save()
     for(const x of [109,211]){
@@ -8301,7 +8305,7 @@ function generateRun(d){
     for(let gx=0;gx<row.length;gx++){
       const tag=row[gx]
       if(tag==='.')continue
-      const kind=({B:'boss',T:'treasure',S:'start',H:'spring'})[tag]||'battle'
+      const kind=({B:'boss',T:'treasure',S:'start',H:'spring',X:'traps'})[tag]||'battle'
       const room={gx,gy,index:rooms.length,kind,tag,seed:Math.floor(rand()*1e8),exits:{},blocks:[],foes:[],seen:false,used:false}
       byCell[gx+','+gy]=room.index
       rooms.push(room)
@@ -8312,6 +8316,7 @@ function generateRun(d){
     const neighbor=byCell[(r.gx+a)+','+(r.gy+b)]
     if(neighbor!=null)r.exits[dir]=neighbor
   }
+  varyPassages(rooms,rand)
   furnishRooms(d,rooms,rand)
   return {id:d.id,seed,rooms,current:rooms.findIndex(r=>r.tag==='S'),x:160,y:170,kills:0,found:0,keys:0,xp:0,done:false,recent:[]}
 }
@@ -8340,7 +8345,7 @@ function prepareRoom(keepStick=false){
   for(const [j,foe] of room.foes.entries()){
     foe.timer=1.05+j*.44;foe.flash=0;foe.casting=0;foe.step=0
   }
-  delve={d,room,run,nav,clock:0,rest:.26,shield:.85,aim:null,events:[],sleep:true,
+  delve={d,room,run,nav,clock:0,rest:.26,shield:.85,aim:null,events:[],sleep:room.tag!=='X',
     bg:dungeonBackdrop(d,room),mood:null,recentTime:0}
   hud.classList.add('delving')
   $('locality').hidden=false
@@ -8681,7 +8686,10 @@ function updateDelve(x,y,dt,now){
     }
   }
   if(keys[' ']||finger!==null)attack()
-  if(overlay.hidden&&!state.victory)runFoes(dt,now)
+  if(overlay.hidden&&!state.victory){
+    if(room.tag==='X')tickSpikeLane()
+    runFoes(dt,now)
+  }
 }
 </script>
 <script>// The complete room stays in view, with the same projection for drawing
@@ -8702,6 +8710,7 @@ function runTask(){
   if(run.cave!=null)return run.done?'Tunnel open':d.foes[3]
   if(run.done)return 'Dungeon cleared'
   if(room.tag==='B')return d.foes[3]
+  if(room.tag==='X')return 'Cross when the spikes retract'
   if(room.tag==='T')return room.used?'Vault opened':'Open the chest'
   if(room.tag==='H')return room.used?'Spring used':'Drink from the spring'
   if(room.tag==='R'&&living(room).length)return 'Defeat the keeper'
@@ -8853,6 +8862,7 @@ function drawDelve(now){
   dungeonAmbience(ctx,d,room,now)
   drawDoors(now)
   drawBraziers(now)
+  if(room.tag==='X')drawSpikeLane(ctx,room.traps,delve.clock)
   for(const fx of events)if(fx.type==='warning'&&fx.e.h>0){
     ellipse(fx.x,fx.y,fx.r,fx.r,'#ff234662')
     ctx.lineWidth=2;ctx.strokeStyle='#ff6a63'
@@ -8912,8 +8922,8 @@ function drawPlan(g,x,y,k){
   }
   const half=Math.floor(k*.36)
   for(const r of run.rooms){
-    const [u,v]=pos(r),done=r.seen&&!sealedHall(r)&&!living(r).length&&(!['H','T'].includes(r.tag)||r.used)
-    const col=done?'#4ea19a':({A:'#f694ff',B:'#ff7371',R:'#ffb42d',S:'#92bcff',T:'#ffe38c',H:'#75ebf2'})[r.tag]||'#706384'
+    const [u,v]=pos(r),done=r.seen&&r.tag!=='X'&&!sealedHall(r)&&!living(r).length&&(!['H','T'].includes(r.tag)||r.used)
+    const col=done?'#4ea19a':({X:'#ff9764',A:'#f694ff',B:'#ff7371',R:'#ffb42d',S:'#92bcff',T:'#ffe38c',H:'#75ebf2'})[r.tag]||'#706384'
     box(u-half,v-half,half*2+1,half*2+1,r===room?'#ffffff':col)
     box(u-half+1,v-half+1,half*2-1,half*2-1,r===room?'#2f839a':'#211e38')
     if(r===room){box(u-2,v-2,5,5,'#69ffff');continue}
@@ -8921,6 +8931,7 @@ function drawPlan(g,x,y,k){
     if(k<18){box(u-2,v-2,5,5,col);continue}
     const type=({T:'chest',H:'potion',B:'demon',S:'hero'})[r.tag]
     if(type)g.drawImage(art[type],u-half+1,v-half+1,2*half-2,2*half-2)
+    if(r.tag==='X')for(const dx of [-4,0,4])for(let j=0;j<5;j++)box(u+dx-(j>>2),v-2+j,1+2*(j>>2),1,col)
     if(r.tag==='A')for(const dx of [-3,2])box(u+dx,v-3,2,6,col)
     if(r.tag==='R')for(let j=-4;j<=4;j++){
       const w=4-Math.abs(j);box(u-w,v+j,2*w+1,1,col)
@@ -8933,8 +8944,8 @@ function floorMap(){
   const {d,run}=delve
   const {rows:n,cols:w}=planSize(run)
   show(d.name,'<div class="floor-layout"><canvas id="floor-plan" width="'+(w*26)+'" height="'+(n*26)+'"></canvas>'+
-    '<div><b>'+runTask()+'</b><p>'+run.keys+'/'+d.sigils+' sigils · '+run.found+'/'+d.chests+' vaults</p>'+
-    '<div class="plan-key"><span>You</span><span>Keeper</span><span>Boss</span><span>Vault</span><span>Cleared</span></div>'+
+    '<div><b>'+runTask()+'</b><p>'+run.rooms.filter(r=>r.seen).length+' / '+run.rooms.length+' rooms explored</p><p>'+run.keys+'/'+d.sigils+' sigils · '+run.found+'/'+d.chests+' vaults</p>'+
+    '<div class="plan-key"><span>You</span><span>Keeper</span><span>Boss</span><span>Vault</span><span>Cleared</span><span>Spikes</span></div>'+
     '<small>Clear the room to open its exits. Collect every keeper’s sigil for the boss door.</small></div></div>'+
     '<p><button class="gold" onclick="resume()">Back</button><button onclick="lootPanel(dungeons['+d.id+'],\'floorMap()\')">Loot table</button><button onclick="exitQuestion()">Leave</button></p>','')
   panel.classList.add('floor-panel')

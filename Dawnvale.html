@@ -717,6 +717,7 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
 .plan-key span:nth-child(3):before{background:#ff7371}
 .plan-key span:nth-child(4):before{background:#ffe38c}
 .plan-key span:nth-child(5):before{background:#4ea19a}
+.plan-key span:nth-child(6):before{background:#ff9764}
 .run-log{font:13px/1.45 system-ui;color:#d4e4f5;text-align:left}
 .run-log div{margin:3px 0;background:#191931;padding:4px 7px}
 @media(max-width:805px),(max-height:500px){
@@ -5719,27 +5720,28 @@ const dungeons=[
 // Each ruin has a permanent underlying plan. The counters in an existing
 // save keep working even after the story ends. R is a sigil keeper, T a
 // treasure room, H a healing spring. All exits are reciprocal.
+// X marks a timed spike gallery. S always has a clear exit to the south.
 const plans=[
- ['..B..','TbbRT','..b..','Sbb..'],
- ['.B..','.bRT','bb..','A.bT','bbS.'],
- ['.B...','bbb..','R.bAT','THS..'],
- ['.T.B.T.','.bbbbb.','TR.H.RT','.bbbbb.','.b.H.b.','TbbSbbT'],
- ['B.bT','bbR.','.bbT','.S..'],
- ['.T..','Rbb.','bbB.','.bAT','.S..'],
- ['..B.','TRb.','..bb','bAST','T...'],
- ['B.T.','bHb.','bbR.','S.AT'],
- ['.B.','bbT','R.b','bbH','TS.'],
- ['.B..','TbRT','.A..','RbbH','..S.'],
- ['..B.','.Tbb','.b.R','RbbT','.S..'],
- ['.B.T.','.bAb.','TR.HR','.bbb.','..S..'],
- ['B..T','bbRb','.H.b','TRbb','..S.'],
+ ['..B..','TbbRT','.Hb.b','..b..','Sbb..'],
+ ['.B...','.bRT.','bb.X.','A.bbT','bbS..'],
+ ['.B...','bbb.T','R.bAX','THS.b','...bT'],
+ ['.T.B.T.','.bbbbb.','TR.H.RT','.bbbbb.','.b.H.b.','TbbSbbT','.X...X.','.bT.Tb.'],
+ ['B.bT','bbR.','XbbT','bS..'],
+ ['.T..','Rbb.','bbB.','.bAT','bS..'],
+ ['..B.','TRb.','b.bb','bAST','T...'],
+ ['B.T.','bHb.','bbR.','SbAT'],
+ ['.B.','bbT','R.b','bbH','TSb'],
+ ['.B..','TbRT','.A..','RbbH','.XS.'],
+ ['..B.','.Tbb','.b.R','RbbT','.Sb.'],
+ ['.B.T.','.bAb.','TR.HR','.bbb.','.XS..'],
+ ['B..T','bbRb','XH.b','TRbb','..S.'],
  ['.B..','TbRT','.b..','RbbH','.bT.','.S..'],
- ['...B.','TRbb.','.H.b.','.bbRT','TS...'],
+ ['...B.','TRbb.','.H.b.','.bXRT','TS.b.'],
  ['.B.T.','.b.R.','RbAbT','Tb.H.','.bbS.'],
- ['B...T','bRbHb','..b.R','Tbb.b','..S.T'],
- ['T.B.T','RbbbR','..H..','bbbbb','T.S.T'],
- ['.T.B.T.','.R.b.R.','.bbbbb.','.b.H.b.','TRbAbT.','...S...'],
- ['...B...','.T.b.T.','.RbbbR.','.b.H.b.','bbRbRbb','T.A.b.T','..bbb..','...S...']
+ ['B...T','bRbHb','X.b.R','Tbb.b','..S.T'],
+ ['T.B.T','RbbbR','b.H.X','bbbbb','T.S.T'],
+ ['.T.B.T.','.R.b.R.','.bbbbb.','.b.H.b.','TRbAbT.','.X.S.b.','.bT.Tb.'],
+ ['...B...','.T.b.T.','.RbbbR.','.b.H.b.','bbRbRbb','T.A.b.T','bXbbb.X','b..S.bb','T.....T']
 ]
 const depthLore=[
  'The old millstream runs beneath Briarbrook. At low tide, something with three heads guards the overflow.',
@@ -7868,6 +7870,7 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
       if(m==='veil')web(x+11,y-24,-19,20,glint+'c0')
       if(m==='slime')stream(x-9,y-24,9,5)
     }
+    if(room.platform)return paintPlatform(canvas,d,room,colors[m])
     paintRoomLayout(g,d,room,colors[m])
     for(const b of room.blocks){
       if(b.type&&b.type!=='post')continue
@@ -7928,6 +7931,7 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
   }
   function dungeonAmbience(g,d,room,now){
     const [ink,,,,,,,deep,bright,glint]=colors[d.theme]
+    if(room.platform)return platformAmbience(g,room,now,colors[d.theme])
     const {rect:r,diamond}=native(g.canvas,g)
     g.save()
     for(const x of [109,211]){
@@ -8312,7 +8316,7 @@ function generateRun(d){
     for(let gx=0;gx<row.length;gx++){
       const tag=row[gx]
       if(tag==='.')continue
-      const kind=({B:'boss',T:'treasure',S:'start',H:'spring'})[tag]||'battle'
+      const kind=({B:'boss',T:'treasure',S:'start',H:'spring',X:'traps'})[tag]||'battle'
       const room={gx,gy,index:rooms.length,kind,tag,seed:Math.floor(rand()*1e8),exits:{},blocks:[],foes:[],seen:false,used:false}
       byCell[gx+','+gy]=room.index
       rooms.push(room)
@@ -8323,6 +8327,7 @@ function generateRun(d){
     const neighbor=byCell[(r.gx+a)+','+(r.gy+b)]
     if(neighbor!=null)r.exits[dir]=neighbor
   }
+  varyPassages(rooms,rand)
   furnishRooms(d,rooms,rand)
   return {id:d.id,seed,rooms,current:rooms.findIndex(r=>r.tag==='S'),x:160,y:170,kills:0,found:0,keys:0,xp:0,done:false,recent:[]}
 }
@@ -8351,7 +8356,7 @@ function prepareRoom(keepStick=false){
   for(const [j,foe] of room.foes.entries()){
     foe.timer=1.05+j*.44;foe.flash=0;foe.casting=0;foe.step=0
   }
-  delve={d,room,run,nav,clock:0,rest:.26,shield:.85,aim:null,events:[],sleep:true,
+  delve={d,room,run,nav,clock:0,rest:.26,shield:.85,aim:null,events:[],sleep:room.tag!=='X',
     bg:dungeonBackdrop(d,room),mood:null,recentTime:0}
   hud.classList.add('delving')
   $('locality').hidden=false
@@ -8692,7 +8697,10 @@ function updateDelve(x,y,dt,now){
     }
   }
   if(keys[' ']||finger!==null)attack()
-  if(overlay.hidden&&!state.victory)runFoes(dt,now)
+  if(overlay.hidden&&!state.victory){
+    if(room.tag==='X')tickSpikeLane()
+    runFoes(dt,now)
+  }
 }
 </script>
 <script>// The complete room stays in view, with the same projection for drawing
@@ -8713,6 +8721,7 @@ function runTask(){
   if(run.cave!=null)return run.done?'Tunnel open':d.foes[3]
   if(run.done)return 'Dungeon cleared'
   if(room.tag==='B')return d.foes[3]
+  if(room.tag==='X')return 'Cross when the spikes retract'
   if(room.tag==='T')return room.used?'Vault opened':'Open the chest'
   if(room.tag==='H')return room.used?'Spring used':'Drink from the spring'
   if(room.tag==='R'&&living(room).length)return 'Defeat the keeper'
@@ -8865,6 +8874,7 @@ function drawDelve(now){
   dungeonAmbience(ctx,d,room,now)
   drawDoors(now)
   drawBraziers(now)
+  if(room.tag==='X')drawSpikeLane(ctx,room.traps,delve.clock)
   for(const fx of events)if(fx.type==='warning'&&fx.e.h>0){
     ellipse(fx.x,fx.y,fx.r,fx.r,'#ff234662')
     ctx.lineWidth=2;ctx.strokeStyle='#ff6a63'
@@ -8924,8 +8934,8 @@ function drawPlan(g,x,y,k){
   }
   const half=Math.floor(k*.36)
   for(const r of run.rooms){
-    const [u,v]=pos(r),done=r.seen&&!sealedHall(r)&&!living(r).length&&(!['H','T'].includes(r.tag)||r.used)
-    const col=done?'#4ea19a':({A:'#f694ff',B:'#ff7371',R:'#ffb42d',S:'#92bcff',T:'#ffe38c',H:'#75ebf2'})[r.tag]||'#706384'
+    const [u,v]=pos(r),done=r.seen&&r.tag!=='X'&&!sealedHall(r)&&!living(r).length&&(!['H','T'].includes(r.tag)||r.used)
+    const col=done?'#4ea19a':({X:'#ff9764',A:'#f694ff',B:'#ff7371',R:'#ffb42d',S:'#92bcff',T:'#ffe38c',H:'#75ebf2'})[r.tag]||'#706384'
     box(u-half,v-half,half*2+1,half*2+1,r===room?'#ffffff':col)
     box(u-half+1,v-half+1,half*2-1,half*2-1,r===room?'#2f839a':'#211e38')
     if(r===room){box(u-2,v-2,5,5,'#69ffff');continue}
@@ -8933,6 +8943,7 @@ function drawPlan(g,x,y,k){
     if(k<18){box(u-2,v-2,5,5,col);continue}
     const type=({T:'chest',H:'potion',B:'demon',S:'hero'})[r.tag]
     if(type)g.drawImage(art[type],u-half+1,v-half+1,2*half-2,2*half-2)
+    if(r.tag==='X')for(const dx of [-4,0,4])for(let j=0;j<5;j++)box(u+dx-(j>>2),v-2+j,1+2*(j>>2),1,col)
     if(r.tag==='A')for(const dx of [-3,2])box(u+dx,v-3,2,6,col)
     if(r.tag==='R')for(let j=-4;j<=4;j++){
       const w=4-Math.abs(j);box(u-w,v+j,2*w+1,1,col)
@@ -8945,8 +8956,8 @@ function floorMap(){
   const {d,run}=delve
   const {rows:n,cols:w}=planSize(run)
   show(d.name,'<div class="floor-layout"><canvas id="floor-plan" width="'+(w*26)+'" height="'+(n*26)+'"></canvas>'+
-    '<div><b>'+runTask()+'</b><p>'+run.keys+'/'+d.sigils+' sigils · '+run.found+'/'+d.chests+' vaults</p>'+
-    '<div class="plan-key"><span>You</span><span>Keeper</span><span>Boss</span><span>Vault</span><span>Cleared</span></div>'+
+    '<div><b>'+runTask()+'</b><p>'+run.rooms.filter(r=>r.seen).length+' / '+run.rooms.length+' rooms explored</p><p>'+run.keys+'/'+d.sigils+' sigils · '+run.found+'/'+d.chests+' vaults</p>'+
+    '<div class="plan-key"><span>You</span><span>Keeper</span><span>Boss</span><span>Vault</span><span>Cleared</span><span>Spikes</span></div>'+
     '<small>Clear the room to open its exits. Collect every keeper’s sigil for the boss door.</small></div></div>'+
     '<p><button class="gold" onclick="resume()">Back</button><button onclick="lootPanel(dungeons['+d.id+'],\'floorMap()\')">Loot table</button><button onclick="exitQuestion()">Leave</button></p>','')
   panel.classList.add('floor-panel')
@@ -14021,32 +14032,169 @@ function sealedHall(r){return r.tag==='A'&&r.lights!==3}
 function roomBoxes(room){
   return room.blocks.map(b=>({x0:b.x-5,y0:b.y-2,x1:b.x+b.w+5,y1:b.y+b.h+4}))
 }
+// Close a few redundant connections on each visit. Never disconnect a room,
+// remove a trap crossing or require crossing the locked boss room for a sigil.
+function varyPassages(rooms,rand){
+  const edges=[]
+  for(const r of rooms)for(const dir of ['E','N']){
+    const other=rooms[r.exits[dir]]
+    if(other&&![other.tag,r.tag].some(t=>'BXS'.includes(t)))edges.push([r,dir,other])
+  }
+  let budget=Math.ceil(rooms.length/12)
+  while(edges.length&&budget){
+    const [r,dir,other]=edges.splice(Math.floor(rand()*edges.length),1)[0]
+    const reverse=opposite[dir]
+    delete r.exits[dir];delete other.exits[reverse]
+    const seen=new Set([r.index])
+    for(const i of seen)for(const j of Object.values(rooms[i].exits)){
+      if(rooms[j].tag!=='B')seen.add(j)
+    }
+    if(seen.size===rooms.length-1)budget--
+    else {r.exits[dir]=other.index;other.exits[reverse]=r.index}
+  }
+}
+
+// A union of walkable rectangles defines a raised floor. Turn the gaps into
+// solid rectangles for the same pathfinder used by monsters and dropped loot.
+function raisedFloor(room,pads,surface){
+  room.platform={pads,surface}
+  const rows=[...new Set([44,208,...pads.flatMap(([x,y,w,h])=>[y,y+h])])].sort((a,b)=>a-b)
+  const sorted=pads.slice().sort((a,b)=>a[0]-b[0])
+  for(let i=1;i<rows.length;i++){
+    const y=rows[i-1],h=rows[i]-y
+    const gap=(x,w)=>{
+      if(w<=0)return
+      const prev=room.blocks.find(b=>b.x===x&&b.w===w&&b.y+b.h===y)
+      if(prev)prev.h+=h
+      else room.blocks.push({type:'void',x,y,w,h})
+    }
+    let edge=16
+    for(const [x,v,w,t] of sorted){
+      if(y<v||y>=v+t)continue
+      gap(edge,x-edge)
+      edge=Math.max(edge,x+w)
+    }
+    gap(edge,304-edge)
+  }
+}
+function buildIsland(room,d){
+  const dirs=roomDirections(room),pads=[]
+  const pad=(x,y,w,h)=>pads.push([x,y,w,h])
+  const arm=(dir,r)=>{
+    if(dir==='N')pad(160-r,44,2*r,76)
+    if(dir==='S')pad(160-r,120,2*r,88)
+    if(dir==='W')pad(16,120-r,144,2*r)
+    if(dir==='E')pad(160,120-r,144,2*r)
+  }
+  const style=room.layout
+  if(style==='switchback'){
+    // Offset the middle span. Both door landings stay level with the stairs.
+    const y=room.seed%2?54:148
+    pad(16,98,74,44);pad(230,98,74,44)
+    for(const x of [48,230])pad(x,Math.min(y,98),42,Math.abs(y-98)+44)
+    pad(48,y,224,44)
+  }else if(style==='terrace'){
+    for(const dir of dirs)arm(dir,23)
+    pad(82,86,156,74);pad(108,68,104,108);pad(132,58,56,128)
+  }else if(style==='cavern'){
+    for(const dir of dirs)arm(dir,23)
+    pad(56,86,208,76);pad(76,68,168,110);pad(102,54,116,140)
+    if(room.seed%2)pad(34,68,66,68)
+    else pad(216,114,70,70)
+  }else if(style==='viaduct'){
+    for(const dir of dirs)arm(dir,20)
+    pad(112,88,96,64);pad(126,76,68,88)
+    if(dirs.includes('E'))pad(254,88,50,64)
+    if(dirs.includes('W'))pad(16,88,50,64)
+  }else{
+    for(const dir of dirs)arm(dir,24)
+    pad(136,96,48,48)
+    if(room.tag==='S')pad(122,144,76,52)
+  }
+  const water=['sewer','slime','coast','abbey','pirate'].includes(d.theme)
+  raisedFloor(room,pads,water?'water':['ember','forge','demon'].includes(d.theme)?'lava':'abyss')
+}
+
 function furnishRooms(d,rooms,rand){
-  let n=0
-  const styles=['passage','pit','gallery','bridges','barricade','pillars']
+  // Draw without replacement, so even short runs have different encounters.
+  const styles=['canals','barricade','bridges','gallery','pillars','passage','pit','cloister']
+  const draw=[]
+  const nextStyle=()=>{
+    if(!draw.length)draw.push(...styles)
+    return draw.splice(Math.floor(rand()*draw.length),1)[0]
+  }
+  const first=['viaduct','rift',['crypt','sand','star'].includes(d.theme)?'tombs':'cavern']
+  let vault=0
   for(const room of rooms){
     const {exits,tag,blocks}=room
     const block=(type,x,y,w,h)=>blocks.push({type,x,y,w,h})
     const post=(x,y)=>block('post',x-11,y-8,22,16)
     if(tag==='B')continue
     if(tag==='S'){
-      room.layout='entry'
-      if(d.id!==0){post(74,88);post(246,88)}
+      room.layout=d.id===0?'sluice':'entry'
+      if(['sky','ice','slime','veil','demon','coast','ember'].includes(d.theme))room.layout='terrace'
+      if(room.layout==='entry'){
+        if(d.id%3===1){
+          for(const x of [16,228])for(const y of [44,154])block('wall',x,y,76,54)
+        }else if(d.id%3===2){
+          for(const x of [54,224])block('pool',x,66,42,30)
+          post(76,165);post(244,165)
+        }else {post(74,88);post(246,88)}
+      }
     }else if(tag==='A'){
       room.layout='seal';room.lights=0
       for(const x of [70,250])for(const y of [78,162])post(x,y)
     }else if(tag==='H'||tag==='T'){
       room.layout=tag==='T'?'treasury':'spring'
-      for(const x of [21,243])for(const y of [47,161])block(tag==='T'?'wall':'pool',x,y,56,42)
+      if(tag==='T'&&vault++%2===1)room.layout='terrace'
+      else for(const x of [21,243])for(const y of [47,161])block(tag==='T'?'wall':'pool',x,y,56,42)
     }else{
-      const turn=Object.keys(exits).length===2&&(exits.W!=null||exits.E!=null)&&(exits.N!=null||exits.S!=null)
-      const style=styles[(n++ + d.id+Math.floor(rand()*2))%styles.length]
-      // The sewer has a continuous dogleg from the entrance to the sluice.
-      if(d.id===0)room.layout=room.gy>=2?'passage':tag==='R'?'pit':'bridges'
-      else room.layout=turn&&rand()<.7?'passage':style
+      const dirs=Object.keys(exits)
+      const turn=dirs.length===2&&(exits.W!=null||exits.E!=null)&&(exits.N!=null||exits.S!=null)
+      if(tag==='X')room.layout='spikes'
+      else if(d.id===0){
+        if(room.gy===4)room.layout=turn?'sluice':'switchback'
+        else if(room.gy===3)room.layout='viaduct'
+        else if(room.gy===2)room.layout='canals'
+        else room.layout=tag==='R'?'pit':exits.S!=null?'bridges':'cavern'
+      }else if(tag==='R')room.layout=['pit','rift','cloister'][(d.id+room.index)%3]
+      else{
+        if(first.length)room.layout=first.splice(Math.floor(rand()*first.length),1)[0]
+        else if(turn&&rand()<.5)room.layout='sluice'
+        else if(dirs.length===2&&exits.E!=null&&exits.W!=null)room.layout='switchback'
+        else room.layout=nextStyle()
+      }
     }
     const arch=room.layout
-    if(arch==='passage'||arch==='bridges'){
+    if(['sluice','switchback','viaduct','cavern','terrace'].includes(arch)){
+      buildIsland(room,d)
+    }else if(arch==='rift'){
+      // Stepped rim with two separate paths around a deep chasm.
+      block('pit',84,100,152,44)
+      block('pit',102,88,116,12);block('pit',102,144,116,12)
+      block('pit',120,78,80,10);block('pit',120,156,80,10)
+      post(55,74);post(265,172)
+    }else if(arch==='canals'){
+      for(const x of [86,205]){
+        const y=x===86?85:151
+        block('pool',x,44,29,y-44)
+        block('pool',x,y+40,29,208-y-40)
+      }
+    }else if(arch==='cloister'){
+      for(const x of [83,191])for(const y of [64,142])block('pit',x,y,46,42)
+    }else if(arch==='tombs'){
+      for(const x of [64,116,186,238])for(const y of [64,144])block('tomb',x,y,18,34)
+    }else if(arch==='spikes'){
+      for(const x of [16,199])for(const y of [44,152])block('wall',x,y,105,56)
+      if(exits.W==null)block('wall',16,100,105,52)
+      if(exits.E==null)block('wall',199,100,105,52)
+      if(exits.N==null)block('wall',121,44,78,56)
+      if(exits.S==null)block('wall',121,152,78,56)
+      room.traps=Object.keys(exits).map(dir=>{
+        const [dx,dy]=steps[dir]
+        return {x:160+dx*78,y:120+dy*43,w:dx?22:72,h:dy?18:48,phase:dx?0:1.8}
+      })
+    }else if(arch==='passage'||arch==='bridges'){
       // Build around the actual doors. Omitted arms close all the way to
       // the central intersection, so a two-door bend has no dead stubs.
       const surface=arch==='bridges'?'pit':d.id===0?'pool':'wall'
@@ -14076,7 +14224,7 @@ function furnishRooms(d,rooms,rand){
     }else if(arch==='pillars'){
       for(const x of [75,127,193,245])for(const y of [85,158])post(x,y)
     }
-    if(['T','H','A'].includes(tag))continue
+    if(['T','H','A','X'].includes(tag))continue
     const roles=tag==='R'?[2,rand()<.55?0:1]:[0,1]
     if(tag==='b'&&rand()<.16)roles[0]=2
     if(tag==='b'&&rand()<.5||tag==='R'&&d.level>=5)roles.push(rand()<.5?1:0)
@@ -14084,6 +14232,7 @@ function furnishRooms(d,rooms,rand){
     const spots=[]
     for(let y=72;y<=174;y+=12)for(let x=48;x<=272;x+=14){
       if(tag==='S'&&y>132)continue
+      if(roomDirections(room).some(dir=>dist({x,y},doorSpots[dir])<44))continue
       if(blocks.every(b=>x<b.x-12||x>b.x+b.w+12||y<b.y-10||y>b.y+b.h+12))spots.push({x,y})
     }
     for(const role of roles){
@@ -14131,6 +14280,78 @@ function paintRoomLayout(g,d,room,colors){
   const arch=room.layout
   g.save()
   g.beginPath();g.rect(16,44,288,164);g.clip()
+  if(arch==='rift'||arch==='cloister'||arch==='tombs'||arch==='spikes'){
+    // Large flagstones, patterned tile or riveted iron suit different rooms.
+    const metal=arch==='spikes',mosaic=arch==='cloister'
+    const w=mosaic?12:metal?24:32,h=mosaic?12:metal?24:16
+    for(let y=44;y<208;y+=h)for(let x=16;x<304;x+=w){
+      rect(x,y,w,h,joint)
+      rect(x+1,y+1,w-1,h-1,base)
+      if(random()<.36)rect(x+1,y+1,w-1,h-1,joint+'50')
+      rect(x+1,y+1,w-1,1,top);rect(x+1,y+2,1,h-2,top+'9f')
+      if(metal){
+        rect(x+2,y+2,w-4,h-4,dark+'4a')
+        for(const i of [3,20])for(const j of [3,20])rect(x+i,y+j,1,1,ink)
+      }else if(mosaic){
+        for(let j=-4;j<=4;j++){
+          const n=4-Math.abs(j)
+          rect(x+6-n,y+6+j,1+n*2,1,((x+y)/12)%2?top+'8f':joint+'8f')
+        }
+      }else if(random()<.55){
+        const u=x+6+Math.floor(random()*18)
+        rect(u,y+1,1,3,joint);rect(u-2,y+4,3,1,joint)
+        rect(u-2,y+5,1,2,joint);rect(u-1,y+5,1,2,top)
+      }
+    }
+    if(arch==='tombs'){
+      rect(142,44,36,164,dark);rect(144,44,32,164,deep)
+      for(const x of [146,173])rect(x,44,1,164,lit)
+      for(let y=52;y<208;y+=24)for(let j=-8;j<=8;j++){
+        const a=8-Math.abs(j)
+        rect(160-a,y+j,1,1,bright);rect(160+a,y+j,1,1,bright)
+      }
+    }
+    if(arch==='rift'){
+      // Extrude the whole stepped outline together, leaving one continuous pit.
+      const gaps=room.blocks.filter(b=>b.type==='pit')
+      for(const [dy,size,c] of [[0,3,wall],[0,2,lit],[0,1,ink],[0,0,dark],[4,0,wall],[6,0,dark],[10,0,ink],[14,0,'#0f0d23']]){
+        for(const b of gaps){
+          const left=b.x-size,right=b.x+b.w+size
+          const bottom=b.y+b.h+size
+          rect(left,b.y-size+dy,right-left,Math.max(0,bottom-(b.y-size+dy)),c)
+        }
+      }
+      for(const b of gaps){
+        const bottom=b.y+b.h
+        if(b.y>120)rect(b.x,b.y,b.w,b.h,'#0f0d23')
+        for(let x=b.x+4;x<b.x+b.w;x+=9){
+          const topEdge=Math.min(...gaps.filter(p=>x>=p.x&&x<p.x+p.w).map(p=>p.y))
+          if(b.y===topEdge){
+            rect(x,b.y,1,6,ink)
+            rect(x+3,b.y+6,1,5,ink)
+          }
+          if(b.h>20||b.y>120)rect(x,bottom-5,2,1,bright+'aa')
+        }
+      }
+    }
+  }else if(arch==='canals'){
+    // Stagger the two crossings, with nailed sleepers spanning the current.
+    for(const [x,y] of [[86,85],[205,151]]){
+      for(let j=0;j<40;j+=8){
+        rect(x-5,y+j,39,8,'#412532');rect(x-4,y+j+1,37,6,'#b77143')
+        rect(x-4,y+j+1,37,1,'#ffbd6b')
+        rect(x+5+Math.floor(random()*6),y+j+4,10,1,'#884538')
+        for(const u of [x-2,x+28])rect(u,y+j+3,2,2,ink)
+      }
+    }
+  }else if(arch==='spring'){
+    for(let j=-32;j<=32;j++){
+      const w=Math.round(43*Math.sqrt(1-(j/32)**2))
+      rect(160-w,123+j,w*2+1,1,joint)
+      if(w>3)rect(163-w,123+j,w*2-5,1,glint)
+      if(w>6)rect(166-w,123+j,w*2-11,1,top)
+    }
+  }
   if(arch==='bridges'){
     // Plank seams, alternating grain, iron straps and rivets.
     for(let y=44;y<208;y+=9){
@@ -14167,11 +14388,17 @@ function paintRoomLayout(g,d,room,colors){
   }
   for(const b of room.blocks){
     const {x,y,w,h,type}=b
-    if(type==='post'||!type)continue
+    if(type==='post'||!type||arch==='rift'&&type==='pit')continue
     g.save()
     g.beginPath();g.rect(x,y,w,h);g.clip()
     rect(x,y,w,h,ink)
-    if(type==='wall'){
+    if(type==='tomb'){
+      rect(x+1,y+1,w-2,h-4,wall);rect(x+1,y+1,w-2,2,lit)
+      rect(x+3,y+4,w-6,h-10,dark);rect(x+4,y+5,w-8,h-12,top)
+      rect(x+8,y+9,2,14,wall);rect(x+5,y+12,8,2,wall)
+      rect(x+5,y+11,8,1,lit);rect(x+8,y+8,2,3,lit)
+      for(const j of [3,h-7])for(const i of [2,w-4])rect(x+i,y+j,2,2,'#ffcd73')
+    }else if(type==='wall'){
       for(let j=0;j<h;j+=9)for(let i=(j%2?-10:0);i<w;i+=20){
         rect(x+i+1,y+j+1,19,8,j<h-16?dark:wall)
         rect(x+i+1,y+j+1,19,1,j<h-16?wall:lit)
@@ -14183,6 +14410,16 @@ function paintRoomLayout(g,d,room,colors){
       rect(x,y+h-3,w,3,ink)
     }else{
       const pool=type==='pool'||['ember','forge'].includes(d.theme)
+      if(arch==='canals'){
+        rect(x+2,y,w-4,h,deep)
+        for(let j=3;j<h-2;j+=5){
+          const u=x+4+Math.floor(random()*(w-16))
+          rect(u,y+j,8,1,bright);rect(u+3,y+j-1,2,1,glint)
+        }
+        for(const i of [x,x+w-2])rect(i,y,2,h,wall)
+        g.restore()
+        continue
+      }
       rect(x+2,y+2,w-4,h-4,pool?deep:'#100f21')
       for(let j=0;j<3;j++)for(let i=j%2?-5:0;i<w;i+=13){
         rect(x+i,y+2+j*5,12,4,[wall,dark,ink][j])
@@ -14205,7 +14442,232 @@ function paintRoomLayout(g,d,room,colors){
     }
     g.restore()
   }
+  if(arch==='spikes')drawSpikeLane(g,room.traps,0)
   g.restore()
+}
+
+// The local room clock stops in menus. Brass slots flash before the blades rise.
+function spikePhase(trap,clock){return (clock+trap.phase)%3.6}
+function tickSpikeLane(){
+  const {room,run,d}=delve
+  for(const trap of room.traps){
+    if(delve.shield>0||spikePhase(trap,delve.clock)<2.65)continue
+    if(Math.abs(run.x-trap.x)<trap.w/2&&Math.abs(run.y-trap.y)<trap.h/2){
+      hurtHero(6+d.level,performance.now())
+      delve.shield=Math.max(delve.shield,1)
+    }
+  }
+}
+function drawSpikeLane(g,traps,clock){
+  const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
+  for(const trap of traps){
+    const {x,y,w,h}=trap,t=spikePhase(trap,clock)
+    const active=t>=2.65,blink=t>1.8&&Math.floor(t*9)%2
+    const col=active||blink?'#ff563f':t>1.8?'#ffcd53':'#62dbba'
+    const a=x-w/2,b=y-h/2
+    r(a-2,b-2,w+4,h+4,'#24172e');r(a-1,b-1,w+2,h+2,'#a9784b');r(a,b,w,h,'#494052')
+    for(const u of [a-1,a+w-1])for(const v of [b-1,b+h-1])r(u,v,2,2,col)
+    for(let j=b+5;j<b+h;j+=9)for(let i=a+6;i<a+w;i+=10){
+      r(i-4,j-2,8,4,'#221b32');r(i-3,j+2,6,1,'#99868a')
+      r(i-2,j-1,4,1,col)
+      if(active)for(let v=0;v<13;v++){
+        const k=3-(v>>2)
+        r(i-k,j-v,2*k+1,1,'#231d35')
+        if(k)r(i-k+1,j-v,k,1,'#f6fcff')
+        if(k>1)r(i+1,j-v,k-1,1,'#82bacc')
+      }
+    }
+  }
+}
+
+// Paint the playable footprint against open water or a chasm. Use the same
+// pads that carved the collision boxes, so corners and ledges line up.
+function paintPlatform(original,d,room,colors){
+  const {pads,surface}=room.platform
+  const [ink,dark,wall,lit,joint,base,top,deep,bright,glint]=colors
+  const canvas=document.createElement('canvas')
+  canvas.width=320;canvas.height=224
+  const g=canvas.getContext('2d')
+  const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
+  const random=randomStream(room.seed+404),roll=n=>Math.floor(random()*n)
+  const sea=surface==='water',fire=surface==='lava',voidColor='#0f0c21'
+  const bridge=room.layout==='viaduct',rock=room.layout==='cavern'
+  const dirs=roomDirections(room)
+  const copper='#bd7443',gold='#ffce70'
+  // Ripples, dark eddies, distant debris and masonry in the depths.
+  r(0,0,320,224,sea?deep:fire?'#84233c':voidColor)
+  for(let i=0;i<420;i++){
+    const x=roll(320),y=roll(224)
+    if(sea||fire){
+      const w=4+roll(17)
+      r(x,y,w,2,ink+'31');r(x+4,y+2,w-1,1,ink+'21')
+      if(!roll(3))r(x+3,y,w-3,1,(fire?'#ff8831':bright)+'a0')
+      if(!roll(6))r(x+5,y,3,1,glint)
+    }else{
+      r(x,y,2,1,bright+'50')
+      if(i%4===0){r(x,y,6,4,dark+'50');r(x+1,y-1,4,1,wall+'60')}
+    }
+  }
+  const pillar=(x,y)=>{
+    r(x-12,y,24,108,ink);r(x-10,y,18,104,dark)
+    for(let j=5;j<105;j+=9){
+      r(x-11,y+j,21,1,ink)
+      r(x+(j%2?3:-5),y+j,1,9,ink)
+      r(x-11,y+j,22,9,'#08071c'+Math.round(j*1.8+16).toString(16))
+    }
+    r(x-16,y-6,32,13,ink);r(x-15,y-5,30,9,wall)
+    r(x-12,y-8,24,3,dark);r(x-12,y-6,24,2,lit)
+    r(x-14,y-3,28,4,dark)
+  }
+  if(!sea){
+    for(const x of [27,272])pillar(x,20+roll(29))
+    for(const x of [69,255])pillar(x,172+roll(30))
+    for(const x of [42,278])for(let y=-6;y<85;y+=12){
+      r(x-2,y,5,9,ink);r(x-1,y+1,3,7,wall);r(x,y+2,1,4,ink)
+      r(x-1,y+6,3,8,ink);r(x,y+6,1,7,lit)
+    }
+  }
+  if(d.theme==='sewer'){
+    // Jointed drainpipes break up the open water at opposite ends.
+    for(const x of [41,264]){
+      const length=28+roll(15)
+      r(x-10,0,20,length,ink);r(x-8,0,16,length,wall)
+      r(x-6,0,3,length,lit);r(x+5,0,3,length,dark)
+      for(const y of [8,length-7]){
+        r(x-12,y,24,7,ink);r(x-11,y+1,22,4,copper)
+        r(x-11,y+1,22,1,gold);r(x-8,y+3,2,2,gold);r(x+6,y+3,2,2,gold)
+      }
+      r(x-10,length,20,3,ink);r(x-7,length,14,12,bright)
+      for(const i of [-4,-2,3])r(x+i,length,1,11,glint)
+      r(x-10,length+10,20,2,glint);r(x-6,length+12,12,1,bright)
+    }
+  }
+  // Project a stone foundation below the walkable deck. Draw all pads at
+  // each depth together to leave no seams where two pieces overlap.
+  const fill=(dx,dy,widen,c)=>{
+    for(const [x,y,w,h] of pads)r(x+dx-widen,y+dy-widen,w+widen*2,h+widen*2,c)
+  }
+  fill(2,15,2,ink+'58');fill(0,13,1,ink);fill(0,10,0,dark)
+  fill(0,8,0,wall);fill(0,5,0,dark);fill(0,2,1,ink)
+  fill(0,0,1,ink);fill(0,0,0,lit)
+  // Clip the floor to the union. Short treads lead to original exit arches.
+  g.save();g.beginPath()
+  for(const [x,y,w,h] of pads)g.rect(x,y,w,h)
+  g.clip()
+  const slabs=(x0,y0,w,h)=>{
+    for(let y=y0;y<210;y+=h)for(let x=x0-((y-y0)/h%2?w/2:0);x<308;x+=w){
+      r(x,y,w,h,joint);r(x+1,y+1,w-1,h-1,base)
+      r(x+1,y+1,w-2,1,top);r(x+1,y+2,1,h-3,top+'a0')
+      if(!roll(3))r(x+2,y+2,w-3,h-3,roll(2)?top+'55':wall+'38')
+      if(!roll(3))r(x+roll(w-8)+2,y+roll(h-4)+2,3,1,joint)
+    }
+  }
+  if(bridge){
+    for(let y=44;y<210;y+=8){
+      r(16,y,288,8,'#401f26')
+      r(16,y,288,7,roll(2)?'#b8683d':'#c38047')
+      r(16,y,288,1,'#fac36f')
+      for(let x=16;x<304;x+=18)r(x,y+2+roll(4),4+roll(12),1,'#894434')
+    }
+    for(const x of [16,208])for(let i=x;i<x+96;i+=8){
+      r(i,88,8,64,'#482829');r(i+1,89,7,63,roll(2)?'#ae5f37':'#c47d48')
+      r(i+1,89,1,63,'#ebad60');r(i+2+roll(4),106+roll(12),1,16,'#83432d')
+    }
+    for(const x of [143,174]){
+      r(x,44,3,164,ink);r(x,44,1,164,'#a6afb7')
+      for(let y=48;y<208;y+=8)r(x+1,y,1,1,'#fff7b6')
+    }
+    for(const y of [102,135]){
+      r(16,y,288,3,ink);r(16,y,288,1,'#a6afb7')
+      for(let x=20;x<304;x+=8)r(x,y+1,1,1,'#fff7b6')
+    }
+    g.save();g.beginPath()
+    for(const p of pads.slice(dirs.length))g.rect(...p)
+    g.clip();slabs(16,44,24,12)
+    for(let j=-22;j<=22;j++){
+      const n=22-Math.abs(j)
+      r(160-n,120+j,n*2+1,1,joint)
+      if(n>2)r(163-n,120+j,n*2-5,1,lit)
+      if(n>3)r(164-n,120+j,n*2-7,1,base)
+      if(n>13)r(174-n,120+j,n*2-27,1,bright)
+    }
+    g.restore()
+  }else if(rock){
+    r(16,44,288,164,base)
+    for(let i=0;i<155;i++){
+      const x=roll(304),y=roll(208),w=5+roll(17),h=2+roll(7)
+      const c=roll(2)?joint+'71':top+'85'
+      r(x,y,w,h,c);r(x+3,y-2,w-4,h+3,c)
+      r(x+4,y-2,w-5,1,top)
+    }
+    for(let i=0;i<200;i++){
+      const x=roll(304),y=roll(208)
+      r(x,y,2+roll(3),1,joint);r(x,y-1,2,1,top)
+      if(i%6===0)r(x+2,y-3,2,2,bright+'94')
+    }
+  }else{
+    slabs(16,44,20,10)
+    for(let y=52;y<205;y+=16)for(let x=24;x<301;x+=16){
+      r(x,y,2,2,wall);r(x,y,1,1,lit)
+    }
+    if(room.layout==='terrace'){
+      const trim=room.tag==='T'?gold:glint
+      for(let j=-39;j<=39;j++){
+        const w=39-Math.abs(j)
+        r(160-w,122+j,w*2+1,1,ink)
+        if(w>1)r(162-w,122+j,w*2-3,1,trim)
+        if(w>3)r(164-w,122+j,w*2-7,1,deep)
+        if(w>6)r(167-w,122+j,w*2-13,1,bright+'70')
+      }
+      for(const x of [96,223])for(const y of [97,146]){
+        r(x-5,y-5,11,11,wall);r(x-4,y-4,9,9,lit);r(x-3,y-3,7,7,ink)
+        r(x-2,y-1,5,3,trim);r(x-1,y-2,3,5,trim);r(x-1,y-1,2,2,'#fffedc')
+      }
+    }
+    if(d.theme==='sewer'){
+      for(const [x,y,w,h] of pads){
+        const cx=x+(w>>1),cy=y+(h>>1)
+        if(Math.max(w,h)<65)continue
+        r(cx-13,cy-7,26,14,ink);r(cx-12,cy-6,24,12,wall)
+        for(let k=-10;k<11;k+=4){r(cx+k,cy-5,2,10,ink);r(cx+k-1,cy-5,1,10,lit)}
+        r(cx-12,cy,24,1,dark)
+      }
+    }
+  }
+  // Dress only exposed edges, keeping the paths clear across joins.
+  const floor=(x,y)=>pads.some(([u,v,w,h])=>x>=u&&x<u+w&&y>=v&&y<v+h)
+  for(const [x,y,w,h] of pads){
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      for(let i=0;i<(dx?h:w);i++){
+        const u=x+(dx?dx>0?w-1:0:i),v=y+(dy?dy>0?h-1:0:i)
+        if(floor(u+dx,v+dy))continue
+        const q=(u+v)%12
+        r(u,v,1,1,ink);r(u-dx,v-dy,1,1,q===0?wall:lit)
+        r(u-dx*2,v-dy*2,1,1,q===0?dark:wall)
+        r(u-dx*3,v-dy*3,1,1,joint)
+        if(rock&&q<4)r(u-dx*4,v-dy*4,2,2,wall)
+      }
+    }
+  }
+  g.restore()
+  const stairs={N:[130,0,60,51],S:[129,198,62,26],E:[298,90,22,61],W:[0,90,22,61]}
+  for(const dir of dirs){
+    const box=stairs[dir]
+    g.drawImage(original,...box,...box)
+  }
+  return canvas
+}
+function platformAmbience(g,room,now,colors){
+  const {pads,surface}=room.platform
+  const water=surface==='water'
+  for(let i=0;i<41;i++){
+    const x=(i*197+room.seed)%313
+    const y=(i*83+Math.floor(now/88)*(water?1:-1)%224+224)%224
+    if(pads.some(([a,b,w,h])=>x>=a-8&&x<a+w+4&&y>=b-8&&y<b+h+16))continue
+    g.fillStyle=colors[i%3?8:9]
+    g.fillRect(x,y,water?4:1,1)
+    if(!water&&i%6===0)g.fillRect(x,y-1,1,3)
+  }
 }
 
 </script>
