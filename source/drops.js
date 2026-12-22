@@ -1,4 +1,4 @@
-// Rolls are part of the save. Only the short landing animation is transient.
+// Rolls are part of the save. Sprites and animation times stay out of save data.
 const landingTimes=new WeakMap()
 function groundLoot(){
   if(delve)return delve.room.ground??=[]
@@ -54,16 +54,18 @@ function bossSalvage(d,pack){
     if(l>=10)add(5,1)
   }
 }
-function pickUpDrops(selected){
+function pickUpDrops(){
   const ground=groundLoot()
-  if(selected&&(!ground.includes(selected)||!canReachDrop(selected)))return
+  if(!ground.length)return
   const names=[]
   let spare=0,coins=0,potions=0
   for(let i=ground.length-1;i>=0;i--){
     const bag=ground[i]
-    if(!canReachDrop(bag))continue
+    if(!dropReady(bag))continue
+    const sprites=new Set()
     let left=0
     for(const pack of bag.packs){
+      addPackSprites(sprites,pack,p.pots<POTION_CAP)
       takeGoods(pack,names)
       if(pack.relic)names.unshift(...takeRelics(pack.relic))
       coins+=pack.gold||0
@@ -71,6 +73,7 @@ function pickUpDrops(selected){
       left+=(pack.pots||0)-pots
       potions+=pots
     }
+    launchPickup(bag,[...sprites])
     if(!left)ground.splice(i,1)
     else{
       spare+=left
@@ -84,60 +87,110 @@ function pickUpDrops(selected){
   if(delve&&names.length)rememberLoot('Picked up',names)
   save()
   const message=pickupSummary(names)
-  if(!delve||spare)note([message,spare?'Pouch full · '+spare+' left':''].filter(Boolean).join(' · '))
+  if(!delve||spare)note([message,spare?'Potions full · '+spare+' left':''].filter(Boolean).join(' · '))
 }
 function pickupSummary(names){
   if(names.length<=4)return names.join(' · ')
   return names.slice(0,3).join(' · ')+' · +'+(names.length-3)+' more'
 }
+// Resolve duplicate relics the same way for the preview and the actual award.
+function resolveRelicRoll(owned,roll){
+  const [key]=roll
+  if(key==='ring'&&owned?.rank[0])return [2,1]
+  if(key==='helm'&&owned?.rank[1])return []
+  if(key==='radiant'&&owned?.radiant)return [3,2]
+  return roll
+}
+function addPackSprites(out,pack,showPotion=true){
+  if(pack.gear){
+    const [tier,roll]=pack.gear,slot=gearSlot(tier,roll)
+    if(slot==null)out.add(goodsSprite('material',tier>=3?5:4))
+    else out.add(slot?goodsSprite('vest',tier):weaponArt.sprite(p.i,p.form||0,tier))
+  }
+  if(pack.relic){
+    const {id,rolls}=pack.relic
+    for(const roll of rolls){
+      const [key]=resolveRelicRoll(p.relics.items[id],roll)
+      if(typeof key==='number')out.add(materialSprite(id,key))
+      else if(key)out.add(classRelicIcon(relicColorOf(id),key==='ring'?0:1,p.i,id))
+    }
+  }
+  for(const key in pack.stock)if(pack.stock[key])out.add(goodsSprite('material',Number(key)))
+  if(pack.pots&&showPotion)out.add(art.potion)
+  if(pack.gold)out.add(art.coin)
+}
+function dropSprites(bag){
+  const out=new Set()
+  for(const pack of bag.packs)addPackSprites(out,pack)
+  return [...out]
+}
+// Keep the pile centered over its collision point. Extra rows extend upwards.
+function pileOffset(i,count){
+  const cols=count<=3?count:count<=6?3:4
+  const row=Math.floor(i/cols),width=Math.min(cols,count-row*cols)
+  return [(i%cols-(width-1)/2)*16,-row*16]
+}
 function tapDrop(point){
   const u=dropUnit()
-  const bag=groundLoot().find(b=>Math.hypot(point.x-b.x,point.y-b.y+9*u)<16*u)
+  const bag=groundLoot().find(b=>{
+    if(b.potionsOnly&&p.pots>=POTION_CAP)return false
+    if(Math.abs(point.x-b.x)>38*u)return false
+    return dropSprites(b).some((_,i,list)=>{
+      const [dx,dy]=pileOffset(i,list.length)
+      return Math.hypot(point.x-b.x-dx*u,point.y-b.y+(10-dy)*u)<14*u
+    })
+  })
   if(!bag)return false
-  const arrive=()=>pickUpDrops(bag)
-  if(canReachDrop(bag))arrive()
-  else if(delve){
+  if(delve){
     delve.sleep=false
-    delve.aim={path:delve.nav.walkRoute(delve.run,bag),action:arrive}
-  }else if(inside)inside.target={x:bag.x,y:bag.y,bag}
-  else headFor(bag,arrive)
+    delve.aim={path:delve.nav.walkRoute(delve.run,bag)}
+  }else if(inside)inside.target={x:bag.x,y:bag.y}
+  else headFor({x:bag.x,y:bag.y})
   return true
 }
-
-// Small tied pouches. Rare drops have a blue clasp, bosses a gold crown.
-const pouchSprites=[
-  ['#ffd78b','#d47841','#8b3f30','#fff587'],
-  ['#a6faff','#4897db','#47418b','#77ffff'],
-  ['#ffdf6b','#e95157','#912553','#ffdb47']
-].map(([light,mid,dark,gem],grade)=>{
-  const rows=[
-    '   ## ##   ','  #lm#ml#  ','  #dmmmd#  ','   #ggg#   ','  #lmmm##  ',
-    ' #llmmmmd# ',' #lm#g#md# ','#lm#gwg#md#','#mmmg#gmdd#',
-    '#dmmmmmmdd#',' #ddddddd# ','  #######  '
-  ]
-  if(grade===2)rows.splice(0,3,'  #  #  #  ','  #g#g#g#  ','  #ggwgg#  ')
-  const c=document.createElement('canvas'),g=c.getContext('2d')
-  c.width=11;c.height=12
-  const colors={'#':'#321d37',l:light,m:mid,d:dark,g:gem,w:'#fffbe2'}
-  rows.forEach((row,y)=>[...row].forEach((k,x)=>{
-    if(colors[k]){g.fillStyle=colors[k];g.fillRect(x,y,1,1)}
-  }))
-  return c
-})
+function itemSize(sprite){
+  if(sprite===art.coin)return 11
+  if(sprite===art.potion)return 13
+  return sprite.width===28?25:16
+}
 function drawDrop(bag,now){
-  const {x,y,grade}=bag,u=dropUnit()
+  const {x,y,grade}=bag,u=dropUnit(),sprites=dropSprites(bag)
   const age=Math.max(0,now-(landingTimes.get(bag)??-1000))
   const t=(now+x*5+y*3)/310
-  const lift=age<390?12*Math.sin(Math.PI*age/390):1+Math.sin(t)
-  const h=(grade===2?17:13)*u
   const color=['#fff294','#72faff','#ffcc45'][grade]
-  const bottom=y-u*(2+lift)
-  ellipse(x,y,6*u,2*u,'#29163477')
-  glow(x,bottom-h*.45,h,color+'55')
-  const m=ctx.getTransform(),size=Math.max(1,Math.round(h*m.d))
-  ctx.save();ctx.resetTransform()
-  ctx.drawImage(pouchSprites[grade],Math.round(x*m.a+m.e-size*.46),Math.round(bottom*m.d+m.f)-size,Math.round(size*11/12),size)
-  ctx.restore()
-  sparkle(x+6*u,bottom-h+u*Math.sin(t),u*(2.7+Math.sin(t*2)),color)
-  if(grade)sparkle(x-6*u,bottom-h*.55,u*(3-Math.sin(t*2)),'#fffbd3')
+  for(let i=sprites.length-1;i>=0;i--){
+    const [dx,dy]=pileOffset(i,sprites.length)
+    const lift=age<390?10*Math.sin(Math.PI*age/390):1+Math.sin(t+i)
+    const cx=x+dx*u,base=y+dy*u,bottom=base-u*(2+lift)
+    const h=itemSize(sprites[i])*u
+    ellipse(cx,base,5*u,2*u,'#29163477')
+    glow(cx,bottom-h*.45,12*u,color+'55')
+    stampImage(sprites[i],cx,bottom,h)
+    if(i===0||grade&&i===sprites.length-1)
+      sparkle(cx+6*u,bottom-h+u*Math.sin(t),u*(2.4+Math.sin(t*2)),color)
+  }
+}
+
+// Award immediately even for point-blank kills. Only the visual travels.
+const pickupFlights=new WeakMap()
+function launchPickup(bag,sprites){
+  const scene=delve||inside||p
+  if(!pickupFlights.has(scene))pickupFlights.set(scene,[])
+  pickupFlights.get(scene).push({x:bag.x,y:bag.y,start:performance.now(),sprites})
+}
+function drawPickupFlights(now){
+  const flights=pickupFlights.get(delve||inside||p)
+  if(!flights?.length)return
+  const hero=delve?.run||inside||p,u=dropUnit()
+  for(let j=flights.length-1;j>=0;j--){
+    const {x,y,start,sprites}=flights[j],t=Math.max(0,(now-start)/480)
+    if(t>=1){flights.splice(j,1);continue}
+    const a=t*t,lift=23*Math.sin(t*Math.PI)
+    sprites.forEach((sprite,i)=>{
+      const [dx,dy]=pileOffset(i,sprites.length)
+      const cx=(x+dx*u)*(1-a)+hero.x*a
+      const cy=(y+(dy-2)*u)*(1-a)+(hero.y-12*u)*a-lift*u
+      stampImage(sprite,cx,cy,itemSize(sprite)*u*Math.min(1,3*(1-t)))
+    })
+  }
 }
