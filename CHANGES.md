@@ -1,3 +1,10 @@
+# Combat and enemy animation update
+
+- Enemy movement uses complete pixel poses. Fixed gaps on slimes, clipped goblin clubs, stray pixels on other creatures and seams in swaying plants.
+- Increased the Swordsman’s base reach from 116 to 156 world units. Weapon styles and skill bonuses still modify that value. The sword arc now extends toward the target.
+- Basic attacks and direct spell hits push enemies away. Greatswords hit hardest. Heavy foes and bosses resist displacement. Walls and cliffs stop a push.
+- Ordinary enemies briefly flash and scatter into sparks. Regional guardians, grotto keepers and dungeon bosses have a longer defeat sequence. Rewards save before the victory panel appears.
+
 # Dawnvale — Unified release
 
 - Both game links now open Dawnvale. Existing Storm & Wilds and Exploration heroes use separate save slots and share the same world and mechanics.
