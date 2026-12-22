@@ -1,3 +1,7 @@
+# Shops and wandering traders
+
+Run `python3 tests/market.py` after building. Pass `docs` as the output folder to refresh both shop screenshots. Chromium compares stock at every counter and cart, checks square cards and touch controls across nine viewport sizes, and exercises purchases, healing, saving, capacity, selling across 80 dungeon stacks, gear limits and merchant proximity.
+
 # Dungeon mechanics
 
 Run `python3 tests/traits.py` after building. Chromium exercises each mechanic with controlled positions and room clocks. Checks include warning windows, damage, movement, spent blessings after reloads, portal taps, pause, site placement, safe rooms and the Demon Lord’s second phase. Pass `docs` as the output folder to update the [visual guide](docs/traits.png).

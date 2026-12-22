@@ -51,7 +51,17 @@ The original specialization attacks and passive bonuses still work. New spells a
 
 Forge alternate weapon styles at level 5 from **Hero → Weapon styles** or **Inventory → Gear → Weapon styles**. Styles change damage, attack delay and reach while preserving the equipped gear's level tier. The balanced starter style is free; each alternate style costs three slime resin, three tough hide and 12 gold to unlock permanently.
 
-Potions improve with hero level as before. Carry up to 24 newly acquired potions; old saves above the cap retain their existing stock. Potion use, shortcut use and hotbar use share a 2.5-second cooldown. Purchases and brewing are unavailable while at the carry limit.
+Potions improve with hero level as before. Carry up to 24 newly acquired potions; old saves above the cap retain their existing stock. Potion use, shortcut use and hotbar use share a 2.5-second cooldown. You need space for the full amount when buying or brewing potions.
+
+## Shops and wandering traders
+
+Step up to a shop counter or approach a trader on the road. Select a square card to inspect the item, then press **Buy** or **Sell** at the bottom. Swipe up on the cards for more stock on a small screen. Selling removes one material at a time. When a stack runs out, select another card to keep selling.
+
+The seven town shops and 28 road traders each carry a different mix. Look for the green **Deal** tag to save one gold on a crafting supply. A potion trio costs 22 gold and takes three slots. Cards marked **Visit** tell you which dungeon to enter before the merchant will sell that ingredient. Shops carry Silver equipment from level 5. Craft or find higher tiers.
+
+Use **Inventory → Items → Eat** for a quick heal. Apples restore 10 HP, honey buns 15, berry tarts 19, smoked fish 23, spiced stew 27 and plum cake 30. You can carry five of each. Food shares the potion cooldown.
+
+[Desktop counter](docs/market.png) · [Phone counter](docs/market-phone.png)
 
 ## Hero appearance and advancement
 

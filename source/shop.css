@@ -1,0 +1,124 @@
+/* Only the stock scrolls. Keep the balance, tabs and transaction in reach. */
+#overlay:has(.market){background:#100e234f}
+body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
+#panel.market:not(.atlas){
+  --gap:12px;--cols:5;--trim:#e6a85b;
+  display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  width:min(910px,100vw - var(--l) - var(--r));overflow:hidden;padding:0;
+  font:20px/1.1 var(--pixel);text-shadow:0 2px #191328;
+  border:3px solid #ffda8b;
+  background:linear-gradient(#17203833,#1521386b),var(--scene) center/cover,#23243d;
+  box-shadow:0 0 0 3px #372032,0 0 0 5px #b27142,0 0 0 8px #231727,0 12px 0 5px #20152a80
+}
+.market .awning{
+  height:30px;position:relative;z-index:1;
+  background:linear-gradient(#fffcad44 0 14%,transparent 14% 65%,#68233648 65% 81%,#310f34a6 81%),
+    repeating-linear-gradient(90deg,#f3cc87 0 4%,#ffebac 4% 10%,#ad3345 10% 14%,#dc4e4d 14% 20%);
+  background-size:100% 100%,50% 100%;
+  mask:linear-gradient(black 0 0) center top/100% 86% no-repeat,
+    repeating-linear-gradient(90deg,transparent 0 .55%,black .55% 4.45%,transparent 4.45% 5%)
+}
+.market .counter,.market-nav,.market .receipt,.market .till,.market .till span,.market .price,
+.market-nav button,.market .receipt button{display:flex;align-items:center;gap:8px}
+.market .counter{
+  background:linear-gradient(#482033 8px,#883a3e 8px 12px,#70313d 12px 92%,#492139 92%);
+  margin-top:-6px;padding:12px 18px 6px;gap:14px;border-bottom:3px solid var(--trim)
+}
+.market .counter>img{width:64px;height:64px;filter:drop-shadow(0 3px #31172a)}
+.market .sign,.market .receipt>div{margin-right:auto;text-align:left;min-width:0}
+#panel.market:not(.atlas) h1{margin:0;font:30px/1.1 var(--pixel);border:none;background:none;padding:0}
+.market .sign span{color:#ffedcf;font-size:18px}
+.market .till{gap:14px}
+.market .till span{
+  justify-content:center;min-width:102px;background:#261e33;color:#ffe094;
+  box-shadow:inset 0 2px #140f1f,0 2px #ad5950;padding:7px 10px
+}
+.market .till img,.market .receipt img,.market-nav img{width:24px;height:24px}
+.market button[data-tab=back]{width:44px;height:44px;background:#9c3540;font-size:29px;padding:0}
+.market-nav{padding:10px 20px;gap:12px;background:#19192fb8;box-shadow:0 2px #ffdc8e55}
+.market-nav button,.market .receipt button{justify-content:center;min-width:125px;padding:6px 16px;font:20px var(--pixel)}
+.market-nav [aria-pressed=true]{color:#43222a;background:linear-gradient(#ffe998 50%,#ffc657 50%);text-shadow:0 2px #fff6bf;box-shadow:inset 0 0 0 2px #b76a32,var(--shadow)}
+.market-nav button:last-child{margin-left:auto}
+.market .shelves{
+  display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:max-content;align-content:start;
+  padding:20px;gap:var(--gap);min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#efbd6c #251931;touch-action:pan-y;min-block-size:min(150px,20dvh)
+}
+.market .ware{
+  position:relative;width:100%;aspect-ratio:1;min-height:auto;min-width:0;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+  padding:6% 2% 5%;border:2px solid #b99875;font:clamp(16px,2.2vw,20px)/1 var(--pixel);
+  background:radial-gradient(ellipse at 50% 30%,#5c7898aa,transparent 56%),linear-gradient(#27354cec,#1e1b36f7);
+  box-shadow:inset 0 0 0 3px #11132c, inset 0 0 0 5px #8a8e9c59,0 3px #140f23,0 0 0 2px #261b33
+}
+.market .ware[aria-pressed=true]{
+  background:radial-gradient(ellipse at 50% 30%,#879794bb,transparent 53%),linear-gradient(#496374,#23324a);
+  border-color:#ffffb4;
+  box-shadow:inset 0 0 0 2px #904425,inset 0 0 0 4px #ffbd4d,0 0 0 2px #25172c,0 0 0 4px #ffbc41
+}
+.market .ware>img,.market .trio{height:47%;width:65%;margin:auto;filter:drop-shadow(0 4px #100e2044)}
+.market .trio{position:relative;display:flex;align-items:flex-start;justify-content:center}
+.market .trio img{width:48%;height:80%}
+.market .trio img:last-child{position:absolute;bottom:0}
+.market .ware.weapon>img{transform:scale(1.36)}
+.market .ware-name{display:grid;align-items:center;height:2em}
+.market .price{color:#ffdb73;gap:4px}
+.market .price img{height:1em;width:1em}
+.market .stamp{
+  position:absolute;top:3px;right:3px;z-index:1;padding:2px 5px 3px;
+  color:#ffdf98;background:#703043;box-shadow:0 2px #18142c;font-size:.8em
+}
+.market .deal{background:#176653;color:#bcffca}
+.market .bare{grid-column:1/-1;justify-self:center;align-self:center;background:#1a1a32eb;padding:18px}
+.market .receipt{padding:14px 20px;border-top:3px solid var(--trim);background:#21213a;box-shadow:inset 0 4px #392c43}
+.market .receipt strong{display:block;font-weight:normal;color:#ffe193;font-size:1.15em}
+.market .receipt button{min-width:160px;min-height:50px}
+.market .receipt button:disabled{background:#353954;border-color:#88899b;color:#eee3d8;text-shadow:0 2px #17152b;opacity:1;box-shadow:var(--rim)}
+@media(max-width:760px){
+  #panel.market:not(.atlas){--gap:10px;--cols:4;font-size:17px}
+  .market .shelves{padding:14px}
+  .market .counter,.market-nav,.market .receipt{padding-inline:12px;gap:8px}
+  .market .till{gap:5px}
+  .market .till span{min-width:0;padding:6px}
+  .market-nav button,.market .receipt button{font-size:17px;min-width:95px;padding:5px 9px;gap:4px}
+  .market .counter>img{width:48px;height:48px}
+  #panel.market:not(.atlas) h1{font-size:23px}
+}
+@media(max-width:550px){
+  #panel.market:not(.atlas){--cols:3;--gap:8px;font-size:16px}
+  .market .awning{height:21px}
+  .market .till{flex-direction:column;align-items:stretch;gap:2px}
+  .market .till span{padding:2px 5px;gap:3px;font-size:14px}
+  .market .till img,.market-nav img,.market .receipt img{width:18px;height:18px}
+  .market .counter,.market-nav,.market .receipt{gap:7px;padding-inline:8px}
+  .market .counter>img{width:38px}
+  #panel.market:not(.atlas) h1{font-size:19px}
+  .market .sign span{font-size:14px}
+  .market-nav button{flex:1;min-width:0;padding:5px}
+  .market-nav button:last-child{flex:1.45}
+  .market .shelves{padding:10px}
+  .market .ware{font-size:clamp(13px,3.85vw,17px)}
+  .market .receipt{padding-block:8px;min-height:78px}
+  .market .receipt button{max-width:108px}
+}
+@media(min-width:761px){
+  .market .shelves{padding:22px}
+}
+@media(max-width:359px){
+  .market .counter>img,.market-nav img{display:none}
+  .market .ware{font-size:12px}
+  .market .receipt{font-size:14px}
+}
+@media(max-height:520px) and (min-width:480px){
+  #panel.market:not(.atlas){--cols:5;--gap:9px;font-size:16px}
+  .market .awning{height:14px}
+  .market .counter{padding:8px 10px 2px}
+  .market .counter>img{width:44px;height:44px}
+  .market .sign span{font-size:15px}
+  .market .till{flex-direction:row}
+  #panel.market:not(.atlas) h1{font-size:21px}
+  .market-nav,.market .receipt{padding:5px 10px}
+  .market-nav button,.market .receipt button{min-height:42px;padding-block:3px;font-size:17px}
+  .market .shelves{padding:9px}
+  .market .ware{font-size:clamp(12px,2.3vw,17px)}
+}
