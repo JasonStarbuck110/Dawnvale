@@ -187,30 +187,37 @@ function challengeKeeper(){
   p.run={id:d.id,cave:g.id,rooms:[room],current:0,x:160,y:174,kills:0,keys:0,found:0,xp:0,recent:[]}
   prepareRoom();resume()
 }
-function keeperVictory(){
+function keeperVictory(e){
   const {run,d}=delve,g=grottos[run.cave],state=hollow(g)
   if(state.won||run.done)return
   state.won=true;run.done=true;run.kills=1;delve.aim=null;delve.events=[]
   const mat=vaults[g.id].material,n=mat>=4?1:3
-  p.bag.stock[mat]+=n
   const xp=p.l>=75?0:expeditionXP(d.level,.24),gold=5+Math.floor(d.level/5)
-  run.xp=xp;reward(xp,gold)
-  run.prize=[n+' × '+['Slime resin','Tough hide','Bat wing','Iron ore','Moonstone','Dawn crystal'][mat],gold+' gold',xp+' XP']
+  run.xp=xp;reward(xp)
+  putDrop(e,{stock:{[mat]:n},gold},2)
   save();afterBoss(keeperMenu)
 }
 function keeperMenu(){
   const {d,run}=delve
-  const body=run.done?'<p>'+d.foes[3]+' has opened the tunnel.</p><b>'+run.prize.join(' · ')+'</b><p><button class="gold" onclick="finishKeeper(true)">North exit</button><button onclick="finishKeeper(false)">Grotto</button></p>':
+  const body=run.done?'<p>'+d.foes[3]+' has opened the tunnel.</p><b>'+run.xp+' XP</b><p>'+(groundLoot().length?'<small>Pick up the crowned pouch here or at the exit.</small><button class="gold" onclick="resume()">Gather loot</button>':'')+'<button onclick="finishKeeper(true)">North exit</button><button onclick="finishKeeper(false)">Grotto</button></p>':
     '<p>'+d.foes[3]+' · Lv '+d.level+' · '+d.spell+'</p><small>Dodge with the hotbar. Retreating resets the fight and keeps the seal open.</small><p><button class="gold" onclick="resume()">Fight</button><button onclick="finishKeeper(false)">Retreat</button></p>'
   show(run.done?'Tunnel unlocked':d.name,body+'<button onclick="save();window.title()">Title screen</button>','')
 }
 function finishKeeper(north){
   if(delve?.run.cave==null)return
-  const g=grottos[delve.run.cave]
+  const run=delve.run,g=grottos[run.cave]
   p.run=null;clearDelve()
   p.x=g.x;p.y=g.y+42
+  if(north){
+    const exit=tunnelEnd(g)
+    leaveDrops(run,{x:exit.x+46,y:exit.y})
+  }
   enterCave(g)
   if(north)travelTunnel(g,true)
+  else{
+    leaveDrops(run,{x:108,y:110})
+    save()
+  }
 }
 function grottoJournal(){
   if(delve)return

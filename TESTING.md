@@ -1,3 +1,7 @@
+# Ground loot
+
+Run `python3 tests/drops.py` after building. An optional directory argument saves mobile screenshots. These Chromium checks cover touch and keyboard pickup, an obstructing wall, full potion capacity, save persistence, grouped pickup, equipment and relic rolls, guardian drops, the victory screen, all 20 dungeon entrances and grotto loot. They use controlled drops and accelerated kills. `python3 tests/keepers.py` also checks pickup and tunnel use at all eight north exits.
+
 # Quest rewards
 
 Run `python3 tests/quests.py` after building. The Chromium checks cover story turn-ins, all four errands, 28 regional contracts, incorrect NPCs, grouped payments, save compatibility and reward animation at four screen sizes. Pass an existing directory to capture screenshots. Tests simulate travel and selected objectives, including the last hit on the Demon Lord.

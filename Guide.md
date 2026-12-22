@@ -51,11 +51,19 @@ Forge alternate weapon styles at level 5 from **Hero → Weapon styles** or **In
 
 Potions improve with hero level as before. Carry up to 24 newly acquired potions; old saves above the cap retain their existing stock. Potion use, shortcut use and hotbar use share a 2.5-second cooldown. Purchases and brewing are unavailable while at the carry limit.
 
+## Picking up enemy loot
+
+Tap or click a pouch to walk over and collect it. You can also stand nearby and press **E** or use **Pick up**. One action gathers all pouches within reach. Walking past leaves them on the ground.
+
+Watch for blue pouches from rare foes and crowned pouches from bosses and guardians. Equipment, materials, gold and potions enter your inventory when you collect them. If you already carry 24 potions, the extra ones stay on the ground.
+
+Pouches persist when you save or change rooms. After a boss fight, choose **Gather loot** to return to the room and pick up the rewards. If you leave a dungeon, check beside its gate for unclaimed loot. A grotto keeper’s pouch follows you to the exit you chose.
+
 ## Collecting quest rewards
 
 When a tracked objective is ready, follow the arrow back to the named quest giver. Look for the question mark and choose **Talk**. Report the letter delivery to Father, the four rescued slimes to Elder Mira, and the Demon Lord’s defeat to Captain Fern.
 
-One conversation collects every reward that person owes you. The totals rise and fade at the top of the screen and stay in the dialogue until you close it. Enemy drops, discovery XP and dungeon loot still arrive immediately.
+One conversation collects every reward that person owes you. The totals rise and fade at the top of the screen and stay in the dialogue until you close it. Combat XP and discovery XP still arrive immediately.
 
 ## Expeditions
 

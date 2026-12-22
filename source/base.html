@@ -2846,6 +2846,7 @@ function nearbyTown(radius=294){return towns.findIndex((t,i)=>i!==3&&dist(at(t),
 function interaction(){
   if(delve)return runInteraction()
   if(inside)return roomInteraction()
+  if(groundLoot().some(dropReady))return ['Pick up']
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(p,tunnelEnd(g))<93)
   if(tunnel)return ['Tunnel',tunnel]
   if(overWater(p.x,p.y)&&!p.voyage?.boat)return ['Boat']
@@ -2878,6 +2879,7 @@ function interact(){
   const a=interaction()
   if(!a)return
   let [verb,i]=a
+  if(verb==='Pick up')return pickUpDrops()
   if(verb==='Boat')return launchSkiff()
   if(verb==='Tunnel')return travelTunnel(i,false)
   if(verb==='Explore')return enterCave(i)
@@ -2955,8 +2957,10 @@ function attack(){
 function fieldKill(e,now){
   startFall(e,now)
   e.dead=now+50000;e.dot=null
-  const xp=killXP(e.level),loot=worldDrop(e)
-  note('+'+xp+' XP · '+loot.join(' · '))
+  const xp=killXP(e.level),pack=worldDrop(e)
+  const rare=pack.gear||pack.stock[4]||pack.stock[5]
+  putDrop(e,pack,e.miniboss!=null?2:rare?1:0)
+  note('+'+xp+' XP')
   reward(xp)
   tutorialEvent('kill')
   if(e.kind==='slime'&&e.miniboss==null)freeSlime()
@@ -3321,11 +3325,13 @@ function draw(now){
     let o=npcAt(i);items.push(o);showTown.push(o)
   })
   treasures.forEach(([x,y],id)=>{if(id<25&&!p.loot.includes(id)&&visible(x,y))items.push({x,y,treasure:true})})
+  for(const bag of groundLoot())if(visible(bag.x,bag.y))items.push(bag)
   for(let e of enemies)if(e.h>0&&visible(e.x,e.y))items.push(e)
   items.sort((a,b)=>a.y-b.y)
   for(let o of items){
     anchor(o)
-    if(o.fall)drawFall(o,now)
+    if(o.packs)drawDrop(o,now)
+    else if(o.fall)drawFall(o,now)
     else if(o.img)scenery(o,now)
     else if(o.treasure)chestAt(o,now)
     else drawCharacter(o,now)
@@ -3528,7 +3534,7 @@ function choose(){
   panel.querySelectorAll('#paths button').forEach((btn,i)=>btn.style.setProperty('--vista','url("'+art[['winter','valley','woods'][i]].src+'")'))
 }
 function controls(){
-  return mobile.matches?'Drag the stick or tap the ground to move. Hold your attack to keep fighting. Tap Talk near a villager. Tap a hotbar slot to cast; use the gear button to assign spells.':'Move with WASD, arrow keys or a click. Hold Space to attack. Use E to interact, Q to heal, I for inventory and 1–5 to cast assigned abilities.'
+  return mobile.matches?'Drag the stick or tap the ground to move. Hold your attack to keep fighting. Tap a pouch to collect it or use Pick up nearby. Tap Talk near a villager. Tap a hotbar slot to cast; use the gear button to assign spells.':'Move with WASD, arrow keys or a click. Hold Space to attack. Click a pouch or press E nearby to pick up loot. Use E to interact, Q to heal, I for inventory and 1–5 to cast assigned abilities.'
 }
 function pause(){
   save()
@@ -4480,9 +4486,9 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax){
       path=yield* around(start,goal,boxes)
     }
   }
-  return {walkRoute,walkStep,freePosition}
+  return {walkRoute,walkStep,freePosition,clearLine:(a,b)=>!firstHit(a,b,boxSet)}
 }
-const {walkRoute,walkStep,freePosition}=navigationFor(townBlocks,60,60,WORLD_W-60,WORLD_H-60)
+const {walkRoute,walkStep,freePosition,clearLine}=navigationFor(townBlocks,60,60,WORLD_W-60,WORLD_H-60)
 </script>
 <script>// All coordinates are native art pixels. North fixtures end at y=62 so
 // the actor can cross the entire room in front of the furnishings.
@@ -4875,6 +4881,7 @@ function roomInteraction(){
   if(!inside)return null
   const {x,y,i,kind}=inside
   if(kind==='grotto'){
+    if(groundLoot().some(dropReady))return ['Pick up']
     const lit=inside.lit||(inside.lit=[false,false])
     const k=grottoLamps.findIndex((l,n)=>!lit[n]&&Math.hypot(x-l.x,y-l.y)<14)
     if(k>=0)return ['Light',k]
@@ -4889,6 +4896,7 @@ function useRoom(){
   const action=roomInteraction()
   if(!action)return
   const {kind,i,upper,west}=inside
+  if(action[0]==='Pick up')return pickUpDrops()
   if(action[0]==='Leave')return leaveRoom()
   faceVector(0,-1)
   if(action[0]==='Light'){
@@ -4957,6 +4965,7 @@ function roomPoint(screenX,screenY){
   if(x<0||x>192||y<0||y>143)return
   if(inside.cave){
     const g=inside.cave
+    if(tapDrop({x,y}))return
     if(!p.nooks.includes(g.loot)&&Math.hypot(x-grottoNook.x,y-grottoNook.y)<10){
       inside.target={...grottoNook,action:true};return
     }
@@ -5027,6 +5036,8 @@ function roomAttack(now){
     startFall(b,performance.now())
     inside.bats=bats.filter(a=>a!==b)
     reward(Math.max(1,Math.ceil(killXP(p.l)/2)))
+    putDrop(b,{stock:{[b.kind==='bat'?2:0]:1}})
+    save()
     note(inside.bats.length?(b.kind==='slime'?'A cave slime bursts':'A cave bat falls'):'The cave is quiet. The chest is yours.')
   }else shove(b,inside,strikeForce()*.6)
 }
@@ -5080,7 +5091,8 @@ function moveRoom(dx,dy,dt){
   if(goal&&Math.hypot(goal.x-r.x,goal.y-r.y)<=speed){
     if(r.kind==='grotto'&&rockLine(r.x,r.y,goal.x,goal.y)){r.x=goal.x;r.y=goal.y}
     r.target=null;walking=false
-    if(goal.action)useRoom()
+    if(goal.bag)pickUpDrops(goal.bag)
+    else if(goal.action)useRoom()
   }else if(!goal&&dy>0&&r.y>=124&&Math.abs(r.x-96)<13)leaveRoom()
 }
 // Narrow displays have room above and below the building for a caption.
@@ -5132,6 +5144,7 @@ function drawRoom(now){
   ctx.drawImage(background,0,0)
   if(kind==='grotto'){
     drawCaveChest(now);drawSeal(now)
+    for(const bag of groundLoot())drawDrop(bag,now)
     for(const f of activeFalls(inside,now))drawFall(f,now)
   }
   else{
@@ -7968,7 +7981,7 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
 </script>
 <script>// One record per dungeon. Gold and potions stay in the existing wallet.
 // Each source is evaluated from the same table shown in the drop guide.
-const {initRelics,relicStats,relicSummary,rollLoot,relicBag,lootPanel,relicGoods}=(()=>{
+const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods}=(()=>{
   // Two everyday ingredients, a rare material, a boss material, then the two
   // pieces of equipment, their bonuses [power, health, defense] and art.
   const catalog=[
@@ -8038,16 +8051,23 @@ const {initRelics,relicStats,relicSummary,rollLoot,relicBag,lootPanel,relicGoods
     ][source]
   }
   function rollLoot(d,source){
-    const id=d.id,info=catalog[id],bag=p.relics
+    const pack={gold:0,pots:0,stock:{},relic:{id:d.id,rolls:[]}}
+    for(const [key,chance,n=1] of table(d,source)){
+      if(chance<100&&Math.random()*100>=chance)continue
+      if(key==='gold')pack.gold+=n
+      else if(key==='potion')pack.pots+=n
+      else pack.relic.rolls.push([key,n])
+    }
+    return pack
+  }
+  function takeRelics({id,rolls}){
+    const info=catalog[id],bag=p.relics
     const r=bag.items[id]??={stock:[0,0,0,0],rank:[0,0],radiant:false}
     bag.latest=id
     const drops=[],mats=[0,0,0,0]
     let helm=false
-    for(const [key,chance,n=1] of table(d,source)){
-      if(chance<100&&Math.random()*100>=chance)continue
+    for(const [key,n] of rolls){
       if(typeof key==='number')mats[key]+=n
-      else if(key==='gold'){p.gold+=n;drops.push(n+' gold')}
-      else if(key==='potion'){if(gainPotions(n))drops.push('Potion')}
       else if(key==='ring'){
         if(r.rank[0])mats[2]++
         else {r.rank[0]=1;drops.unshift(info.names[0])}
@@ -8254,7 +8274,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,relicBag,lootPanel,relicGoods
       relicBag(craft,id,notice,list.scrollTop)
     }
   }
-  return {initRelics,relicStats,relicSummary,rollLoot,relicBag,lootPanel,relicGoods}
+  return {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods}
 })()
 </script>
 <script>// Only p.run is serialized. Art, routes, effects and pending input are rebuilt
@@ -8357,9 +8377,10 @@ function clearDelve(){
 function leaveRun(rescued=false){
   if(!delve)return
   if(!rescued&&delve.run.cave!=null)return finishKeeper(false)
-  const {d}=delve
+  const {d,run}=delve
   p.run=null
   clearDelve()
+  if(run.cave==null)leaveDrops(run,{x:d.x+46,y:d.y+78})
   if(rescued){
     p.hp=stats()[1]
     travel(p.home)
@@ -8392,6 +8413,7 @@ function usePassage(dir){
 }
 function runInteraction(){
   const {room,run}=delve
+  if(!delve.victory&&groundLoot().some(dropReady))return ['Pick up','pickup']
   if(run.cave!=null)return run.done?['Exit','keeper']:null
   if(!room.used&&dist(run,centerSpot)<36){
     if(room.kind==='treasure')return ['Open chest','chest']
@@ -8408,14 +8430,18 @@ function runInteraction(){
   return null
 }
 function useRun(){
-  if(delve.run.cave!=null)return keeperMenu()
+  if(delve.victory)return
   const action=runInteraction()
+  if(action?.[1]==='pickup')return pickUpDrops()
+  if(delve.run.cave!=null)return keeperMenu()
   if(!action)return
   const {room,run,d}=delve
   if(action[1]==='return')return leaveRun()
   if(action[1]==='chest'&&!room.used){
     room.used=true;run.found++
-    const drops=rollLoot(d,4)
+    const pack=rollLoot(d,4),drops=takeRelics(pack.relic)
+    if(pack.gold){p.gold+=pack.gold;drops.push(pack.gold+' gold')}
+    if(gainPotions(pack.pots))drops.push('Potion')
     rememberLoot('Treasure',drops)
     save()
     show('Treasure found',pic('chest','portrait')+'<p><b>'+drops.join(' · ')+'</b></p><small>'+run.found+' of '+d.chests+' vaults opened</small><p><button onclick="relicBag()">Relics</button></p>')
@@ -8431,14 +8457,17 @@ function rememberLoot(name,drops){
 }
 function defeatFoe(e){
   startFall(e,performance.now())
-  if(delve.run.cave!=null)return keeperVictory()
+  if(delve.run.cave!=null)return keeperVictory(e)
   const {d,room,run,events}=delve
   const boss=e.role===3
-  const drops=rollLoot(d,e.role)
+  const pack=rollLoot(d,e.role)
+  if(boss)bossSalvage(d,pack)
+  putDrop(e,pack,boss?2:e.role===2?1:0)
   const xp=killXP(e.level,e.role)
   reward(xp,0)
   run.xp+=xp;run.kills++
-  rememberLoot(d.foes[e.role],[...drops,'+'+xp+' XP'])
+  delve.recentTime=0
+  if(!boss)note('+'+xp+' XP')
   events.push({type:'burst',x:e.x,y:e.y-10,t:.48,col:d.tint})
   if(d.id===3)freeSlime()
   if(boss)for(const other of living(room)){
@@ -8449,30 +8478,10 @@ function defeatFoe(e){
     for(const event of events)if(event.hostile)event.t=0
   }
   if(boss){
-    // Boss salvage uses the same inventory as overworld materials.
-    if(!p.clears[d.id]){
-      const extra=d.level<25?16:8; p.gold+=extra; drops.push(extra+' gold · First clear');
-      const potions=gainPotions(d.level<25?2:d.level<45?1:0);if(potions)drops.push(potions+' × Potion');
-      if(d.level<10){p.bag.stock[1]+=2;p.bag.stock[2]+=4;drops.push('2 × Tough hide','4 × Bat wing')}
-      else {const ore=3+Math.floor(d.level/15),moon=2+Math.floor(d.level/25),crystal=1+Math.floor(d.level/25);p.bag.stock[3]+=ore;p.bag.stock[4]+=moon;p.bag.stock[5]+=crystal;drops.push(ore+' × Iron ore',moon+' × Moonstone',crystal+' × Dawn crystal')}
-    }
-    const tier=Math.floor(d.level/5)
-    if(tier===0){
-      const mat=d.id===0?0:1
-      p.bag.stock[mat]+=2;p.bag.stock[2]++;if(gainPotions(1))drops.push('Potion')
-      drops.push(mat?'2 × Tough hide':'2 × Slime resin','Bat wing')
-    }
-    if(tier>=1){
-      const stock=p.bag.stock
-      stock[3]+=2;stock[4]++
-      drops.push('2 × Iron ore','Moonstone')
-      if(tier>=2){stock[5]++;drops.push('Dawn crystal')}
-    }
     p.clears[d.id]++
     run.done=true
     const finale=d.id===19&&p.q===4
     if(finale){p.q=5;p.route=p.track=p.seek=p.expedition.tracking=-1}
-    run.prize=drops
     if(delve.aim)delve.aim=null
     save()
     afterBoss(()=>victoryPanel(finale))
@@ -8613,6 +8622,7 @@ function pointInRun(px,py){
   const x=px*w/innerWidth-ox,y=py*h/innerHeight-oy
   if(x<0||y<0||x>320||y>224)return
   const point={x,y}
+  if(tapDrop(point))return
   const moveTo=(to,action=null)=>{delve.aim={path:nav.walkRoute(run,to),action}}
   delve.sleep=false
   const foe=living(room).map(e=>{
@@ -8697,6 +8707,7 @@ function delveView(){
 }
 function runTask(){
   const {d,room,run}=delve
+  if(groundLoot().some(b=>!b.potionsOnly)&&!living(room).length)return 'Pick up the loot'
   if(run.cave!=null)return run.done?'Tunnel open':d.foes[3]
   if(run.done)return 'Dungeon cleared'
   if(room.tag==='B')return d.foes[3]
@@ -8870,6 +8881,7 @@ function drawDelve(now){
     if(!room.used)for(let i=0;i<4;i++)sparkle(160+17*Math.sin(i*5+now/460),111+16*Math.cos(i+now/630),3,'#fff9ae')
     runText(room.used?(treasure?'Opened':'Rested'):(treasure?'Treasure':'Healing spring'),160,116-size)
   }
+  for(const bag of groundLoot())drawDrop(bag,now)
   for(const actor of [...living(room),...activeFalls(delve,now),run].sort((a,b)=>a.y-b.y)){
     if(actor===run)drawRunHero(now)
     else if(actor.fall)drawFall(actor,now)
@@ -8883,7 +8895,7 @@ function drawDelve(now){
   $text('runInfo',run.cave!=null?'Keeper · Lv '+d.level:run.keys+'/'+d.sigils+' sigils  ·  '+run.found+'/'+d.chests+' vaults')
   const recent=run.recent[0]
   const hint=delve.spellTime>0?d.spell:asleep?(mobile.matches?'Tap an enemy to approach and attack':'Click an enemy or hold Space to attack'):
-    delve.recentTime>0&&recent?recent.drops.join(' · '):runTask()
+    delve.recentTime>0&&recent?pickupSummary(recent.drops):runTask()
   $text('runMessage',hint)
   if(narrow&&run.cave==null){
     const rows=plans[d.id].length
@@ -8933,14 +8945,14 @@ function floorMap(){
 }
 function exitQuestion(){
   if(!delve)return
-  show('Leave '+delve.d.name+'?','<p>You keep your loot and experience. The next visit starts a fresh run.</p><p><button class="gold" onclick="leaveRun()">Leave dungeon</button></p>')
+  show('Leave '+delve.d.name+'?','<p>You keep your experience and collected items. Unclaimed pouches will be left by the entrance.</p><p><button class="gold" onclick="leaveRun()">Leave dungeon</button></p>')
 }
 function victoryPanel(finale){
   const {d,run}=delve
   const text=finale?'<p>The curse over Nightspire lifts. In Briarbrook, Father watches the first sunlight reach the well.</p>'+(storyReady(2)?'<p>Return to Captain Fern in Rosehaven for your reward.</p>':''):''
   show(finale?'The dawn returns':'Dungeon cleared','<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+' defeated</b><br><small>'+d.name+' · Clear '+p.clears[d.id]+'</small></div></div>'+text+
-    '<p><b>'+run.prize.join(' · ')+'</b></p><small>'+run.kills+' foes · '+run.xp+' XP · '+run.found+'/'+d.chests+' vaults opened</small>'+
-    '<p><button class="gold" onclick="leaveRun()">Return outside</button><button onclick="relicBag()">Relics</button><button onclick="resume()">Explore</button></p>','')
+    '<p>Pick up the crowned pouch for your spoils. Any unclaimed loot will wait outside the gate.</p><small>'+run.kills+' foes · '+run.xp+' XP · '+run.found+'/'+d.chests+' vaults opened</small>'+
+    '<p><button class="gold" onclick="resume()">Gather loot</button><button onclick="leaveRun()">Return outside</button><button onclick="relicBag()">Relics</button></p>','')
 }
 function runPause(){
   if(delve?.run.cave!=null)return keeperMenu()
@@ -9618,7 +9630,7 @@ const drawHeroMotion=(()=>{
 </script>
 <script>// The two numeric gear tiers are equipped items. A saved bag keeps every
 // weapon and vest the hero found, even after another piece is equipped.
-const {initBag,inventory,shop,gear,worldDrop,chestDrop}=(()=>{
+const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}=(()=>{
   const grades=['Travel','Silver','Sunsteel','Royal','Dawnsteel','Amber','Frost','Thorn','Star','Lunar','Eclipse','Phoenix','Dawnforged']
   const requires=[1,5,10,15,20,25,30,35,40,45,50,55,60]
   const materials=[
@@ -9648,10 +9660,10 @@ const {initBag,inventory,shop,gear,worldDrop,chestDrop}=(()=>{
     p.bag.stock[id]+=n
     stock.push((n>1?n+' × ':'')+materials[id][0])
   }
-  function findGear(drops,tier){
+  function findGear(drops,tier,roll=Math.random()){
     const possible=[0,1].filter(i=>!p.bag.owned[i].includes(tier))
     if(!possible.length)return collect(drops,tier>=3?5:4)
-    const slot=possible[Math.floor(Math.random()*possible.length)]
+    const slot=possible[Math.floor(roll*possible.length)]
     p.bag.owned[slot].push(tier)
     drops.unshift(gear(slot,tier))
   }
@@ -9661,17 +9673,25 @@ const {initBag,inventory,shop,gear,worldDrop,chestDrop}=(()=>{
     drops.push(n+' gold')
   }
   function worldDrop(enemy){
-    const drops=[],level=enemy.level||1
-    collect(drops,({slime:0,wolf:1,bat:2,golem:3})[enemy.kind]??3)
-    if(level>=4&&Math.random()<.14)collect(drops,4)
-    if(level>=8&&Math.random()<.08)collect(drops,5)
-    // Equipment can fall above the hero's level. It waits in the bag until
-    // the hero reaches the same level required by the corresponding recipe.
-    if(level>=5&&Math.random()<.035)findGear(drops,Math.min(12,Math.floor(level/5)))
-    if(Math.random()<.025&&gainPotions(1))drops.push('Potion')
+    const level=enemy.level||1
+    const mat=({slime:0,wolf:1,bat:2,golem:3})[enemy.kind]??3
+    const stock={[mat]:1},pack={stock}
+    if(level>=4&&Math.random()<.14)stock[4]=1
+    if(level>=8&&Math.random()<.08)stock[5]=1
+    if(level>=5&&Math.random()<.035)pack.gear=[Math.min(12,Math.floor(level/5)),Math.random()]
+    pack.pots=Math.random()<.025?1:0
     const roll=Math.random()
-    findGold(drops,roll<.08?2:roll<.52?1:0)
-    return drops
+    pack.gold=roll<.08?2:roll<.52?1:0
+    if(enemy.miniboss!=null){
+      const extra=level>=10?4:1
+      stock[extra]=(stock[extra]||0)+2
+      pack.gold+=8+Math.floor(level/3)
+    }
+    return pack
+  }
+  function takeGoods(pack,names){
+    for(const [id,n] of Object.entries(pack.stock||{}))collect(names,id,n)
+    if(pack.gear)findGear(names,...pack.gear)
   }
   function chestDrop(index){
     const drops=[];if(gainPotions(1))drops.push('Potion')
@@ -9902,7 +9922,7 @@ const {initBag,inventory,shop,gear,worldDrop,chestDrop}=(()=>{
       shop(trader,tab,feedback,top)
     })
   }
-  return {initBag,inventory,shop,gear,worldDrop,chestDrop}
+  return {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop}
 })()
 </script>
 <script>// Each waystation fits the same plot. The door sits at the bottom center,
@@ -10301,8 +10321,8 @@ const {tutorialStart,tutorialEvent,tutorialTick}=(()=>{
           (touch?'Approach a foe. Hold '+attack+' to strike the nearest enemy.':'Approach a foe. Hold Space to use '+attack+' on the nearest enemy.'),'#hit']
       case 3:
         return ['Your inventory','bag',touch?
-          'Tap Gear, then Inventory. Save drops for crafting.':
-          'Press I to check your inventory. Keep monster drops for crafting.','#menu [aria-label="Gear"]']
+          'Tap the pouch to pick up loot. Check Gear → Inventory.':
+          'Press E near a pouch to pick up loot. Press I for inventory.','#menu [aria-label="Gear"]']
       case 4:
         return ['Choose a path','skills',(touch?'Open Skills.':'Press K for Skills.')+' At level 2, choose '+paths[p.i]+'. Assign active techniques to the hotbar.','#menu [aria-label="Skills"]']
       case 5:
@@ -10746,7 +10766,7 @@ const baseFieldKill=fieldKill;
 fieldKill=function(e,now){
   baseFieldKill(e,now);ensureExpedition();
   if(e.miniboss!=null&&!p.expedition.bosses.includes(e.miniboss)){p.expedition.bosses.push(e.miniboss);e.dead=Infinity;
-    reward(expeditionXP(e.level,.75),8+Math.floor(e.level/3));p.bag.stock[e.level>=10?4:1]+=2;note(e.name+' defeated · Guardian loot')}
+    reward(expeditionXP(e.level,.75));note(e.name+' defeated · Pick up the crowned pouch')}
   else if(e.miniboss==null)expeditionJobs.forEach((j,id)=>{const job=p.expedition.jobs[id];if(job&&!job.done&&!job.prize&&j.type==='hunt'&&expeditionRegion(e.X,e.Y)===j.region&&e.level>=Math.max(1,j.level-5))job.count=Math.min(j.target,job.count+1)});
   completeExpeditions()
 };
@@ -10891,6 +10911,7 @@ canvas.onpointerdown=e=>{
   if(delve)return pointInRun(e.clientX,e.clientY)
   if(inside)return roomPoint(e.clientX,e.clientY)
   const point=worldPoint(e.clientX,e.clientY)
+  if(tapDrop(point))return
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(point,tunnelEnd(g))<60)
   if(tunnel)return headFor(tunnelEnd(tunnel),()=>travelTunnel(tunnel,false))
   const cave=grottos.find(g=>Math.abs(point.x-g.x)<57&&point.y>=g.y-92&&point.y<=g.y+10)

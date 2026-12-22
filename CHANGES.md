@@ -1,3 +1,10 @@
+# Enemy loot on the ground
+
+- Enemies leave animated pouches where they fall. Tap or click one to approach and collect it, or use **Pick up** or **E** nearby.
+- Each pouch keeps its contents across saves. Rare drops have blue pouches and bosses leave crowned ones. Spare potions stay behind when the hero’s pouch is full.
+- Uncollected dungeon loot waits by the entrance after a run. Keeper loot waits at the chosen exit.
+- XP, sigils, quest progress and dungeon clears still count at the moment of defeat.
+
 # Quest rewards
 
 - Return to the quest giver for story rewards, errands and regional contracts. The map, quest arrow and journal point to the hand-in location.
