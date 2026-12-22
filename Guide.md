@@ -25,7 +25,7 @@ Push toward a south-facing cliff edge or pit with the stick or movement keys to 
 | Action | Keyboard / mouse | Touch |
 |---|---|---|
 | Move | WASD, arrows or click terrain | Joystick or tap terrain |
-| Basic attack | Hold Space or select a dungeon foe | Hold Attack or tap a dungeon foe |
+| Basic attack | Press or hold Space, or select a dungeon foe | Tap or hold Attack, or tap a dungeon foe |
 | Cast assigned ability | 1–5 or click a numbered slot | Tap a numbered slot |
 | Assign abilities | Hotbar gear button, Skills → Assign spells, or Hero | Same |
 | Interact | E | Talk / Interact |
@@ -36,6 +36,8 @@ Push toward a south-facing cliff edge or pit with the stick or movement keys to 
 | World map | M | Map |
 | Journal | J | Quest strip |
 | Pause | Escape | Menu |
+
+Basic attacks automatically aim at a reachable enemy. When nobody is in range, attack in the direction you’re moving or facing. You can practice indoors without hurting villagers. A miss uses the usual weapon cooldown. Spells on the hotbar keep their own targeting rules.
 
 The hotbar, spell selection, weapon styles, expeditions and ward puzzles use the original Dawnvale pixel font, squared gold-trimmed frames and hand-drawn pixel-art icons. Icon_Preview.png shows the actual spell and rune sprites rendered from the game code.
 

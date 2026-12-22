@@ -590,11 +590,10 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
   #panel #paths img{height:68px}
 }
 #hud.indoors :is(#questLog,#pot,#shortcuts){display:none}
-#hud.indoors:not(.cave) :is(#status,#hit){display:none}
+#hud.indoors:not(.cave) #status{display:none}
 #hud.cave #status{top:calc(var(--t) + 56px)}
 #leaveRoom{left:var(--l);top:var(--t)}
-#hud.indoors #actions{bottom:var(--b)}
-#hud.indoors #actions #talk{bottom:0}
+#hud.indoors #actions{bottom:calc(var(--b) + 22px)}
 @media(max-width:520px){
   #hud.indoors #menu{flex-direction:row;gap:6px}
   #hud.indoors #leaveRoom{padding:6px 9px;font-size:17px}
@@ -2943,13 +2942,12 @@ function terrainClear(a,b){
 function attack(){
   let now=performance.now()
   if(!p||!overlay.hidden||delve?.victory||now<last)return
-  if(inside)return inside.kind==='grotto'?roomAttack(now):undefined
+  if(inside)return roomAttack(now)
   if(delve)return runAttack(now)
   const range=reach()
   const list=enemies.filter(e=>e.h>0&&dist(p,e)<range&&terrainClear(p,e)).sort((a,b)=>dist(p,a)-dist(p,b))
-  if(!list.length){last=now+380;return note('Move closer to attack')}
+  if(!beginStrike(now,p,list[0],range))return
   tutorialEvent('attack')
-  last=now+attackDelay();strikeUntil=now+300;faceVector(list[0].x-p.x,list[0].y-p.y)
   for(const [e,damage] of combatHits(list)){
     e.h=Math.max(0,e.h-damage);e.hit=now+230
     effects.push({x:p.x,y:p.y-40,u:e.x,v:e.y-32,end:now+530,damage,tint:pathColor()})
@@ -3536,7 +3534,7 @@ function choose(){
   panel.querySelectorAll('#paths button').forEach((btn,i)=>btn.style.setProperty('--vista','url("'+art[['winter','valley','woods'][i]].src+'")'))
 }
 function controls(){
-  return mobile.matches?'Drag the stick or tap the ground to move. Hold your attack to keep fighting. Walk near loot to collect it, or tap it to approach. Tap Talk near a villager. Tap a hotbar slot to cast; use the gear button to assign spells.':'Move with WASD, arrow keys or a click. Hold Space to attack. Walk near loot to collect it, or click it to approach. Use E to interact, Q to heal, I for inventory and 1–5 to cast assigned abilities.'
+  return mobile.matches?'Drag the stick or tap the ground to move. Tap or hold Attack to strike forward. Nearby foes are targeted automatically. Walk near loot to collect it, or tap it to approach. Tap Talk near a villager. Tap a hotbar slot to cast; use the gear button to assign spells.':'Move with WASD, arrow keys or a click. Press or hold Space to strike forward. Nearby foes are targeted automatically. Walk near loot to collect it, or click it to approach. Use E to interact, Q to heal, I for inventory and 1–5 to cast assigned abilities.'
 }
 function pause(){
   save()
@@ -4863,6 +4861,7 @@ function enterRoom(door){
 function clearRoom(){
   if(!inside)return
   inside=null
+  strikeUntil=0
   hud.classList.remove('indoors','cave')
   left=backFacing=sideFacing=false
   resize()
@@ -5027,10 +5026,11 @@ function spawnBat(k){
 }
 function roomAttack(now){
   const bats=inside.bats||[]
-  const list=bats.filter(b=>Math.hypot(b.x-inside.x,b.y-inside.y)<(p.i===1?46:34)).sort((a,b)=>Math.hypot(a.x-inside.x,a.y-inside.y)-Math.hypot(b.x-inside.x,b.y-inside.y))
-  if(!list.length){last=now+380;return}
-  last=now+attackDelay();strikeUntil=now+300;faceVector(list[0].x-inside.x,list[0].y-inside.y)
-  const b=list[0]
+  const range=p.i===1?46:34
+  const b=bats.filter(e=>dist(e,inside)<range&&rockLine(inside.x,inside.y,e.x,e.y))
+    .sort((a,b)=>dist(a,inside)-dist(b,inside))[0]
+  if(!beginStrike(now,inside,b,range))return
+  basicFx([],{x:b.x,y:b.y-10})
   b.h-=Math.max(1,stats()[0]);b.hit=now+220
   if(b.h<=0){
     startFall(b,performance.now())
@@ -5073,7 +5073,7 @@ function moveRoom(dx,dy,dt){
   const length=Math.hypot(dx,dy),speed=dt*63
   walking=length>0
   if(walking){
-    faceVector(dx,dy)
+    if(performance.now()>strikeUntil)faceVector(dx,dy)
     const step=goal?Math.min(length,speed):speed
     const nx=clamp(r.x+dx/length*step,27,165),ny=clamp(r.y+dy/length*step,65,124),before=[r.x,r.y]
     if(r.kind!=='grotto'||!rockHit(nx,ny)){r.x=nx;r.y=ny}
@@ -5171,7 +5171,8 @@ function drawRoom(now){
   if(aim&&!aim.action)ellipse(aim.x,aim.y,5,2,'#fff9cdb0')
   const x=Math.round(inside.x),v=Math.round(inside.y)
   ellipse(x,v,9,3,'#48203262')
-  drawHeroMotion(x,v,24,now,false)
+  drawHeroMotion(x,v,24,now)
+  FX.render(now,false,inside)
   drawPickupFlights(now)
   ctx.resetTransform()
   refreshHUD()
@@ -8482,12 +8483,7 @@ function runAttack(now){
   const chosen=delve.aim?.foe
   const list=living(room).filter(e=>dist(e,run)<reach+(e.role===3?14:4)&&delve.nav.clearLine(run,e))
     .sort((a,b)=>a===chosen?-1:b===chosen?1:dist(run,a)-dist(run,b))
-  if(!list.length){
-    if(living(room).length){last=now+245;note('Move closer or tap an enemy')}
-    return
-  }
-  last=now+attackDelay();strikeUntil=now+300
-  faceVector(list[0].x-run.x,list[0].y-run.y)
+  if(!beginStrike(now,run,list[0],reach))return
   for(const [e,damage] of combatHits(list)){
     if(!e.h)continue
     const endY=e.y-(e.role===3?24:12)
@@ -10295,7 +10291,7 @@ const {tutorialStart,tutorialEvent,tutorialTick}=(()=>{
       case 2:
         return ['First battle','slime',g.attacked?
           (touch?'Keep attacking until the foe falls. Tap the potion to heal.':'Keep attacking until the foe falls. Press Q to drink a potion.'):
-          (touch?'Approach a foe. Hold '+attack+' to strike the nearest enemy.':'Approach a foe. Hold Space to use '+attack+' on the nearest enemy.'),'#hit']
+          (touch?'Hold '+attack+' to attack forward. Move close to auto-aim.':'Hold Space to use '+attack+' forward. Move close to auto-aim.'),'#hit']
       case 3:
         return ['Your inventory','bag',touch?
           'Walk near items to collect them. Check Gear → Inventory.':
@@ -10889,6 +10885,7 @@ window.onkeydown=e=>{
   keys[k]=1
   if(!e.repeat){
     if(/^[1-5]$/.test(k)){e.preventDefault();useHotSlot(Number(k)-1);return}
+    if(k===' ')attack()
     if(k==='e')interact()
     if(k==='q')drink()
     if(k==='m')mapPanel()
