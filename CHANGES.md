@@ -1,0 +1,14 @@
+# Dawnvale — Storm & Wilds update
+
+1. **Footprints** — grass prints on grass, ripples in water, snow prints in the Frost Peaks, dust on dirt paths.
+2. **Real spell effects** — every spell now has its own damage, range, shape and status (stun, slow, burn, poison, shock, vulnerable). Bosses resist stun and slow.
+3. **Relics scale with the dungeon** — power, HP and defense follow the dungeon level, and each relic has a tier name (Crude … Legendary).
+4. **Spell visuals** — Storm basic attacks and spells fire a chained lightning bolt that arcs between foes, plus sky bolts, thunderheads, fireballs, meteors, novas, rain and more.
+5. **Visible gear** — hat, robe or armour and weapon recolour by grade; relics have class-specific artwork.
+6. **Enemy variety** — 13 new overworld enemies and 3 variants, spawned by region and level band. Slimes belong to the early game only. Casters (wisp, imp) shoot from range; boars charge.
+7. **More spells** — 6 spells per path and 3 per class, with 27 new icons.
+8. **Animation** — enemies squash, stride, lunge, flap and sway. Trees, bushes, reeds and wheat sway in the wind.
+9. **Landscape** — Hollowrift Gorge (rope bridge), Veilfall Pool (waterfall with a bridge), the Elderwood (giant trees), Verdant Tangle (jungle) and Cloudperch (a village in the sky).
+10. **Hidden dungeons** — no road spurs; entrances are camouflaged. Walk close to discover one. The atlas shows a rumour marker until then. Demon Castle stays visible.
+
+Build: `python3 tools/build.py fx spells combat gear enemies world setpieces` (needs `scratch/base.html`; sources are in `source/`).

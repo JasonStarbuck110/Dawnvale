@@ -1,0 +1,5 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path='/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args=['--no-sandbox']);page=b.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.set_content((Path(__file__).resolve().parents[1]/'Dawnvale.html').read_text());page.wait_for_function('typeof ready!=="undefined" && ready',timeout=60000)
+ result=page.evaluate('''()=>{let checks=[];for(const [x,y,w,h] of terraces.filter(t=>t[4]===2).slice(0,9)){const top={x:x+w*tileUnit/2,y:y+h*tileUnit/2},start={x:top.x,y:y+(h+17)*tileUnit};let a={...start};for(const z of walkRoute(start,top))walkStep(a,z.x-a.x,z.y-a.y);checks.push(dist(a,top)<.01&&elevationAt(top.x,top.y)===2&&!terrainClear(start,top));}return {caches:summitRewards.length,grottos:grottos.length,cacheRoutes:checks, rearPasses:terraces.filter(t=>t.rear).length}}''');print(result,errors);assert all(result['cacheRoutes']) and not errors;b.close()

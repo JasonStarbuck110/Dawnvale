@@ -1,0 +1,73 @@
+# Cave Routes addendum
+Run `python3 tests/grotto-and-routes.py` and `python3 tests/geography.py` (Playwright with Chromium). Results for this release: grotto rooms 8/8, 715 in-room paths with none stuck, 300 sample routes averaging 0.6 ms; geography suite passed. Earlier logs below describe earlier builds.
+
+# Highlands verification
+
+These checks ran in headless Chromium with the packaged game code. The current logs are routes.log, play.log and texture.log in tests/logs. Other logs came from the uploaded archive.
+
+- Run `python tests/geography.py` for the connected routes check. It traces a conservative 24-unit grid back to Briarbrook with the movement collision solver and uses the game's pathfinder for local approaches. All 20 gates, 14 outposts, 24 wards, seven towns and 33 reward locations passed. The test opened all 33 rewards and checked the eight grotto payouts again after reload. All 249 stairs, 48 rear passages, 177 road and gate trail segments and 297 enemy spawn positions passed.
+- Run `python tests/play.py` for simulated touch entry, chest opening, return and map checks at 390×844, 844×390, 320×568, 667×375, 768×1024 and 1366×768. The test also exercises each class near a cliff. Pass the old Mountain Passes HTML as an argument to include the legacy save test. An Archer save retained progress, items, gear, loot IDs and hotbar assignments.
+- Run `python tests/texture.py` for deterministic terrain. Eight regional tiles re-rendered identically after cache eviction. All 320,000 patch samples matched when computed separately and in larger regions.
+
+These tests require Python with Playwright and Chromium. Adjust the executable path in the scripts for other installations. The checks do not establish physical iOS or Android performance, visual quality at every point, a complete campaign, or every weapon and encounter combination. Fresh chunk generation may cause a brief pause on slower hardware.
+
+## Historical Arsenal results
+
+These older results are from the Arsenal build. The test harness runs the game's JavaScript in a simulated DOM with native Canvas; movement, combat, state updates, XP, loot, equipment and dungeon generation use real engine code. It accelerates time and automates targeting, stat allocation, skill learning, crafting, potion use, and simulated purchases. It does not measure a human playthrough's duration.
+
+## Campaign results
+
+The earlier Frontier build required 66, 67 and 66 clears in the corresponding baseline simulations. All six updated runs defeated the level-65 Demon Lord and finished at level 63 without changing the existing 20 dungeon locations or their recommended levels.
+
+| Class/path | Simulation | Dungeon clears | Final level | Gold | Potions |
+|---|---|---:|---:|---:|---:|
+| Fire Mage | Basic attacks, original seed | 22 | 63 | 603 | 1 |
+| Knight | Basic attacks, original seed | 22 | 63 | 544 | 5 |
+| Sharpshooter | Basic attacks, original seed | 22 | 63 | 993 | 17 |
+| Water Mage | Active abilities + contract acceptance, new seed | 22 | 63 | 1009 | 20 |
+| Paladin | Active abilities + contract acceptance, new seed | 22 | 63 | 974 | 21 |
+| Rogue | Active abilities + contract acceptance, new seed | 22 | 63 | 1058 | 20 |
+
+The active-ability runs cast available combat abilities and guard/heal when appropriate. They accepted unlocked regional contracts from visited settlements, but did not deliberately complete every optional hunt, ruin or guardian quest. A player who completes more optional content may require fewer repeat clears. The five-slot assignments themselves were checked separately.
+
+## Functional and responsive checks
+
+89 assertions passed, including:
+- The five default slots, empty slots, ability swapping, number-key activation, cooldown gating and saved custom loadouts.
+- Old save migration, including absence of the new hotbar/expedition/style fields.
+- Unlock and assignment of all nine specializations' final techniques; activation and effect of each ultimate.
+- Dodge movement and brief immunity; shared potion cooldown, carry cap, and preservation of legacy over-cap stock; class guard and Water healing.
+- Weapon style costs, unlocks, damage and attack speed.
+- Hunt acceptance, actionable tracking, completion based on field kills, accessible ward points, correct and wrong rune sequences, one-time guardian rewards, and reload persistence.
+- Viable field hunt populations for all seven regions; guardian warning telegraphs; a Clockwork Vault trap warning.
+- Dungeon canvas rendering at 320×568, 390×844, 768×1024, 667×375, 844×390 and 1366×768.
+- Level 59 entry rejection at Demon Castle; level 65 Demon Lord generation.
+
+New hotbar controls use at least 44px touch targets and separate the bottom-center row from the joystick/attack controls in portrait layouts. Hotbar assignment uses a scrollable dialog and does not require dragging or right-clicking.
+
+## Reproduce
+
+Node 24 and @napi-rs/canvas 0.1.100 were used. From the tests folder, run npm install, then npm run check, npm run mage, npm run swordsman, or npm run archer. For an active-ability run on macOS/Linux:
+
+    ACTIVE=1 CONTRACTS=1 PATHIDX=1 SEED=314 node advanced.cjs 0
+
+In PowerShell set environment variables with $env:ACTIVE='1', $env:CONTRACTS='1', $env:PATHIDX='1', $env:SEED='314', then run node advanced.cjs 0. Paths use indices 0, 1, 2; class indices 0, 1, 2 mean Mage, Swordsman, Archer.
+
+Raw logs are in tests/logs. campaign.cjs is the original automation body consumed by advanced.cjs; use advanced.cjs to run the simulated environment rather than executing campaign.cjs directly.
+
+## Remaining work
+
+A normal interactive browser was not available in this workspace, so CSS geometry was designed for standard mobile sizes and canvas rendering was tested with simulated viewports. Actual interactive browser layout and physical touch-device testing remain unverified, as do real-time manual pacing and independent human difficulty. Terrain and existing dungeon art were preserved; no full-world visual inspection was performed. Separate potion tiers, substantially expanded regional narrative scenes, and bespoke postgame dungeons remain future work.
+
+## Pixel-art interface revision
+
+The revision retains the balance and save logic from Adventurer's Arsenal. New UI styling uses the existing Dawnvale pixel font, square enamel frames, purple/slate panels, and gold borders. The new 20×20 sprite painter creates distinct iconography for all 33 active class and specialization spells, plus dodge, empty slots, settings, weapon styles, contract types and runes. The potion keeps its original game sprite. Icon_Preview.png is an actual rendered sprite atlas (not a live browser screenshot).
+
+The expanded verification passed **105 assertions**: the original 89 plus 16 new UI checks, including distinct spell PNGs across all nine specializations, accessible slot numbering, assignment panel markup, weapon and regional job cards, contract progress indicators, and rune controls. All three baseline full campaigns were rerun on the polished HTML. Each again defeated the boss at level 63 in 22 dungeon clears, with identical final gold and potion counts to the baseline table above. The existing six simulated viewport canvas checks passed again. CSS placement and physical touch-device appearance still require native browser/device inspection.
+
+## Storm & Wilds additions
+- `tools/foetest.py` / `foesheet.py` — roster spawn counts and sprite sheet.
+- `tools/walktest.py` — footprints. `tools/hiddentest.py` — hidden gates and atlas.
+- `tools/sitetest.py`, `tools/colltest.py` — set pieces render and collide; bridges are crossable.
+- `tools/delvetest.py` — casts every spell inside a dungeon. `tools/icons.py` — spell icon sheet.
+- `tests/routes.js` now checks gates are hidden until discovered, then reachable once found.

@@ -1,0 +1,1 @@
+{"name":"dawnvale-arsenal-tests","private":true,"version":"1.0.0","dependencies":{"@napi-rs/canvas":"0.1.100"},"scripts":{"check":"node advanced.cjs check","mage":"node advanced.cjs 0","swordsman":"node advanced.cjs 1","archer":"node advanced.cjs 2"}}

@@ -1,0 +1,89 @@
+# Dawnvale — Highlands
+
+Open **Dawnvale.html** in a current browser. The game is self-contained and works offline. Back up your previous copy before updating. To reuse a local browser save, replace the prior file at the same location (browser file-URL storage can differ by path and browser). The new systems initialize automatically in older saves.
+
+## A first trip into the highlands
+
+Leave Briarbrook by the east road. When you reach the first roadside chest, turn northeast across the meadow. Look for a gold crystal over a dark arch in the south face of the ridge. This is Lantern Grotto. Tap the entrance or walk up from below and press E. Approach the chest and press E again, or tap it. Walk out through the steps at the bottom, or choose Leave.
+
+Each of the eight grottos has one reward per save. A cleared entrance stays open. Saving inside places you just outside the arch on your next visit. The nine summit caches are separate rewards. Take the broad steps to reach them.
+
+The main stairway through a large range leads to a pass between two higher peaks. The smaller side stairs lead to the shoulders. Look for mountain symbols on the world map. Pits block movement, shallow pools slow travel, and the boat still appears on rivers. Grass, petals, leaves, frost, shell beds and cart tracks are visual details.
+
+Keep a copy of both your previous game file and your browser profile. Saves live in browser storage. Downloading a game does not copy your progress between browsers or devices.
+
+## Controls
+
+| Action | Keyboard / mouse | Touch |
+|---|---|---|
+| Move | WASD, arrows or click terrain | Joystick or tap terrain |
+| Basic attack | Hold Space or select a dungeon foe | Hold Attack or tap a dungeon foe |
+| Cast assigned ability | 1–5 or click a numbered slot | Tap a numbered slot |
+| Assign abilities | Hotbar gear button, Skills → Assign spells, or Hero | Same |
+| Interact | E | Talk / Interact |
+| Heal | Q, Potion button or assigned Potion | Potion button or assigned Potion |
+| Character | H | Hero / status |
+| Skill tree | K | Skills |
+| Inventory | I | Gear → Inventory |
+| World map | M | Map |
+| Journal | J | Quest strip |
+| Pause | Escape | Menu |
+
+The hotbar, spell selection, weapon styles, expeditions and ward puzzles use the original Dawnvale pixel font, squared gold-trimmed frames and hand-drawn pixel-art icons. Icon_Preview.png shows the actual spell and rune sprites rendered from the game code.
+
+The bottom-center hotbar has five slots. Pick a slot, choose an unlocked ability, then use it directly in combat. Choosing an ability already in a different slot swaps the two assignments. Clear a slot to leave it empty, or reset defaults. New path spells can automatically populate uncustomized slots. The number over a dimmed icon indicates remaining cooldown seconds. On portrait phones, movement and attack controls are above the hotbar.
+
+Dodge is available from level 1 (4-second cooldown). It moves in your current direction, toward your movement target, or away from a nearby foe if stationary. It provides a short damage-immunity window. Every class has two active techniques. Specializations add three active techniques unlocked by learning the appropriate skill nodes at levels 2, 16 and 40. Ability cooldowns are shared regardless of slot and persist across saves using elapsed clock time.
+
+## Builds and equipment
+
+The original specialization attacks and passive bonuses still work. New spells are independent active abilities, such as Firestorm, Healing Rain, Shield Slam, Radiant Sweep, Deadeye and Nightshade.
+
+Forge alternate weapon styles at level 5 from **Hero → Weapon styles** or **Inventory → Gear → Weapon styles**. Styles change damage, attack delay and reach while preserving the equipped gear's level tier. The balanced starter style is free; each alternate style costs three slime resin, three tough hide and 12 gold to unlock permanently.
+
+Potions improve with hero level as before. Carry up to 24 newly acquired potions; old saves above the cap retain their existing stock. Potion use, shortcut use and hotbar use share a 2.5-second cooldown. Purchases and brewing are unavailable while at the carry limit.
+
+## Expeditions
+
+Open the journal and select **Regional expeditions**, or visit a town's NPC or an outpost and select **Regional jobs**. There are 28 regional contracts (four per settlement) in seven regions:
+- Road patrols: defeat local ordinary enemies.
+- Dungeon contracts: clear the named dungeon.
+- Ward contracts: solve the rune inscription at the named ruin.
+- Guardian contracts: defeat a named roaming miniboss.
+
+Visit a settlement to unlock its board. Jobs can be accepted up to five levels below their recommended level. Completion rewards are automatic. Previous dungeon clears, restored wards and defeated guardians count; hunts count kills after accepting. Select Track to follow a job, and Main story to restore the normal quest arrow.
+
+There are 24 restorable wards, seven named guardians, and special warning-circle traps in the keeper rooms of Clockwork Vault, Glacier Hall, Mirage Tomb and Veil Labyrinth. Guardians and traps mark the ground before impact, giving you time to dodge. Restored wards and defeated guardians are remembered in the save.
+
+First-time dungeon clears grant substantially more XP and supply caches, so early equipment upgrades remain viable while reducing repetitive dungeon farming. Town and outpost discovery also awards XP. Repeated clears retain their original reduced XP.
+
+## Dungeon progression
+
+| Recommended level | Dungeon | Boss level |
+|---:|---|---:|
+| 1 | Briarbrook Sewers | 4 |
+| 4 | Whisper Crypt | 7 |
+| 7 | Saltwind Grotto | 10 |
+| 10 | Sunken Abbey | 13 |
+| 13 | Ember Burrows | 16 |
+| 16 | Ashen Forge | 19 |
+| 19 | Honeycomb Hollow | 22 |
+| 22 | Thornroot Den | 25 |
+| 25 | Clockwork Vault | 28 |
+| 28 | Crystal Mine | 31 |
+| 31 | Goblin Fortress | 34 |
+| 34 | Moonpetal Shrine | 37 |
+| 37 | Starfall Archive | 40 |
+| 40 | Glacier Hall | 43 |
+| 43 | Skyfall Spire | 46 |
+| 46 | Veil Labyrinth | 49 |
+| 49 | Blackwake Hold | 52 |
+| 52 | Slime Castle | 55 |
+| 56 | Mirage Tomb | 59 |
+| 60 | Demon Castle | 65 |
+
+Demon Castle still requires level 60 and Captain Fern's quest. The level cap remains 75. Enemy levels increase with distance from Briarbrook.
+
+## Verification and limitations
+
+See TESTING.md in the release pack for the tested scenarios. The automated harness executes the actual game JavaScript with a simulated DOM and native canvas rendering. It verifies logic and responsive viewport calculations, but does not replace interactive browser layout testing, physical touch-device testing or an uninterrupted manual playthrough.
