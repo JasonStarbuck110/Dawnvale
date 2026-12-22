@@ -1,3 +1,9 @@
+# Shops and wandering traders
+
+- All 35 merchants carry different selections of ten items. Browse square cards over a regional landscape and check prices and requirements before trading.
+- Buy local foods, discounted crafting supplies, three-potion packs and common ingredients from dungeons you have visited. Silver gear still requires level 5.
+- The item grid scrolls independently on phones, keeping your gold and the trade button visible. See the [shop guide](Guide.md#shops-and-wandering-traders).
+
 # Dungeon mechanics
 
 - Each dungeon has a signature mechanic in combat rooms. Check the gate or pause menu for its rule and the [visual guide](Guide.md#dungeon-mechanics) for all twenty.

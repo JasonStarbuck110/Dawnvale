@@ -1126,6 +1126,131 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
   .quest-float{column-gap:10px;font-size:18px}
 }
 </style>
+<style>/* Only the stock scrolls. Keep the balance, tabs and transaction in reach. */
+#overlay:has(.market){background:#100e234f}
+body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
+#panel.market:not(.atlas){
+  --gap:12px;--cols:5;--trim:#e6a85b;
+  display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  width:min(910px,100vw - var(--l) - var(--r));overflow:hidden;padding:0;
+  font:20px/1.1 var(--pixel);text-shadow:0 2px #191328;
+  border:3px solid #ffda8b;
+  background:linear-gradient(#17203833,#1521386b),var(--scene) center/cover,#23243d;
+  box-shadow:0 0 0 3px #372032,0 0 0 5px #b27142,0 0 0 8px #231727,0 12px 0 5px #20152a80
+}
+.market .awning{
+  height:30px;position:relative;z-index:1;
+  background:linear-gradient(#fffcad44 0 14%,transparent 14% 65%,#68233648 65% 81%,#310f34a6 81%),
+    repeating-linear-gradient(90deg,#f3cc87 0 4%,#ffebac 4% 10%,#ad3345 10% 14%,#dc4e4d 14% 20%);
+  background-size:100% 100%,50% 100%;
+  mask:linear-gradient(black 0 0) center top/100% 86% no-repeat,
+    repeating-linear-gradient(90deg,transparent 0 .55%,black .55% 4.45%,transparent 4.45% 5%)
+}
+.market .counter,.market-nav,.market .receipt,.market .till,.market .till span,.market .price,
+.market-nav button,.market .receipt button{display:flex;align-items:center;gap:8px}
+.market .counter{
+  background:linear-gradient(#482033 8px,#883a3e 8px 12px,#70313d 12px 92%,#492139 92%);
+  margin-top:-6px;padding:12px 18px 6px;gap:14px;border-bottom:3px solid var(--trim)
+}
+.market .counter>img{width:64px;height:64px;filter:drop-shadow(0 3px #31172a)}
+.market .sign,.market .receipt>div{margin-right:auto;text-align:left;min-width:0}
+#panel.market:not(.atlas) h1{margin:0;font:30px/1.1 var(--pixel);border:none;background:none;padding:0}
+.market .sign span{color:#ffedcf;font-size:18px}
+.market .till{gap:14px}
+.market .till span{
+  justify-content:center;min-width:102px;background:#261e33;color:#ffe094;
+  box-shadow:inset 0 2px #140f1f,0 2px #ad5950;padding:7px 10px
+}
+.market .till img,.market .receipt img,.market-nav img{width:24px;height:24px}
+.market button[data-tab=back]{width:44px;height:44px;background:#9c3540;font-size:29px;padding:0}
+.market-nav{padding:10px 20px;gap:12px;background:#19192fb8;box-shadow:0 2px #ffdc8e55}
+.market-nav button,.market .receipt button{justify-content:center;min-width:125px;padding:6px 16px;font:20px var(--pixel)}
+.market-nav [aria-pressed=true]{color:#43222a;background:linear-gradient(#ffe998 50%,#ffc657 50%);text-shadow:0 2px #fff6bf;box-shadow:inset 0 0 0 2px #b76a32,var(--shadow)}
+.market-nav button:last-child{margin-left:auto}
+.market .shelves{
+  display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:max-content;align-content:start;
+  padding:20px;gap:var(--gap);min-height:0;min-width:0;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#efbd6c #251931;touch-action:pan-y;min-block-size:min(150px,20dvh)
+}
+.market .ware{
+  position:relative;width:100%;aspect-ratio:1;min-height:auto;min-width:0;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+  padding:6% 2% 5%;border:2px solid #b99875;font:clamp(16px,2.2vw,20px)/1 var(--pixel);
+  background:radial-gradient(ellipse at 50% 30%,#5c7898aa,transparent 56%),linear-gradient(#27354cec,#1e1b36f7);
+  box-shadow:inset 0 0 0 3px #11132c, inset 0 0 0 5px #8a8e9c59,0 3px #140f23,0 0 0 2px #261b33
+}
+.market .ware[aria-pressed=true]{
+  background:radial-gradient(ellipse at 50% 30%,#879794bb,transparent 53%),linear-gradient(#496374,#23324a);
+  border-color:#ffffb4;
+  box-shadow:inset 0 0 0 2px #904425,inset 0 0 0 4px #ffbd4d,0 0 0 2px #25172c,0 0 0 4px #ffbc41
+}
+.market .ware>img,.market .trio{height:47%;width:65%;margin:auto;filter:drop-shadow(0 4px #100e2044)}
+.market .trio{position:relative;display:flex;align-items:flex-start;justify-content:center}
+.market .trio img{width:48%;height:80%}
+.market .trio img:last-child{position:absolute;bottom:0}
+.market .ware.weapon>img{transform:scale(1.36)}
+.market .ware-name{display:grid;align-items:center;height:2em}
+.market .price{color:#ffdb73;gap:4px}
+.market .price img{height:1em;width:1em}
+.market .stamp{
+  position:absolute;top:3px;right:3px;z-index:1;padding:2px 5px 3px;
+  color:#ffdf98;background:#703043;box-shadow:0 2px #18142c;font-size:.8em
+}
+.market .deal{background:#176653;color:#bcffca}
+.market .bare{grid-column:1/-1;justify-self:center;align-self:center;background:#1a1a32eb;padding:18px}
+.market .receipt{padding:14px 20px;border-top:3px solid var(--trim);background:#21213a;box-shadow:inset 0 4px #392c43}
+.market .receipt strong{display:block;font-weight:normal;color:#ffe193;font-size:1.15em}
+.market .receipt button{min-width:160px;min-height:50px}
+.market .receipt button:disabled{background:#353954;border-color:#88899b;color:#eee3d8;text-shadow:0 2px #17152b;opacity:1;box-shadow:var(--rim)}
+@media(max-width:760px){
+  #panel.market:not(.atlas){--gap:10px;--cols:4;font-size:17px}
+  .market .shelves{padding:14px}
+  .market .counter,.market-nav,.market .receipt{padding-inline:12px;gap:8px}
+  .market .till{gap:5px}
+  .market .till span{min-width:0;padding:6px}
+  .market-nav button,.market .receipt button{font-size:17px;min-width:95px;padding:5px 9px;gap:4px}
+  .market .counter>img{width:48px;height:48px}
+  #panel.market:not(.atlas) h1{font-size:23px}
+}
+@media(max-width:550px){
+  #panel.market:not(.atlas){--cols:3;--gap:8px;font-size:16px}
+  .market .awning{height:21px}
+  .market .till{flex-direction:column;align-items:stretch;gap:2px}
+  .market .till span{padding:2px 5px;gap:3px;font-size:14px}
+  .market .till img,.market-nav img,.market .receipt img{width:18px;height:18px}
+  .market .counter,.market-nav,.market .receipt{gap:7px;padding-inline:8px}
+  .market .counter>img{width:38px}
+  #panel.market:not(.atlas) h1{font-size:19px}
+  .market .sign span{font-size:14px}
+  .market-nav button{flex:1;min-width:0;padding:5px}
+  .market-nav button:last-child{flex:1.45}
+  .market .shelves{padding:10px}
+  .market .ware{font-size:clamp(13px,3.85vw,17px)}
+  .market .receipt{padding-block:8px;min-height:78px}
+  .market .receipt button{max-width:108px}
+}
+@media(min-width:761px){
+  .market .shelves{padding:22px}
+}
+@media(max-width:359px){
+  .market .counter>img,.market-nav img{display:none}
+  .market .ware{font-size:12px}
+  .market .receipt{font-size:14px}
+}
+@media(max-height:520px) and (min-width:480px){
+  #panel.market:not(.atlas){--cols:5;--gap:9px;font-size:16px}
+  .market .awning{height:14px}
+  .market .counter{padding:8px 10px 2px}
+  .market .counter>img{width:44px;height:44px}
+  .market .sign span{font-size:15px}
+  .market .till{flex-direction:row}
+  #panel.market:not(.atlas) h1{font-size:21px}
+  .market-nav,.market .receipt{padding:5px 10px}
+  .market-nav button,.market .receipt button{min-height:42px;padding-block:3px;font-size:17px}
+  .market .shelves{padding:9px}
+  .market .ware{font-size:clamp(12px,2.3vw,17px)}
+}
+</style>
 </head>
 <body>
 <canvas id="world" aria-label="Dawnvale overworld"></canvas>
@@ -7993,7 +8118,7 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
 </script>
 <script>// One record per dungeon. Gold and potions stay in the existing wallet.
 // Each source is evaluated from the same table shown in the drop guide.
-const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods}=(()=>{
+const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName}=(()=>{
   // Two everyday ingredients, a rare material, a boss material, then the two
   // pieces of equipment, their bonuses [power, health, defense] and art.
   const catalog=[
@@ -8186,6 +8311,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
 
   // The merchant debits the same stacks that crafting uses. No gold can be
   // gained from materials until a shop or a travelling trader is reached.
+  const ingredientName=(id,index)=>catalog[id].materials[index]
   function relicGoods(){
     return Object.entries(p.relics.items).flatMap(([id,{stock}])=>
       catalog[id].materials.map((name,index)=>({
@@ -8288,7 +8414,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
       relicBag(craft,id,notice,list.scrollTop)
     }
   }
-  return {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods}
+  return {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName}
 })()
 </script>
 <script>// Only p.run is serialized. Art, routes, effects and pending input are rebuilt
@@ -9822,7 +9948,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
       const n=p.bag.stock[i]
       return n?row(icon('material',i),name+' ×'+n,from):''
     }).join('')
-    return potion+'<h2>Materials</h2>'+(stock||'<small>Collect resin from three slimes to brew a potion.</small>')+
+    return potion+foodRows()+'<h2>Materials</h2>'+(stock||'<small>Collect resin from three slimes to brew a potion.</small>')+
       '<small>Craft equipment from materials, or sell them to a merchant. Dungeon materials are in Relics.</small>'
   }
   function equipment(){
@@ -9868,6 +9994,15 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
         const before=p.hp
         if(!drink())return inventory(tab,'Potion is recharging',top)
         feedback='Restored '+(p.hp-before)+' HP'
+      }else if(action==='eat'){
+        const i=ids[0]
+        if(!p.bag.food?.[i]||p.hp>=stats()[1])return
+        if(!canHeal())return inventory(tab,'Healing is recharging',top)
+        const before=p.hp
+        restore(foods[i].heal)
+        p.bag.food[i]--
+        startHealTimer()
+        feedback='Restored '+(p.hp-before)+' HP'
       }else if(action==='equip'){
         const [slot,tier]=ids
         if(!p.bag.owned[slot]?.includes(tier)||p.l<requires[tier])return
@@ -9890,46 +10025,199 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
     if(trader)return !inside&&traders.includes(trader)&&dist(p,trader)<125
     return inside?.kind==='shopfront'&&roomInteraction()?.[0]==='Shop'
   }
-  function shop(trader=false,tab='buy',message='',scroll=0){
-    if(!atMerchant(trader))return
-    const offers=[{image:pic('potion'),name:'Health potion',info:'Restores '+potionHeal()+' HP',cost:8,
-      available:()=>p.pots<POTION_CAP,buy:()=>gainPotions(1)}]
-    for(const slot of [0,1]){
-      const owned=p.bag.owned[slot].includes(1)
-      offers.push({image:itemIcon(slot,1),name:gear(slot,1),cost:slot?85:90,
-        info:bonus(slot,1)+' · '+(owned?'Owned':'Requires Lv 5'),
-        available:()=>p.l>=5&&!p.bag.owned[slot].includes(1),
-        buy:()=>{p.bag.owned[slot].push(1);if(p.gear[slot]<1)p.gear[slot]=1}})
-    }
-    const forSale=materials.map(([name,,price],i)=>({name,price,image:icon('material',i),stock:p.bag.stock,index:i}))
-    forSale.push(...relicGoods())
-    let content
-    if(tab==='sell'){
-      content=forSale.map(({image,name,stock,index,price},i)=>stock[index]>0?
-        row(image,name+' ×'+stock[index],price+' gold each',button('sell-'+i,'Sell one')):'').join('')||
-        '<small>You have no materials to sell. Defeat enemies to find some.</small>'
-    }else{
-      content=offers.map((o,i)=>row(o.image,o.name,o.info,button('buy-'+i,o.cost+' gold',p.gold>=o.cost&&o.available()))).join('')+
-        '<small>New gear equips if stronger. Craft higher tiers or find them in chests and enemy drops.</small>'
-    }
-    menu(trader?trader.name:towns[inside.i][2]+' shop',[['buy','Buy'],['sell','Sell'],['inventory','Inventory']],tab,content,message,scroll,(action,ids,top)=>{
-      if(!atMerchant(trader))return resume()
-      if(action==='inventory')return inventory()
-      if(!ids.length&&(action==='buy'||action==='sell'))return shop(trader,action)
-      let feedback
-      if(action==='buy'){
-        const o=offers[ids[0]]
-        if(!o?.available()||p.gold<o.cost)return
-        p.gold-=o.cost;o.buy();applyGear();feedback='Bought '+o.name
-      }else if(action==='sell'){
-        const o=forSale[ids[0]]
-        if(!o||o.stock[o.index]<=0)return
-        o.stock[o.index]--;p.gold+=o.price;feedback='Sold '+o.name+' · +'+o.price+' gold'
-      }else return
-      save()
-      shop(trader,tab,feedback,top)
+  // Part of the inventory closure. Only food counts are added to the save.
+  const foods=[
+    ['Orchard apple',10,3,[
+      '.......ggg','.....bggg','.....b.g','..rrr.brrr',
+      '.rwwrrrrrrr','rwwrrrprrrrp','rwrrrrrrrrrp','rrrrrrrrrrrp',
+      'rrrrrrrrrrpp','.rrrrrrrrpp','.prrrrrrppp','..ppprrppp','...pp..pp'
+    ]],
+    ['Honey bun',15,4,[
+      '....yyyyy','..yywwoowyw','.ywwoyyyooyy','yywooywwyooyy',
+      'yyooyyooyyoyy','oyoyyooyoyyyo','ooyyoyyooyyoo','.ooyyyoyyyoob',
+      '.booyyyyooob','..bbooooobb','....bbbbb'
+    ]],
+    ['Berry tart',19,5,[
+      '.....g.gg','...rrgggpp','..rwrpppvvl','.llppvrwpvlp',
+      '.vvlpprrplvp','yppvrvvplvppy','oyyyppvvppyyo','booyyyyyyyoob',
+      '.boyooyoooyb','.boyooyoooyb','..bbooooobb','....bbbbb'
+    ]],
+    ['Smoked fish',23,6,[
+      '.......bb','......boo','b...bboooobb','ob.byyoyyyyob',
+      'yobyyowyowyyob','.boyowyowyywkob','..booyoooyyyyo','.booboooooyyyb',
+      'oob.bbyyyyybb','ob....bbbbbb','b......boob','........bb'
+    ]],
+    ['Spiced stew',27,7,[
+      '....w..w','...w....w','....w..w','..bbbbbbbbb',
+      '.byyggryyyob','byroggoyyyrgb','boryyyorggorb','llbbbbbbbbblv',
+      'vllwwllllllvv','.vlwwlllllvv','.vlllllllvvv','..vvvvvvvvv','...bbbbbbb'
+    ]],
+    ['Plum cake',30,8,[
+      '.......gg','.....pvgg','....pvvlp','...yppvpyy','..ywwppwwyy',
+      '.ywwwwwwwwyy','wwwwwwwwwwwww','yywwwyywwwyyy','oyywyoyywyoyo',
+      'ppppppppppppp','vvvvvvppvvvpv','yyyyyyyyyyyyy','ooooooooooooo'
+    ]]
+  ].map(([name,heal,cost,pixels])=>({name,heal,cost,pixels}))
+  const foodColors={r:'#ff4b4f',p:'#a82153',g:'#8ddd40',w:'#fffad5',y:'#ffd56b',o:'#e88535',
+    b:'#803943',l:'#93bffd',v:'#6752b5',k:'#271c32'}
+  function foodImage(food){
+    if(!food.art)food.art=relicCanvas(({R})=>{
+      const left=Math.floor((16-Math.max(...food.pixels.map(r=>r.length)))/2)
+      const top=Math.floor((16-food.pixels.length)/2)
+      food.pixels.forEach((row,y)=>[...row].forEach((c,x)=>{
+        if(foodColors[c])R(x+left,y+top,1,1,foodColors[c])
+      }))
     })
+    return spriteTag(food.art)
   }
+  const foodCount=i=>p.bag.food?.[i]||0
+  function foodRows(){
+    return foods.map((f,i)=>foodCount(i)?row(foodImage(f),f.name+' ×'+foodCount(i),
+      'Restores '+f.heal+' HP · Shares potion cooldown',button('eat-'+i,'Eat',p.hp<stats()[1])):'').join('')
+  }
+
+  // Stall name, two recipes, two common materials (the first discounted)
+  // and two local dungeon ingredients. Each supplier carries only one
+  // half of a refining recipe. The rare and boss slots never enter stock.
+  const townShops=[
+    ['Orchard Goods',[0,1],[0,1],[0,7]],
+    ['Mill & Bakery',[1,2],[2,0],[5,3]],
+    ['Rose Petal Pantry',[2,5],[1,2],[10,1]],
+    null, // Nightspire
+    ['Harbor Market',[3,4],[1,0],[6,16]],
+    ['Emberleaf Forge',[0,4],[3,2],[4,8]],
+    ['Highland Outfitters',[4,1],[3,1],[12,13]],
+    ['Royal Provisions',[3,5],[2,3],[9,15]]
+  ]
+  const roadShops=[
+    ['Trail Provisions',[0,2],[0,2],[2,0]],
+    ['Hunter’s Packs',[1,3],[1,2],[7,5]],
+    ['Miner’s Goods',[1,4],[3,0],[8,11]],
+    ['Wildwood Forage',[2,4],[2,1],[3,10]],
+    ['Coastal Supplies',[3,0],[0,3],[16,6]],
+    ['Caravan Kitchen',[5,1],[1,3],[14,9]],
+    ['Frostbound Goods',[4,5],[3,2],[13,12]],
+    ['Fireside Fare',[4,3],[2,0],[17,4]],
+    ['Moonlit Market',[5,0],[0,1],[18,1]],
+    ['Citadel Supplies',[5,3],[3,1],[19,15]]
+  ]
+  // Later caravans take different routes. Mix their supply and ingredient
+  // sources deterministically so reopening the cart never rerolls prices.
+  function cartStock(index){
+    const route=Math.floor(index/roadShops.length)
+    const pick=offset=>roadShops[(index+offset*route)%roadShops.length]
+    const [name,meals]=pick(0)
+    return [name,meals,pick(1)[2],pick(3)[3]]
+  }
+  function saleStock(){
+    const stock=materials.map(([name,,price],index)=>({name,price,image:icon('material',index),stock:p.bag.stock,index}))
+    return stock.concat(relicGoods()).filter(o=>o.stock[o.index]>0).map(({image,name,stock,index,price})=>({
+      image,name,cost:price,tag:'×'+stock[index],info:'Sell one · In bag '+stock[index],
+      lock:()=>stock[index]<=0?'Sold out':'',trade:()=>stock[index]--
+    }))
+  }
+  function shopStock([,meals,goods,sources]){
+    const stock=[]
+    for(const n of [1,3]){
+      const bottle=pic('potion')
+      const image=n===1?bottle:'<span class="trio">'+bottle.repeat(3)+'</span>'
+      stock.push({image,name:n===1?'Health potion':'Potion trio',cost:n===1?8:22,
+        tag:n===3?'×3':'',info:(n===3?'3 potions · ':'')+'Restores '+potionHeal()+' HP'+(n===3?' each':''),
+        lock:()=>p.pots+n>POTION_CAP?(p.pots>=POTION_CAP?'Bag full':'Needs 3 slots'):'',trade:()=>gainPotions(n)})
+    }
+    for(const i of meals){
+      const f=foods[i]
+      stock.push({image:foodImage(f),name:f.name,cost:f.cost,
+        info:'Eat for '+f.heal+' HP · In bag '+foodCount(i),
+        lock:()=>foodCount(i)>=5?'Limit 5':'',trade:()=>{p.bag.food??=foods.map(()=>0);p.bag.food[i]++}})
+    }
+    goods.forEach((i,j)=>{
+      stock.push({image:icon('material',i),name:materials[i][0],cost:[4,9,7,12][i]-(j?0:1),tag:j?'':'Deal',
+        info:['Brew potions','Craft armor','Craft weapons','Forge gear'][i]+' · In bag '+p.bag.stock[i],
+        lock:()=>'',trade:()=>p.bag.stock[i]++})
+    })
+    sources.forEach((id,index)=>{
+      const site=dungeons[id].name
+      stock.push({image:spriteTag(materialSprite(id,index)),name:ingredientName(id,index),cost:index?9:7,
+        tag:p.visits[id]?'':'Visit',info:p.visits[id]?'Relics · In bag '+(p.relics.items[id]?.stock[index]||0):'Visit '+site+' first',
+        lock:()=>p.visits[id]?'':'Locked',trade:()=>takeRelics({id,rolls:[[index,1]]})})
+    })
+    for(const slot of [0,1]){
+      const owns=()=>p.bag.owned[slot].includes(1)
+      stock.push({image:itemIcon(slot,1),weapon:!slot,name:gear(slot,1),cost:slot?85:90,
+        tag:owns()?'Owned':p.l<5?'Lv 5':'',info:bonus(slot,1)+' · '+(owns()?'Owned':p.l<5?'Requires Lv 5':'Equips if stronger'),
+        lock:()=>owns()?'Owned':p.l<5?'Lv 5':'',trade:()=>{
+          p.bag.owned[slot].push(1)
+          if(p.gear[slot]<1)p.gear[slot]=1
+          applyGear()
+        }})
+    }
+    return stock
+  }
+
+  function shop(trader=false,tab='buy',message='',scroll=0,selection=0){
+    if(!atMerchant(trader))return
+    const seller=inside
+    const stall=trader?cartStock(traders.indexOf(trader)):townShops[seller.i]
+    if(!stall)return
+    const title=trader?trader.name+'’s Cart':towns[seller.i][2]+' Shop'
+    const selling=tab==='sell',verb=selling?'Sell':'Buy'
+    const offers=selling?saleStock():shopStock(stall)
+    const coin=pic('coin')
+    const cards=offers.map(({image,name,cost,tag,weapon},i)=>
+      '<button class="ware'+(weapon?' weapon':'')+'" data-item="'+i+'" aria-label="'+name+', '+cost+' gold">'+
+      (tag?'<span class="stamp'+(tag==='Deal'?' deal':'')+'">'+tag+'</span>':'')+
+      image+'<span class="ware-name">'+name+'</span><span class="price">'+coin+cost+'</span></button>'
+    ).join('')
+    const merchant=trader?spriteTag(art.merchant0):spriteTag(seller.host)
+    show(title,
+      '<div class="awning"></div><div class="counter">'+merchant+'<div class="sign"><span>'+stall[0]+'</span></div>'+
+      '<div class="till"><span>'+coin+p.gold+'</span><span>'+pic('potion')+p.pots+'/'+POTION_CAP+'</span></div>'+
+      '<button data-tab="back" aria-label="Close shop">×</button></div>'+
+      '<div class="market-nav"><button data-tab="buy" aria-pressed="'+!selling+'">Buy</button>'+
+      '<button data-tab="sell" aria-pressed="'+selling+'">Sell</button>'+
+      '<button data-tab="inventory">'+pic('bag')+'Inventory</button></div>'+
+      '<div class="shelves">'+(cards||'<div class="bare">No materials to sell yet.<br>Collect loot from enemies first.</div>')+'</div>'+
+      '<div class="receipt"><div role="status"></div><button class="gold"></button></div>','')
+    panel.className='market'
+    panel.querySelector('.sign').prepend(panel.querySelector('h1'))
+    const list=panel.querySelector('.shelves'),status=panel.querySelector('[role=status]')
+    const confirm=panel.querySelector('.receipt button')
+    function select(i,feedback=''){
+      selection=i
+      const offer=offers[i]
+      for(const card of list.children)card.setAttribute('aria-pressed',String(+card.dataset.item===i))
+      const lock=offer&&(offer.lock()||(!selling&&p.gold<offer.cost?'Need '+(offer.cost-p.gold)+' gold':''))
+      status.innerHTML='<strong>'+(feedback||offer?.name||'Sell materials')+'</strong>'+
+        (offer?.info||(offers.length?'Choose another item.':'Equipment stays in your bag.'))
+      confirm.hidden=!offer
+      confirm.disabled=!offer||!!lock
+      confirm.innerHTML=offer?(lock||verb+' '+coin+offer.cost):''
+    }
+    select(Math.min(selection,offers.length-1),message)
+    list.scrollTop=scroll
+    list.onclick=e=>{
+      const card=e.target.closest('[data-item]')
+      if(card)select(+card.dataset.item)
+    }
+    panel.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+      const next=b.dataset.tab
+      if(next==='back')return resume()
+      if(next==='inventory')return inventory()
+      shop(trader,next)
+    })
+    confirm.onclick=()=>{
+      if(!atMerchant(trader)||inside!==seller)return resume()
+      const o=offers[selection]
+      if(!o||o.lock()||(!selling&&p.gold<o.cost))return
+      o.trade()
+      p.gold+=selling?o.cost:-o.cost
+      save()
+      const feedback=(selling?'Sold ':'Bought ')+o.name
+      shop(trader,tab,feedback,list.scrollTop,selling&&o.lock()?-1:selection)
+    }
+  }
+
   return {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gearSlot}
 })()
 </script>
@@ -10852,11 +11140,12 @@ runFoes=function(dt,now){
 const POTION_CAP=24;
 function gainPotions(n){const actual=Math.min(Math.max(0,POTION_CAP-p.pots),n);p.pots+=actual;return actual}
 const baseDrink=drink,baseSave=save;
+function canHeal(){ensureArsenal();return performance.now()>=(abilityReady.potion||0)}
+function startHealTimer(){abilityReady.potion=performance.now()+2500}
 drink=function(){
-  if(!p)return false;ensureArsenal();
-  const now=performance.now();if(now<(abilityReady.potion||0))return false;
+  if(!p||!canHeal())return false;
   const count=p.pots;baseDrink();if(p.pots===count)return false;
-  abilityReady.potion=now+2500;save();return true;
+  startHealTimer();save();return true;
 };
 save=function(){
   if(p&&abilityOwner===p){const now=performance.now(),remaining={};

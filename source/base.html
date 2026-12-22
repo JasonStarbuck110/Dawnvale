@@ -1126,6 +1126,7 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
   .quest-float{column-gap:10px;font-size:18px}
 }
 </style>
+<style>/* Market styles */</style>
 </head>
 <body>
 <canvas id="world" aria-label="Dawnvale overworld"></canvas>
@@ -7988,7 +7989,7 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
 </script>
 <script>// One record per dungeon. Gold and potions stay in the existing wallet.
 // Each source is evaluated from the same table shown in the drop guide.
-const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods}=(()=>{
+const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName}=(()=>{
   // Two everyday ingredients, a rare material, a boss material, then the two
   // pieces of equipment, their bonuses [power, health, defense] and art.
   const catalog=[
@@ -8175,6 +8176,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
 
   // The merchant debits the same stacks that crafting uses. No gold can be
   // gained from materials until a shop or a travelling trader is reached.
+  const ingredientName=(id,index)=>catalog[id].materials[index]
   function relicGoods(){
     return Object.entries(p.relics.items).flatMap(([id,{stock}])=>
       catalog[id].materials.map((name,index)=>({
@@ -8277,7 +8279,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
       relicBag(craft,id,notice,list.scrollTop)
     }
   }
-  return {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods}
+  return {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName}
 })()
 </script>
 <script>// Only p.run is serialized. Art, routes, effects and pending input are rebuilt
@@ -9809,7 +9811,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
       const n=p.bag.stock[i]
       return n?row(icon('material',i),name+' ×'+n,from):''
     }).join('')
-    return potion+'<h2>Materials</h2>'+(stock||'<small>Collect resin from three slimes to brew a potion.</small>')+
+    return potion+foodRows()+'<h2>Materials</h2>'+(stock||'<small>Collect resin from three slimes to brew a potion.</small>')+
       '<small>Craft equipment from materials, or sell them to a merchant. Dungeon materials are in Relics.</small>'
   }
   function equipment(){
@@ -9855,6 +9857,15 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
         const before=p.hp
         if(!drink())return inventory(tab,'Potion is recharging',top)
         feedback='Restored '+(p.hp-before)+' HP'
+      }else if(action==='eat'){
+        const i=ids[0]
+        if(!p.bag.food?.[i]||p.hp>=stats()[1])return
+        if(!canHeal())return inventory(tab,'Healing is recharging',top)
+        const before=p.hp
+        restore(foods[i].heal)
+        p.bag.food[i]--
+        startHealTimer()
+        feedback='Restored '+(p.hp-before)+' HP'
       }else if(action==='equip'){
         const [slot,tier]=ids
         if(!p.bag.owned[slot]?.includes(tier)||p.l<requires[tier])return
@@ -9877,46 +9888,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
     if(trader)return !inside&&traders.includes(trader)&&dist(p,trader)<125
     return inside?.kind==='shopfront'&&roomInteraction()?.[0]==='Shop'
   }
-  function shop(trader=false,tab='buy',message='',scroll=0){
-    if(!atMerchant(trader))return
-    const offers=[{image:pic('potion'),name:'Health potion',info:'Restores '+potionHeal()+' HP',cost:8,
-      available:()=>p.pots<POTION_CAP,buy:()=>gainPotions(1)}]
-    for(const slot of [0,1]){
-      const owned=p.bag.owned[slot].includes(1)
-      offers.push({image:itemIcon(slot,1),name:gear(slot,1),cost:slot?85:90,
-        info:bonus(slot,1)+' · '+(owned?'Owned':'Requires Lv 5'),
-        available:()=>p.l>=5&&!p.bag.owned[slot].includes(1),
-        buy:()=>{p.bag.owned[slot].push(1);if(p.gear[slot]<1)p.gear[slot]=1}})
-    }
-    const forSale=materials.map(([name,,price],i)=>({name,price,image:icon('material',i),stock:p.bag.stock,index:i}))
-    forSale.push(...relicGoods())
-    let content
-    if(tab==='sell'){
-      content=forSale.map(({image,name,stock,index,price},i)=>stock[index]>0?
-        row(image,name+' ×'+stock[index],price+' gold each',button('sell-'+i,'Sell one')):'').join('')||
-        '<small>You have no materials to sell. Defeat enemies to find some.</small>'
-    }else{
-      content=offers.map((o,i)=>row(o.image,o.name,o.info,button('buy-'+i,o.cost+' gold',p.gold>=o.cost&&o.available()))).join('')+
-        '<small>New gear equips if stronger. Craft higher tiers or find them in chests and enemy drops.</small>'
-    }
-    menu(trader?trader.name:towns[inside.i][2]+' shop',[['buy','Buy'],['sell','Sell'],['inventory','Inventory']],tab,content,message,scroll,(action,ids,top)=>{
-      if(!atMerchant(trader))return resume()
-      if(action==='inventory')return inventory()
-      if(!ids.length&&(action==='buy'||action==='sell'))return shop(trader,action)
-      let feedback
-      if(action==='buy'){
-        const o=offers[ids[0]]
-        if(!o?.available()||p.gold<o.cost)return
-        p.gold-=o.cost;o.buy();applyGear();feedback='Bought '+o.name
-      }else if(action==='sell'){
-        const o=forSale[ids[0]]
-        if(!o||o.stock[o.index]<=0)return
-        o.stock[o.index]--;p.gold+=o.price;feedback='Sold '+o.name+' · +'+o.price+' gold'
-      }else return
-      save()
-      shop(trader,tab,feedback,top)
-    })
-  }
+  /* Market counter */
   return {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gearSlot}
 })()
 </script>
@@ -10809,11 +10781,12 @@ runFoes=function(dt,now){
 const POTION_CAP=24;
 function gainPotions(n){const actual=Math.min(Math.max(0,POTION_CAP-p.pots),n);p.pots+=actual;return actual}
 const baseDrink=drink,baseSave=save;
+function canHeal(){ensureArsenal();return performance.now()>=(abilityReady.potion||0)}
+function startHealTimer(){abilityReady.potion=performance.now()+2500}
 drink=function(){
-  if(!p)return false;ensureArsenal();
-  const now=performance.now();if(now<(abilityReady.potion||0))return false;
+  if(!p||!canHeal())return false;
   const count=p.pots;baseDrink();if(p.pots===count)return false;
-  abilityReady.potion=now+2500;save();return true;
+  startHealTimer();save();return true;
 };
 save=function(){
   if(p&&abilityOwner===p){const now=performance.now(),remaining={};

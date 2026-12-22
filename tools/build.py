@@ -10,6 +10,8 @@ def sub(old,new,count=1):
     html=html.replace(old,new)
 patches=root/'source/patches.py'
 exec(compile(patches.read_text(encoding='utf-8'),'patches.py','exec'))
+sub('/* Market styles */',(src/'shop.css').read_text(encoding='utf-8'))
+sub('  /* Market counter */',(src/'shop.js').read_text(encoding='utf-8'))
 mods=[m for m in sys.argv[1:]] or ['fx','spells','combat','gear','weapons','enemies','world','setpieces','traversal','keeper-art','chambers','impact','quests','items','drops','rooms','platforms','traits']
 code='\n'.join((src/(m+'.js')).read_text(encoding='utf-8') for m in mods)
 marker='<script>let joystick=null,finger=null,jx=0,jy=0'
