@@ -1,3 +1,7 @@
+# Basic attacks
+
+Run `python3 tests/free_attack.py` after building. Chromium checks the three classes and nine paths with distant and nearby enemies, empty rooms, walls, cooldowns, pause and victory locks. It also checks keyboard taps and holds, mobile attack taps and indoor interactions.
+
 # Mobile movement
 
 Run `python3 tests/stick.py` after building. Chromium emulates touch input at six viewport sizes. The checks cover drags beyond the rim, loss of pointer capture, browser height changes, two-finger combat, pause, blur, cancellation, and walking through a dungeon door. Physical device edge gestures require separate testing.

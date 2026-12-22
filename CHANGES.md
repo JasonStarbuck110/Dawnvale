@@ -1,3 +1,9 @@
+# Basic attacks without a target
+
+- Tap or hold Attack or Space to swing, cast a bolt or fire an arrow even in an empty room. Move to aim, or stand still to attack in the direction the hero faces.
+- Nearby enemies still draw your aim. Misses use the normal weapon cooldown and give no damage, healing or combo progress.
+- The attack button works indoors alongside Talk. Grotto rocks block attacks, and townspeople are safe.
+
 # Automatic loot collection
 
 - Walk close to fallen items to collect them automatically in the field, grottos and dungeons. Tap or click distant loot to walk over. Walls still block collection.

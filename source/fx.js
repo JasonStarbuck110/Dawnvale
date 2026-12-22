@@ -331,11 +331,11 @@ const FX=(()=>{
     list.push(f);return f
   }
   function popup(x,y,txt,col,opt={}){pops.push({x,y,txt:String(txt),col,t0:performance.now()+(opt.delay||0),crit:!!opt.crit,dg:!!delve,big:opt.big})}
-  function render(now,dg){
-    const u=dg?1:tileUnit
+  function render(now,dg,room=null){
+    const u=dg||room?1:tileUnit
     for(let i=list.length-1;i>=0;i--)if(now>list[i].t0+list[i].dur+80)list.splice(i,1)
     for(const f of list){
-      if(!!f.dg!==dg||now<f.t0)continue
+      if(!!f.dg!==dg||(f.room??null)!==room||now<f.t0)continue
       const age=now-f.t0,a=Math.min(1,age/f.dur)
       ctx.save();(draw[f.k]||(()=>{}))(f,a,age,u);ctx.restore();ctx.globalAlpha=1
     }
