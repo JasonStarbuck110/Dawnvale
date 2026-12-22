@@ -89,7 +89,15 @@ First-time dungeon clears grant substantially more XP and supply caches, so earl
 
 ## Dungeon progression
 
-New runs have 10–28 rooms. Follow the narrow sewer walkway around the bend, circle the central pits and cross chasms on plank bridges. The floor map shows connected rooms and marks seal halls in purple. Light both braziers in a seal hall to unlock the doors. Tap a brazier to walk over and light it, or stand nearby and press **E**.
+The 20 dungeons now have **12–35 rooms**. Open the floor map to check your explored room count, find vaults and locate sigil keepers. Some connecting doors change between visits.
+
+In Briarbrook Sewers, follow the raised walkway sideways, around the switchback and up the narrow bend. Tap a doorway to walk around corners automatically after clearing the room. Pits block movement. Look for plank bridges and paths around the rim.
+
+**Orange spikes** on the floor map mark a trap gallery. Cross when the slots glow green. They flash amber and red before the spikes rise. Wait on the stone floor for the next opening.
+
+**Purple seal halls** have two braziers. Light both to open the doors. Tap a brazier to walk over and light it, or stand nearby and press **E**.
+
+[View 16 dungeon room layouts](docs/rooms.png)
 
 If you saved inside an older dungeon, you can finish its original layout. The expanded floor plan appears on the next run.
 

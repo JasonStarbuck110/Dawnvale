@@ -9,7 +9,7 @@ Run `python3 tests/stick.py` after building. Chromium emulates touch input at si
 # Character and dungeon checks
 
 - Run `python3 tests/hero.py` to check touch controls for path confirmation, switching weapons, the Whisker Ring recipe and reloads. It also renders 2,457 poses, exercises 20 field and 80 dungeon death effects and checks the level animation.
-- Run `python3 tests/rooms.py` to check all 20 dungeons across six seeded visits, verify routes between doors and encounter positions, and light both braziers by touch across reloads. Both scripts accept an optional directory for sample images. A second argument to the room check can point to the previous HTML release for save compatibility checks.
+- Run `python3 tests/rooms.py` to check all 20 dungeons across six seeded visits, verify door and spawn routes, match raised floors to collision boxes, test spike damage and warnings, navigate a sewer bend by touch and light both braziers across reloads. Both scripts accept an optional directory for sample images. A second argument to the room check can point to the previous HTML release for save compatibility checks. Use `python3 tests/rooms.py docs` to refresh the [room sampler](docs/rooms.png).
 
 # Ground loot
 

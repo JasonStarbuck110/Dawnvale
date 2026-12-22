@@ -1,3 +1,9 @@
+# Expanded dungeon routes
+
+- New visits to the 20 dungeons have 12–35 rooms. Briarbrook Sewers has 13, Slime Castle has 34 and Demon Castle has 35. Existing runs retain their original rooms.
+- Raised paths turn across water, lava and chasms. Explore split canals, stepped pits, crypt aisles, terraces, stone caverns and plank crossings. Some connecting doors change between runs.
+- Spike galleries signal danger before the spikes rise. The floor map marks traps in orange and tracks rooms explored.
+
 # Basic attacks without a target
 
 - Tap or hold Attack or Space to swing, cast a bolt or fire an arrow even in an empty room. Move to aim, or stand still to attack in the direction the hero faces.
