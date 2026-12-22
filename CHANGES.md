@@ -1,3 +1,11 @@
+# Dawnvale — Unified release
+
+- Both game links now open Dawnvale. Existing Storm & Wilds and Exploration heroes use separate save slots and share the same world and mechanics.
+- Eight grottos combine lamp battles and hidden nooks with rune puzzles, unique keepers, materials and permanent shortcuts. Open the quest journal to track one.
+- Added wading, swimming, skiffs, bank rescue, pit recovery and controlled cliff drops.
+- Long walking routes now calculate across frames. Tapping an interactable grotto object walks to it and performs the action.
+- Rebuild with `python3 tools/build.py`.
+
 # Dawnvale — Storm & Wilds update
 
 1. **Footprints** — grass prints on grass, ripples in water, snow prints in the Frost Peaks, dust on dirt paths.
@@ -10,5 +18,3 @@
 8. **Animation** — enemies squash, stride, lunge, flap and sway. Trees, bushes, reeds and wheat sway in the wind.
 9. **Landscape** — Hollowrift Gorge (rope bridge), Veilfall Pool (waterfall with a bridge), the Elderwood (giant trees), Verdant Tangle (jungle) and Cloudperch (a village in the sky).
 10. **Hidden dungeons** — no road spurs; entrances are camouflaged. Walk close to discover one. The atlas shows a rumour marker until then. Demon Castle stays visible.
-
-Build: `python3 tools/build.py fx spells combat gear enemies world setpieces` (needs `scratch/base.html`; sources are in `source/`).

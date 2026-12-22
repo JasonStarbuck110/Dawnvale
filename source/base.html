@@ -1737,7 +1737,7 @@ function formHill(x,y,w,h,tier,rear=false,range=false){
 function elevationWalls(q){
   const [x,y,w,h]=q,t=tileUnit,blocks=[]
   function wall(l,r,a,b){
-    if(l<r)blocks.push({x0:x+l*t,x1:x+r*t,y0:y+a*t,y1:y+b*t,terrain:true})
+    if(l<r)blocks.push({x0:x+l*t,x1:x+r*t,y0:y+a*t,y1:y+b*t,lip:a===h-3,terrain:true})
   }
   // Fill the outside of the stepped rim. Consecutive identical spans
   // share a box, including the seams where a contour steps inward.
@@ -1976,6 +1976,7 @@ function drawRangeMap(g){
   }
 }
 function caveLights(now){
+  tunnelMarkers(now)
   for(const g of grottos){
     if(dist(g,p)>600)continue
     anchor(g)
@@ -1984,7 +1985,7 @@ function caveLights(now){
       glow(g.x,g.y-61,56+7*Math.sin(now/500),g.col+'9f')
       sparkle(g.x,g.y-60,6,'#fff6b9')
     }
-    if(dist(g,p)<310)signText(g.x,g.y-102,g.name+(empty?' · Cleared':''),empty?null:'chest')
+    if(dist(g,p)<310)signText(g.x,g.y-102,g.name+(empty?(p.hollows[g.id]?.won?' · Tunnel':' · Seal'):''),empty?null:'chest')
   }
 }
 // Safety net: a position inside a solid (after a load or a teleport) is moved out.
@@ -1997,7 +1998,8 @@ setInterval(()=>{try{rescueIfEmbedded()}catch(e){}},1500)
 function enterCave(g){
   if(inside||delve||!grottos.includes(g)||dist(g,p)>100||p.y<g.y-.1||!terrainClear(p,g))return
   p.x=g.x;p.y=g.y+42
-  inside={kind:'grotto',cave:g,x:96,y:108,target:null,background:stoneChamber(g)}
+  if(p.route===-2-g.id)p.route=-1
+  inside={kind:'grotto',cave:g,lit:Array(2).fill(p.loot.includes(g.loot)),x:96,y:108,target:null,background:stoneChamber(g)}
   backFacing=true;sideFacing=left=false
   effects=[];hurt=strikeUntil=0
   hud.classList.add('indoors','cave')
@@ -2013,7 +2015,7 @@ function openCaveChest(){
   const found=chestDrop(g.loot)
   save()
   show(g.name,pic('chest','portrait')+'<p>'+found.join(' · ')+'</p><small>'+
-    grottos.filter(a=>p.loot.includes(a.loot)).length+' / 8 grotto chests opened</small>')
+    grottos.filter(a=>p.loot.includes(a.loot)).length+' / 8 grotto chests opened</small><p>Four tiles glow on the floor.</p><button class="gold" onclick="sealInfo()">Read the seal</button>')
 }
 function stoneChamber(cave){
   const mat=document.createElement('canvas')
@@ -2078,7 +2080,7 @@ function stoneChamber(cave){
 }
 function drawCaveChest(now){
   const g=inside.cave,lit=!p.loot.includes(g.loot)
-  for(const [a,b,w,h] of grottoRocks){
+  if(lit)for(const [a,b,w,h] of grottoRocks){
     ctx.fillStyle='#18142c';ctx.fillRect(a-1,b+2,w+2,h-1)
     ctx.fillStyle='#453652';ctx.fillRect(a,b,w,h)
     ctx.fillStyle='#70607a';ctx.fillRect(a+1,b,w-3,3)
@@ -2680,7 +2682,8 @@ const moves=['Magic Bolt','Slash','Shot'],ranges=[248,116,293],delay=[530,405,38
 const enemyScale=.5*1.2
 const quests=['Talk to Father','Find Elder Mira in Sunmill','Free four wild slimes','Meet Captain Fern in Rosehaven','Defeat the Demon Lord','Dawnvale is safe']
 const chapters=['A letter at sunrise','A letter at sunrise','Trial of the sun','A captain’s call','The last dawn','The dawn returns']
-const key='dawnvale1',keys={}
+const mainSlot='dawnvale1',trailSlot='dawnvale-exploration1',keys={}
+let key=mainSlot
 let p,enemies=[],target=null,last=0,previous=0,effects=[],hurt=0,strikeUntil=0,walking=false,left=false,backFacing=false
 let ready=false,saveFailed=false,sideFacing=false
 function faceVector(x,y){
@@ -2688,7 +2691,7 @@ function faceVector(x,y){
   backFacing=!sideFacing&&y<0
   if(Math.abs(x)>.05)left=x<0
 }
-function readSave(){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
+function readSave(slot=key){try{return JSON.parse(localStorage.getItem(slot))}catch{return null}}
 function save(){
   if(!p)return
   try{localStorage.setItem(key,JSON.stringify(p));saveFailed=false}catch{saveFailed=true}
@@ -2702,6 +2705,8 @@ function start(data){
   clearDelve()
   clearRoom()
   p=data
+
+  p.hollows??={};edgeHold=landing=null
   if(p.version!==2){
     // Earlier saves used a smaller world. Keep progress and move to the last safe town.
     Object.assign(p,at(towns[p.visited.at(-1)]));p.y+=108;p.version=2;p.land=1
@@ -2771,6 +2776,7 @@ function mainObjective(){
 }
 function objective(){
   if(delve)return runTask()
+  if(p.route<=-2)return grottos[-2-p.route].name
   if(p.route>=0)return outposts[p.route].name
   if(p.seek>=0)return dungeons[p.seek].name
   if(p.track>=0){
@@ -2781,6 +2787,7 @@ function objective(){
 }
 
 function goal(){
+  if(p.route<=-2)return grottos[-2-p.route]
   if(p.route>=0)return outposts[p.route]
   if(p.seek>=0)return dungeons[p.seek]
   if(p.track>=0)return p.side[p.track]===1?at(errands[p.track]):npcAt(4+p.track)
@@ -2802,6 +2809,9 @@ function nearbyTown(radius=294){return towns.findIndex((t,i)=>i!==3&&dist(at(t),
 function interaction(){
   if(delve)return runInteraction()
   if(inside)return roomInteraction()
+  const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(p,tunnelEnd(g))<93)
+  if(tunnel)return ['Tunnel',tunnel]
+  if(overWater(p.x,p.y)&&!p.voyage?.boat)return ['Boat']
   const gate=nearestGate()
   if(gate)return ['Dungeon',gate.id]
   const merchant=traders.find(t=>dist(p,t)<125)
@@ -2831,6 +2841,8 @@ function interact(){
   const a=interaction()
   if(!a)return
   let [verb,i]=a
+  if(verb==='Boat')return launchSkiff()
+  if(verb==='Tunnel')return travelTunnel(i,false)
   if(verb==='Explore')return enterCave(i)
   if(verb==='Trade')return shop(i)
   if(verb==='Camp')return campPanel(i)
@@ -2942,6 +2954,7 @@ function pursueTerrain(e,goal,d,now){
   if(!e.nav||now>e.navUntil||dist(goal,e.navGoal)>55){
     e.nav=walkRoute(e,goal);e.navGoal={x:goal.x,y:goal.y};e.navUntil=now+650;
   }
+  e.nav.advance?.()
   while(e.nav.length&&dist(e,e.nav[0])<2)e.nav.shift();
   if(e.nav.length){const q=e.nav[0];move(e,q.x-e.x,q.y-e.y,Math.min(d,dist(e,q)))}
 }
@@ -2957,10 +2970,13 @@ function update(now,dt){
   if(jx||jy){x=jx;y=jy}
   if(delve)return updateDelve(x,y,dt,now)
   if(inside){if(keys[' ']||finger!==null)attack();return moveRoom(x,y,dt)}
+  if(landing&&now<landing.until)return
   if(x||y)target=null
   let remaining=Infinity
-  if(target){
-    if(!target.path)headFor(target)
+  if(!(x||y)||target)edgeHold=null
+  if(target&&!target.path)headFor(target)
+  target?.path.advance?.()
+  if(target?.path.length){
     const next=target.path[0]
     x=next.x-p.x;y=next.y-p.y
     remaining=Math.hypot(x,y)
@@ -2968,11 +2984,12 @@ function update(now,dt){
   walking=!!(x||y)
   if(walking){
     if(now>strikeUntil)faceVector(x,y)
-    const speed=(onStreet(p)||distanceTo(roads,p.x,p.y)<85?296:247)*(puddleAt(p.x,p.y)?.65:1)
+    const speed=(onStreet(p)||distanceTo(roads,p.x,p.y)<85?296:247)*(puddleAt(p.x,p.y)?.65:surface(p)==='swim'?.52:surface(p)==='wade'?.71:1)
     const factor=Math.min(remaining,dt*speed)/Math.hypot(x,y)
     walkStep(p,x*factor,y*factor)
+    if(!target)tryLedge(now,dt,x*factor,y*factor)
   }
-  if(target){
+  if(target?.path.length){
     if(dist(p,target.path[0])<.01)target.path.shift()
     if(!target.path.length){
       const goal=target
@@ -2980,6 +2997,7 @@ function update(now,dt){
       if(goal.arrive&&dist(goal,p)<26){goal.arrive();return}
     }
   }
+  travelTick(now,dt)
   updateCamps(dt)
   for(const o of neighbors){
     if(dist(p,o)>1100)continue
@@ -3139,7 +3157,7 @@ function scenery(item,now){
 function drawCharacter(o,now){
   const {x,y}=o
   if(o===p){
-    const boat=overWater(x,y)
+    const boat=surface(p)==='boat'
     let bob=boat?Math.sin(now/360)*2:Math.sin(now/430)*1.2
     if(boat){
       ellipse(x,y+3,63,10,'#e7ffff90');stampImage('boat',x,y+9+bob,61,left)
@@ -3149,7 +3167,7 @@ function drawCharacter(o,now){
     if(now<hurt)glow(x,y-33,74,'#ff3735cc')
     if(now<strikeUntil)glow(x,y-28,70,['#8aa6ffb0','#fff9bbcc','#bbff77cc'][p.i])
     const height=overhead?24*tileUnit:96
-    drawHeroMotion(x,y+bob-(boat?19:0),height,now,true,!boat)
+    travelHero(now,x,y,height,bob)
   }else if(o.merchant){
     drawMerchant(o,now)
   }else if(o.imgName){
@@ -3184,7 +3202,7 @@ function drawDirection(now){
   let x=g.x-p.x,y=g.y-p.y
   if(Math.abs(x)<W*.43&&y<front*.78&&y>Math.max(-H*.38,-356)){
     anchor(g)
-    if(p.route<0&&p.seek<0&&(p.track>=0&&p.side[p.track]===1||p.track<0&&p.q===2))alertIcon(g.x,g.y-94,now,'!')
+    if(p.route===-1&&p.seek<0&&(p.track>=0&&p.side[p.track]===1||p.track<0&&p.q===2))alertIcon(g.x,g.y-94,now,'!')
     return
   }
   const a=Math.atan2(y,x),r=108+Math.sin(now/300)*5
@@ -3443,12 +3461,28 @@ function note(s){
   $text('toast',s);$('toast').hidden=false;clearTimeout(timer)
   timer=setTimeout(()=>$('toast').hidden=true,1900)
 }
+// Keep both old storage keys. When two heroes exist, choose before writing either one.
+function continueAdventure(){
+  if(!readSave(mainSlot)||!readSave(trailSlot))return start(readSave())
+  const choices=[mainSlot,trailSlot].map((slot,i)=>{
+    const hero=readSave(slot)
+    return '<button class="wide" onclick="loadHero('+i+')">'+pic(heroNames[hero.i])+
+      '<span>'+classes[hero.i]+' · Lv '+Number(hero.l)+'<small>'+
+      (i?'Exploration':'Storm &amp; Wilds')+' save · '+(hero.loot?.length||0)+' chests</small></span></button>'
+  })
+  show('Choose your hero',choices.join('')+'<small>Both heroes can explore all of Dawnvale. Each saves separately.</small>','window.title()')
+}
+function loadHero(i){
+  key=i?trailSlot:mainSlot
+  start(readSave())
+}
 function title(){
   clearDelve()
   clearRoom()
   hud.inert=cover.inert=false
   p=null;hud.hidden=overlay.hidden=true;cover.hidden=false
-  titleControls.innerHTML=readSave()?'<button class="gold" aria-label="Continue" onclick="start(readSave())">Continue</button><button onclick="choose()">New adventure</button>':'<button class="gold" aria-label="Begin adventure" onclick="choose()">Begin adventure</button>'
+  if(!readSave(key)&&readSave(trailSlot))key=trailSlot
+  titleControls.innerHTML=readSave()?'<button class="gold" aria-label="Continue" onclick="continueAdventure()">Continue</button><button onclick="choose()">New adventure</button>':'<button class="gold" aria-label="Begin adventure" onclick="choose()">Begin adventure</button>'
 }
 function show(name,content,back='resume()'){
   resetTouch();panel.className='';overlay.hidden=false
@@ -3466,7 +3500,7 @@ function resume(){
 function choose(){
   show('Choose your path','<div id="paths">'+classes.map((v,i)=>{
     return '<button style="--glow:'+['#425d96','#b55238','#348063'][i]+'" onclick="begin('+i+')">'+pic(heroNames[i])+'<b>'+v+'</b><small>'+['Magic Bolt · Cast from afar','Slash · Sweep through foes','Shot · Strike from afar'][i]+'</small></button>'
-  }).join('')+'</div>'+(readSave()?'<small>Choosing a new hero replaces your local save.</small>':''),'title()')
+  }).join('')+'</div>'+(readSave()?'<small>Choosing a new hero replaces your '+(key===trailSlot?'Exploration':'Storm &amp; Wilds')+' save.</small>':''),'window.title()')
   panel.className='classes'
   panel.querySelectorAll('#paths button').forEach((btn,i)=>btn.style.setProperty('--vista','url("'+art[['winter','valley','woods'][i]].src+'")'))
 }
@@ -3483,7 +3517,7 @@ function pause(){
   </fieldset>`
   const village=inside?-1:currentDistrict(p)
   const guide=village<0||village===3?'':'<p><button class="gold" onclick="townMap('+village+')">Town map</button></p>'
-  show('Dawnvale',camera+guide+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. A boat appears on water.</p><small>'+(saveFailed?'Browser storage unavailable. This adventure is temporary.':'Progress saves automatically in this browser.')+'</small><p><button onclick="save();title()">Title screen</button></p>')
+  show('Dawnvale',camera+guide+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Browser storage unavailable. This adventure is temporary.':'Progress saves automatically in this browser.')+'</small><p><button onclick="save();window.title()">Title screen</button></p>')
 }
 function wallet(){
   return '<div class="wallet">'+pic('coin')+'<b>'+p.gold+' gold</b>　'+pic('potion')+p.pots+'/'+POTION_CAP+' potions</div>'
@@ -3494,10 +3528,10 @@ function hero(){
 function journal(){
   if(delve)return floorMap()
   function entry(i,img,name,info,enabled){
-    return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route<0&&p.seek<0&&p.track===i?'<em>✦</em>':'')+'</button>'
+    return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i?'<em>✦</em>':'')+'</button>'
   }
   const next=frontier.map(g=>dungeons[g.id]).filter(d=>d.level<=p.l).at(-1)
-  show('Quest journal','<button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Enemies grow stronger farther from Briarbrook. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
+  show('Quest journal','<button onclick="grottoJournal()">Grotto trails</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Enemies grow stronger farther from Briarbrook. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
     const t=towns[4+i]
     return entry(i,locals[4+i],job[2],['Talk to '+t[3]+' in '+t[2],'Recover the '+job[3],'Return to '+t[3],'Completed'][p.side[i]],p.side[i]===1||p.side[i]===2)
   }).join('')+'<button onclick="dungeonAtlas()">Dungeons</button>')
@@ -4253,16 +4287,21 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax){
 
   // A saved position may lie inside several new buildings at once. The
   // nearest exposed point has either the original x or a footprint edge x.
-  function freePosition(pos){
+  function freePosition(pos,full=false){
     const p=bounded(pos)
     if(!(boxSet===townBlocks?corridor(p,p):boxSet).some(b=>inside(p,b)))return p
+    // A nearby exit needs only the boxes within its distance. Retry globally
+    // if the closest free point could lie beyond the local search window.
+    const radius=256
+    const local=boxSet===townBlocks&&!full
+    const candidates=local?corridor({x:p.x-radius,y:p.y-radius},{x:p.x+radius,y:p.y+radius}):boxSet
     const columns=new Set([p.x,xMin,xMax])
-    for(const b of boxSet){columns.add(b.x0);columns.add(b.x1)}
+    for(const b of candidates){columns.add(b.x0);columns.add(b.x1)}
     let best=Infinity,point=p
     for(const x of [...columns].sort((a,b)=>Math.abs(a-p.x)-Math.abs(b-p.x))){
       if(Math.abs(x-p.x)>=best)break
       if(x<xMin||x>xMax)continue
-      const column=boxSet.filter(b=>x>b.x0&&x<b.x1).sort((a,b)=>a.y0-b.y0)
+      const column=candidates.filter(b=>x>b.x0&&x<b.x1).sort((a,b)=>a.y0-b.y0)
       // Test the two endpoints of the open interval containing the player.
       let low=p.y,high=p.y
       for(const b of column)if(b.y0<high&&b.y1>high)high=b.y1
@@ -4276,7 +4315,7 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax){
         if(d<best){point={x,y};best=d}
       }
     }
-    return point
+    return local&&best>=radius?freePosition(pos,true):point
   }
 
   // A segment obstructs movement only when its x AND y are strictly
@@ -4319,24 +4358,26 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax){
 
   // Search the visibility graph of exposed corners. No dependence on a
   // sampling grid, including for gates narrower than the character art.
-  function around(a,z,boxes){
+  function* around(a,z,boxes){
     const nodes=[a,z],seen=new Set()
     for(const b of boxes)for(const x of [b.x0,b.x1])for(const y of [b.y0,b.y1]){
       const k=x+','+y
       if(seen.has(k)||x<xMin||x>xMax||y<yMin||y>yMax)continue
       seen.add(k)
+      if(seen.size%64===0)yield
       const p={x,y}
-      if(boxes.some(r=>inside(p,r)))continue
-      // Shortest paths only bend at convex corners of the combined obstacle.
-      // Skip points along a straight wall and inside concave notches.
-      let blocked=0,diagonal=false
-      const q=[0,0,0,0]
-      for(let k=0;k<4;k++){
-        const test={x:x+(k&1?.01:-.01),y:y+(k&2?.01:-.01)}
-        if(boxes.some(r=>inside(test,r))){blocked++;q[k]=1}
+      // Inspect all four quadrants in one pass. A convex corner or a
+      // diagonal pinch is a possible turn. Flat and interior points are not.
+      let mask=0
+      for(const r of boxes){
+        if(x+.01<=r.x0||x-.01>=r.x1||y+.01<=r.y0||y-.01>=r.y1)continue
+        if(inside(p,r)){mask=15;break}
+        const sides=(x-.01>r.x0?1:0)|(x+.01<r.x1?2:0)
+        if(y-.01>r.y0)mask|=sides
+        if(y+.01<r.y1)mask|=sides<<2
+        if(mask===15)break
       }
-      diagonal=q[0]&&q[3]||q[1]&&q[2]
-      if(blocked===1||(blocked===2&&diagonal))nodes.push(p)
+      if(mask===1||mask===2||mask===4||mask===8||mask===6||mask===9)nodes.push(p)
     }
     const left=nodes.map(v=>distance(v,z))
     const cost=nodes.map(()=>Infinity),prev=nodes.map(()=>-1),done=new Set()
@@ -4353,6 +4394,7 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax){
       if(!stop){nearest=z;from=u;break}
       if(distance(stop,z)<distance(nearest,z)){nearest=stop;from=u}
       done.add(u)
+      yield
       for(let v=2;v<nodes.length;v++){
         if(done.has(v))continue
         const price=cost[u]+distance(nodes[u],nodes[v])
@@ -4367,7 +4409,23 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax){
     return path.reverse()
   }
 
+  // Keep the exact visibility search for long taps, but let movement and
+  // rendering continue between slices. Small dungeon paths finish immediately.
   function walkRoute(from,to){
+    const search=routeSearch(from,to)
+    const path=[]
+    function advance(){
+      const until=performance.now()+8
+      do{
+        const step=search.next()
+        if(step.done){path.push(...step.value);delete path.advance;return}
+      }while(boxSet!==townBlocks||performance.now()<until)
+      path.advance=advance
+    }
+    advance()
+    return path
+  }
+  function* routeSearch(from,to){
     const start=freePosition(from),goal=freePosition(to)
     const boxes=[],known=new Set()
     // A cliff is a chain of touching strips. Taking the whole chain at once avoids
@@ -4385,7 +4443,6 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax){
     let path=[goal]
     // Only add obstacles that affect this trip. Each pass either certifies
     // every leg or adds another obstacle, including overlapping footprints.
-    const began=performance.now()
     for(;;){
       const previous=boxes.length
       let a=start
@@ -4395,9 +4452,8 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax){
         a=b
       }
       if(boxes.length===previous)return path
-      // Very long trips: after 150 ms, head along the best partial path; routes refresh as the player moves.
-      if(performance.now()-began>150)return path
-      path=around(start,goal,boxes)
+      yield
+      path=yield* around(start,goal,boxes)
     }
   }
   return {walkRoute,walkStep,freePosition}
@@ -4788,9 +4844,9 @@ function leaveRoom(){
 // Grotto floor plan: stalagmites to walk around, an aisle to the chest and a
 // hidden nook on the west side with its own one-time cache.
 const grottoRocks=[[46,80,14,10],[132,80,14,10],[64,114,12,7],[118,114,12,7],[84,92,10,6]]
-const grottoNook={x:36,y:108}
+const grottoNook={x:32,y:119}
 const grottoLamps=[{x:34,y:74},{x:158,y:74}]
-function rockHit(x,y){return grottoRocks.some(([a,b,w,h])=>x>a-3&&x<a+w+3&&y>b-3&&y<b+h+3)}
+function rockHit(x,y){return !(inside?.cave&&p.loot.includes(inside.cave.loot))&&grottoRocks.some(([a,b,w,h])=>x>a-3&&x<a+w+3&&y>b-3&&y<b+h+3)}
 function roomInteraction(){
   if(!inside)return null
   const {x,y,i,kind}=inside
@@ -4800,7 +4856,7 @@ function roomInteraction(){
     if(k>=0)return ['Light',k]
   }
   if(kind==='grotto'&&Math.hypot(x-grottoNook.x,y-grottoNook.y)<14&&!(p.nooks||[]).includes(inside.cave.loot))return ['Search',i]
-  if(kind==='grotto'&&Math.hypot(x-96,y-52)<35)return p.loot.includes(inside.cave.loot)?null:['Open',i]
+  if(kind==='grotto')return sealAction()
   if(Math.hypot(x-96,y-52)<35)return [roomHosts[kind][2],i]
   if(y>=116&&Math.abs(x-96)<17)return ['Leave',i]
   return null
@@ -4825,7 +4881,7 @@ function useRoom(){
     save()
     return show(g.name,pic('chest','portrait')+'<p>Hidden nook: '+found.join(' · ')+'</p>')
   }
-  if(kind==='grotto')return openCaveChest()
+  if(kind==='grotto')return useSeal(action)
   if(action[0]==='Shop')return shop()
   const tales={
     inn:{
@@ -4875,6 +4931,15 @@ function roomPoint(screenX,screenY){
   const {w,h,ox,oy}=roomView()
   const x=screenX*w/innerWidth-ox,y=screenY*h/innerHeight-oy
   if(x<0||x>192||y<0||y>143)return
+  if(inside.cave){
+    const g=inside.cave
+    if(!p.nooks.includes(g.loot)&&Math.hypot(x-grottoNook.x,y-grottoNook.y)<10){
+      inside.target={...grottoNook,action:true};return
+    }
+    const lamp=grottoLamps.find((l,i)=>!inside.lit[i]&&Math.hypot(x-l.x,y-l.y)<13)
+    if(lamp){inside.target={...lamp,action:true};return}
+    if(sealTap(x,y))return
+  }
   const atHost=Math.abs(x-96)<18&&y>=13&&y<62
   const atExit=Math.abs(x-96)<=16&&y>=115&&y<142
   inside.target=atHost?{x:96,y:76,action:true}:atExit?{x:96,y:122,action:true}:
@@ -4987,6 +5052,7 @@ function moveRoom(dx,dy,dt){
     if(goal&&r.x===before[0]&&r.y===before[1]){r.target=null;walking=false;return}
   }
   if(goal&&Math.hypot(goal.x-r.x,goal.y-r.y)<=speed){
+    if(r.kind==='grotto'&&rockLine(r.x,r.y,goal.x,goal.y)){r.x=goal.x;r.y=goal.y}
     r.target=null;walking=false
     if(goal.action)useRoom()
   }else if(!goal&&dy>0&&r.y>=124&&Math.abs(r.x-96)<13)leaveRoom()
@@ -5007,7 +5073,7 @@ function roomSurround(w,h,ox,oy){
     g.textAlign='center';g.fillStyle='#ffe2a1'
     g.fillText(inside.cave.name,ox+96,oy-12)
     g.fillStyle='#f5d8b0'
-    g.fillText('Tap the chest or walk to the steps',ox+96,oy+164)
+    g.fillText(grottoHint(),ox+96,oy+164)
   }
   if(h>315&&innerWidth<=730&&inside.kind!=='grotto'){
     const {kind,i}=inside
@@ -5031,11 +5097,14 @@ function drawRoom(now){
     canvas.width=w;canvas.height=h;ctx.imageSmoothingEnabled=false
   }
   const {kind,i,background,host,target:aim}=inside
-  if(inside.mat?.width!==w||inside.mat?.height!==h)inside.mat=roomSurround(w,h,ox,oy)
+  const hint=kind==='grotto'?grottoHint():''
+  if(inside.mat?.width!==w||inside.mat?.height!==h||inside.hint!==hint){
+    inside.hint=hint;inside.mat=roomSurround(w,h,ox,oy)
+  }
   ctx.setTransform(1,0,0,1,ox,oy);ctx.globalAlpha=1
   ctx.drawImage(inside.mat,-ox,-oy)
   ctx.drawImage(background,0,0)
-  if(kind==='grotto')drawCaveChest(now)
+  if(kind==='grotto'){drawCaveChest(now);drawSeal(now)}
   else{
   const flameY=kind==='shrine'||kind==='palace'?69:kind==='inn'||kind==='lodge'?72:79
   for(const x of [17,175]){
@@ -5660,6 +5729,7 @@ const opposite={N:'S',S:'N',E:'W',W:'E'}
 const steps={N:[0,-1],S:[0,1],E:[1,0],W:[-1,0]}
 const spriteCache=new Map()
 function foeSprite(d,role){
+  if(d.cave!=null)return keeperArt(d.cave)
   const key=d.id*4+role
   if(!spriteCache.has(key))spriteCache.set(key,(d.id<10?depthSpriteA:depthSpriteB)(d.id,role))
   return spriteCache.get(key)
@@ -5754,7 +5824,7 @@ function drawGates(now){
     if(Math.abs(d.x-p.x)>W*.6+100||d.y<p.y-groundEnd+40||d.y>p.y+front+200)continue
     anchor(d)
     const mark=art['gate'+d.id].height*tileUnit
-    const tracked=p.seek===d.id||p.route<0&&p.seek<0&&p.track<0&&p.q===4&&d.id===19
+    const tracked=p.seek===d.id||p.route===-1&&p.seek<0&&p.track<0&&p.q===4&&d.id===19
     const banner=d.y-mark-12
     const hudTop=innerWidth<520?104:83
     const belowHud=ctx.getTransform().transformPoint({x:d.x,y:banner}).y>hudTop*dpr+14
@@ -8229,7 +8299,7 @@ function startRun(id){
   resume()
 }
 function prepareRoom(){
-  const run=p.run,d=dungeons[run.id],room=run.rooms[run.current]
+  const run=p.run,d=run.cave==null?dungeons[run.id]:keeperData(grottos[run.cave]),room=run.rooms[run.current]
   const boxes=room.blocks.map(b=>({x0:b.x-5,y0:b.y-2,x1:b.x+b.w+5,y1:b.y+b.h+4}))
   const nav=navigationFor(boxes,24,48,296,202)
   Object.assign(run,nav.freePosition(run))
@@ -8257,6 +8327,7 @@ function clearDelve(){
 }
 function leaveRun(rescued=false){
   if(!delve)return
+  if(!rescued&&delve.run.cave!=null)return finishKeeper(false)
   const {d}=delve
   p.run=null
   clearDelve()
@@ -8292,6 +8363,7 @@ function usePassage(dir){
 }
 function runInteraction(){
   const {room,run}=delve
+  if(run.cave!=null)return run.done?['Exit','keeper']:null
   if(!room.used&&dist(run,centerSpot)<36){
     if(room.kind==='treasure')return ['Open chest','chest']
     if(room.kind==='spring')return ['Restore HP','spring']
@@ -8307,6 +8379,7 @@ function runInteraction(){
   return null
 }
 function useRun(){
+  if(delve.run.cave!=null)return keeperMenu()
   const action=runInteraction()
   if(!action)return
   const {room,run,d}=delve
@@ -8328,6 +8401,7 @@ function rememberLoot(name,drops){
   delve.recentTime=3
 }
 function defeatFoe(e){
+  if(delve.run.cave!=null)return keeperVictory()
   const {d,room,run,events}=delve
   const boss=e.role===3
   const drops=rollLoot(d,e.role)
@@ -8589,6 +8663,7 @@ function delveView(){
 }
 function runTask(){
   const {d,room,run}=delve
+  if(run.cave!=null)return run.done?'Tunnel open':d.foes[3]
   if(run.done)return 'Dungeon cleared'
   if(room.tag==='B')return d.foes[3]
   if(room.tag==='T')return room.used?'Vault opened':'Open the chest'
@@ -8770,12 +8845,12 @@ function drawDelve(now){
   refreshHUD()
   const asleep=delve.sleep&&living(room).length
   $text('runName',d.name)
-  $text('runInfo',run.keys+'/'+d.sigils+' sigils  ·  '+run.found+'/'+d.chests+' vaults')
+  $text('runInfo',run.cave!=null?'Keeper · Lv '+d.level:run.keys+'/'+d.sigils+' sigils  ·  '+run.found+'/'+d.chests+' vaults')
   const recent=run.recent[0]
   const hint=delve.spellTime>0?d.spell:asleep?(mobile.matches?'Tap an enemy to approach and attack':'Click an enemy or hold Space to attack'):
     delve.recentTime>0&&recent?recent.drops.join(' · '):runTask()
   $text('runMessage',hint)
-  if(narrow){
+  if(narrow&&run.cave==null){
     const rows=plans[d.id].length
     const gap=h-Math.ceil(285*h/innerHeight)-(oy+230)
     const scale=Math.min(20,Math.floor((gap-18)/rows))
@@ -8809,6 +8884,7 @@ function drawPlan(g,x,y,k){
   }
 }
 function floorMap(){
+  if(delve?.run.cave!=null)return keeperMenu()
   if(!delve)return
   const {d,run}=delve
   const n=plans[d.id].length,w=plans[d.id][0].length
@@ -8832,13 +8908,14 @@ function victoryPanel(finale){
     '<p><button class="gold" onclick="leaveRun()">Return outside</button><button onclick="relicBag()">Relics</button><button onclick="resume()">Explore</button></p>','')
 }
 function runPause(){
+  if(delve?.run.cave!=null)return keeperMenu()
   const {run,d}=delve
   const log=run.recent.map(row=>'<div><b>'+row.name+'</b> · '+row.drops.join(' · ')+'</div>').join('')
   show(d.name,'<small>Run '+p.visits[d.id]+' · '+run.kills+' foes · '+run.xp+' XP</small>'+
     '<p><button class="gold" onclick="floorMap()">Floor map</button><button onclick="relicBag()">Relics</button><button onclick="lootPanel(dungeons['+d.id+'],\'runPause()\')">Loot table</button></p>'+
     '<p>'+controls()+'</p><small>Tap an enemy to attack or a door to walk through. Defeat the keepers to unlock the boss. Move clear of red circles to dodge.</small>'+
     (log?'<h2>Recent loot</h2><div class="run-log">'+log+'</div>':'')+
-    '<p><button onclick="exitQuestion()">Leave dungeon</button><button onclick="save();title()">Title screen</button></p>')
+    '<p><button onclick="exitQuestion()">Leave dungeon</button><button onclick="save();window.title()">Title screen</button></p>')
 }
 </script>
 <script>// Small enamel emblems share a dark rim so they read on cloth and stone.
@@ -10643,7 +10720,7 @@ fieldKill=function(e,now){
   completeExpeditions()
 };
 const baseDefeatFoe=defeatFoe;
-defeatFoe=function(e){baseDefeatFoe(e);if(e.role===3)completeExpeditions()};
+defeatFoe=function(e){baseDefeatFoe(e);if(e.role===3&&delve.run.cave==null)completeExpeditions()};
 const baseDrawGates=drawGates;
 drawGates=function(now){baseDrawGates(now);ensureExpedition();
   for(const [i,r] of ruins.entries()){
@@ -10782,6 +10859,8 @@ canvas.onpointerdown=e=>{
   if(delve)return pointInRun(e.clientX,e.clientY)
   if(inside)return roomPoint(e.clientX,e.clientY)
   const point=worldPoint(e.clientX,e.clientY)
+  const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(point,tunnelEnd(g))<60)
+  if(tunnel)return headFor(tunnelEnd(tunnel),()=>travelTunnel(tunnel,false))
   const cave=grottos.find(g=>Math.abs(point.x-g.x)<57&&point.y>=g.y-92&&point.y<=g.y+10)
   if(cave)return headFor({x:cave.x,y:cave.y+42},()=>enterCave(cave))
   const vendor=traders.find(t=>Math.abs(t.x-point.x)<42&&point.y>t.y-95&&point.y<t.y+10)

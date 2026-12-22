@@ -24,7 +24,10 @@
   }
   function walk(a,b){
     let o={...a}
-    for(const m of walkRoute(a,b))walkStep(o,m.x-o.x,m.y-o.y)
+    const path=walkRoute(a,b)
+    for(let i=0;path.advance&&i<200;i++)path.advance()
+    if(path.advance)return false
+    for(const m of path)walkStep(o,m.x-o.x,m.y-o.y)
     return dist(o,b)<.01
   }
   function reachable(o){

@@ -1,10 +1,10 @@
 """Run against the offline HTML and optionally a Mountain Passes HTML file."""
 from pathlib import Path
-import sys
+import sys, shutil
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path='/opt/pw-browsers/chromium-1243/chrome-linux64/chrome',args=['--no-sandbox'])
+ b=pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
  page=b.new_page(is_mobile=True,has_touch=True,viewport={'width':390,'height':844})
  errors=[]
  page.on('pageerror',lambda e:errors.append(e.stack))
@@ -38,6 +38,7 @@ with sync_playwright() as pw:
   }""",i)
   page.touchscreen.tap(x,y)
   page.wait_for_function("inside?.kind==='grotto'")
+  js('inside.lit=[true,true]') # Lamp combat is exercised in grotto-rooms.js
   x,y=js("()=>{const {ox,oy,w,h}=roomView();return [(96+ox)*innerWidth/w,(45+oy)*innerHeight/h]}")
   page.touchscreen.tap(x,y)
   page.wait_for_function('p.loot.length===1')

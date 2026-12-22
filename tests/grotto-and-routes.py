@@ -2,12 +2,17 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json,shutil
 root=Path(__file__).resolve().parents[1]
-exe=next((p for p in ['/opt/pw-browsers/chromium-1243/chrome-linux64/chrome','/opt/pw-browsers/chromium-1243/chrome-linux64/chrome'] if Path(p).exists()),None)
-ROUTES="""()=>{begin(0);resume();let worst=0,sum=0,n=0,over=0
+exe=shutil.which('chromium')
+ROUTES="""()=>{begin(0);resume();let worst=0,sum=0,n=0,over=0,slices=0
  for(let k=0;k<300;k++){const a={x:1500+((k*7919)%25000),y:1500+((k*104729)%16000)},ang=k*2.399,d=800+(k%5)*500
-  const b={x:a.x+Math.cos(ang)*d,y:a.y+Math.sin(ang)*d};const t=performance.now();walkRoute(a,b);const e=performance.now()-t
+  const b={x:a.x+Math.cos(ang)*d,y:a.y+Math.sin(ang)*d};let t=performance.now(),path=walkRoute(a,b),e=performance.now()-t
+  while(path.advance){
+    if(++slices>3000)throw Error('Routing did not finish')
+    t=performance.now();path.advance();e=Math.max(e,performance.now()-t)
+  }
+  if(!path.length)throw Error('Empty path')
   worst=Math.max(worst,e);sum+=e;n++;if(e>100)over++}
- return {routes:n,avgMs:sum/n,worstMs:worst,over100:over}}"""
+ return {routes:n,slices,avgMs:sum/n,worstMs:worst,over100:over}}"""
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=exe,args=['--no-sandbox'])
  page=b.new_page(viewport={'width':390,'height':844})

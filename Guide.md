@@ -1,16 +1,24 @@
-# Dawnvale — Highlands
+# Dawnvale
 
 Open **Dawnvale.html** in a current browser. The game is self-contained and works offline. Back up your previous copy before updating. To reuse a local browser save, replace the prior file at the same location (browser file-URL storage can differ by path and browser). The new systems initialize automatically in older saves.
 
+## Returning heroes
+
+Choose **Continue** in your usual browser. If you have two saves, pick a hero by class, level and former edition. Each keeps its own progress. Downloading a copy will not transfer browser saves.
+
 ## A first trip into the highlands
 
-Leave Briarbrook by the east road. When you reach the first roadside chest, turn northeast across the meadow. Look for a gold crystal over a dark arch in the south face of the ridge. This is Lantern Grotto. Tap the entrance or walk up from below and press E. Approach the chest and press E again, or tap it. Walk out through the steps at the bottom, or choose Leave.
+Track **Lantern Grotto** in **Journal → Grotto trails**. Follow the arrow from Briarbrook and approach the arch from the south. Tap it or press E. Search the sparkling nook, light both lamps and hold Attack near the guards. Open the chest to reveal four rune tiles.
 
-Each of the eight grottos has one reward per save. A cleared entrance stays open. Saving inside places you just outside the arch on your next visit. The nine summit caches are separate rewards. Take the broad steps to reach them.
+Read the clue at the chest. Tap the symbols or stand on each tile and press E. Some clues run in reverse. For a light puzzle, each tile also toggles its neighbors. Choose **Hint** if you get stuck. A previously opened chest skips straight to this stage.
 
-The main stairway through a large range leads to a pass between two higher peaks. The smaller side stairs lead to the shoulders. Look for mountain symbols on the world map. Pits block movement, shallow pools slow travel, and the boat still appears on rivers. Grass, petals, leaves, frost, shell beds and cart tracks are visual details.
+The passage in the east wall leads to a keeper. Retreating preserves the puzzle. Defeat the keeper to earn a one-time reward and unlock a two-way tunnel through the mountain. There are eight such tunnels and nine separate summit caches.
 
-Keep a copy of both your previous game file and your browser profile. Saves live in browser storage. Downloading a game does not copy your progress between browsers or devices.
+## Travel
+
+Wade in the shallows or swim in deep water for up to four seconds. Tap **Boat** or press E for longer crossings. Land to disembark. If you run out of breath, you return to the bank.
+
+Push toward a south-facing cliff edge or pit with the stick or movement keys to fill the warning bar. Release before it fills to stop. A drop costs 8% of maximum health and a pit costs 16%. Falls leave at least one HP. Tap movement uses safe routes around these hazards.
 
 ## Controls
 
@@ -33,7 +41,7 @@ The hotbar, spell selection, weapon styles, expeditions and ward puzzles use the
 
 The bottom-center hotbar has five slots. Pick a slot, choose an unlocked ability, then use it directly in combat. Choosing an ability already in a different slot swaps the two assignments. Clear a slot to leave it empty, or reset defaults. New path spells can automatically populate uncustomized slots. The number over a dimmed icon indicates remaining cooldown seconds. On portrait phones, movement and attack controls are above the hotbar.
 
-Dodge is available from level 1 (4-second cooldown). It moves in your current direction, toward your movement target, or away from a nearby foe if stationary. It provides a short damage-immunity window. Every class has two active techniques. Specializations add three active techniques unlocked by learning the appropriate skill nodes at levels 2, 16 and 40. Ability cooldowns are shared regardless of slot and persist across saves using elapsed clock time.
+Dodge is available from level 1 (4-second cooldown). It moves in your current direction, toward your movement target, or away from a nearby foe if stationary. It provides a short damage-immunity window. Each class has three active abilities. Specializations add six more, including skill unlocks at levels 2, 16 and 40 and additional abilities at levels 10, 28 and 52. Ability cooldowns are shared regardless of slot and persist across saves using elapsed clock time.
 
 ## Builds and equipment
 

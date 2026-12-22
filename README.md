@@ -10,11 +10,11 @@ Explore a fantasy world, battle enemies, discover dungeons, collect equipment an
 
 ## Play online
 
-[Play Storm & Wilds](https://jasonstarbuck110.github.io/Dawnvale/) · [Play Exploration](https://jasonstarbuck110.github.io/Dawnvale/exploration/)
+[Play Dawnvale](https://jasonstarbuck110.github.io/Dawnvale/)
 
-Storm & Wilds is the main edition. Exploration is an alternate build based on Highlands. Open the Quest journal and choose **Grotto trails** to find the eight seal puzzles, keepers and tunnels. Swimming, boats and drops are also available in this edition. The two editions keep separate browser saves. Offline saves stay with the original browser and file location.
+Both previous links open the same game. Choose **Continue** in the browser you used before. If you played both editions, select the hero by class, level and previous edition. Their progress stays separate. Either hero can use all the new features.
 
-GitHub Pages serves the root of `main`. The root entry opens `Dawnvale.html`. The alternate game is self-contained in `exploration/index.html`.
+Open **Journal → Grotto trails** to track Lantern Grotto. Light both lamps, defeat the guards and open the chest. Solve the floor puzzle and challenge the keeper to unlock a permanent passage across the ridge. An old chest stays open and its seal is ready to solve.
 
 ## Getting started
 
@@ -23,6 +23,10 @@ GitHub Pages serves the root of `main`. The root entry opens `Dawnvale.html`. Th
 3. Create a character and begin exploring.
 
 Alternatively, serve the repository locally with `python3 -m http.server 8000` and open `http://localhost:8000/Dawnvale.html`.
+
+## Build and test
+
+Run `python3 tools/build.py` with Python 3 to rebuild the self-contained `Dawnvale.html` from `source/`. Both web entry points redirect to this file. For the regression tests, see [TESTING.md](TESTING.md).
 
 ## Gameplay direction
 
