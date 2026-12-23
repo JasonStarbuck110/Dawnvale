@@ -8,6 +8,8 @@ Open **Dawnvale.html** in a current browser. The game is self-contained and work
 
 The speaker in the upper right opens separate **Music** and **Effects** controls. During play choose **Menu → Sound**, including inside dungeons. **Mute all** keeps your slider positions for later. The settings apply to every character in this browser. Switching away from the tab suspends sound.
 
+**Effects** controls attacks, enemy defeats, footsteps and interface sounds. Footsteps change as you cross grass, dirt, stone, wood, snow and water. You can hear the difference between casting Meteor and the moment it lands. Bosses have a heavier impact when they fall.
+
 Use the arrows in **Sound** to preview the next or previous theme. Tap the song name to choose from [all 22 themes](#soundtrack). Closing the panel restores the music for your location. Homes and shops share their town’s music. Short river crossings keep the surrounding theme.
 
 ## Story scenes

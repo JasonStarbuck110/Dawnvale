@@ -6,7 +6,7 @@
 function beginStrike(now,origin,foe,range){
   last=now+attackDelay()
   strikeUntil=now+300
-  sound.fx(['bolt','sword','arrow'][p.i])
+  foley.attack()
   if(foe)sound.fx('hit',p.i===1 ? .86 : 1.15,p.i===1 ? .07 : .14)
   if(foe){
     faceVector(foe.x-origin.x,foe.y-origin.y)

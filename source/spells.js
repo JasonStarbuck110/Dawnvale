@@ -230,6 +230,7 @@ const spellModes={
     later.add(delay,()=>{
       if(!aliveScene(c))return
       impact(e,a.amount,a,{c})
+      if(a.splash)sound.fx('castBlast',1.18,0,.4)
       if(a.splash)for(const o of within(c.foes(),e,a.splash,c.u))if(o!==e)impact(o,a.amount*a.splashK,a,{c,noCrit:true})
       if(a.splash)FX.add({k:'nova',x:to.x,y:to.y,r:a.splash,el:a.el,dur:420,dg:c.dg,n:10})
       if(a.bless)restore(Math.ceil(stats()[1]*a.bless))
@@ -243,6 +244,7 @@ const spellModes={
     for(let i=0;i<a.count;i++)later.add(i*(a.gap||80),()=>{
       if(!aliveScene(c))return
       const e=targets[i%targets.length];if(!e.h)return
+      foley.pulse(a,i)
       const to=bodyOf(e,c)
       if(a.el==='blade'){
         const jitter={x:to.x+(Math.random()-.5)*18*c.u,y:to.y+(Math.random()-.5)*14*c.u}
@@ -373,6 +375,7 @@ const spellModes={
     const waves=3
     for(let w=0;w<waves;w++)later.add(260+w*300,()=>{
       if(!aliveScene(c))return
+      foley.pulse(a,w)
       for(const e of hits)if(e.h)impact(e,a.amount/waves,a,{c,delay:0,noCrit:w>0})
     })
     return true
@@ -389,6 +392,7 @@ const spellModes={
     if(a.rain)FX.add({k:'rain',x:cp.x,y:cp.y,r:a.r,el:'arrow',dur,dg:c.dg})
     for(let i=0;i<a.pulses;i++)later.add(i*a.gap,()=>{
       if(!aliveScene(c))return
+      foley.pulse(a,i)
       const center=a.at==='self'?c.o:anchorPt,pc=view({x:center.x,y:center.y-(c.dg?4:10)})
       if(a.el==='storm')FX.add({k:'nova',x:pc.x,y:pc.y,r:a.r,el:'storm',dur:420,dg:c.dg,n:12})
       else if(a.el==='holy')FX.add({k:'nova',x:pc.x,y:pc.y,r:a.r,el:'holy',dur:480,dg:c.dg,n:12})
@@ -413,6 +417,7 @@ const spellModes={
       if(!aliveScene(c))return
       const live=foesNear(c,castRange(a)+40);if(!live.length)return
       const e=live[Math.floor(Math.random()*live.length)],f=feetOf(e)
+      foley.pulse(a,i)
       FX.add({k:'strike',x:f.x,y:f.y-(c.dg?4:8),h:c.dg?120:140,el:'storm',dur:480,dg:c.dg,r:13})
       later.add(110,()=>{if(aliveScene(c)){impact(e,a.amount/a.count*1.6,a,{c});FX.add({k:'nova',x:f.x,y:f.y,r:13,el:'storm',dur:320,dg:c.dg,n:8})}})
     })
@@ -440,6 +445,7 @@ const spellModes={
     FX.add({k:'drop',x:f.x,y:f.y,h:c.dg?150:190,sway:-22,shape:'meteor',el:'fire',dur:780,dg:c.dg,t0:performance.now()+60})
     later.add(840,()=>{
       if(!aliveScene(c))return
+      sound.fx('castBlast',.8,0,.68)
       FX.add({k:'nova',x:f.x,y:f.y,r:a.r+10,el:'fire',dur:640,dg:c.dg,n:14})
       FX.add({k:'pillar',x:f.x,y:f.y,h:c.dg?50:70,r:8,el:'fire',dur:480,dg:c.dg})
       FX.add({k:'burst',x:f.x,y:f.y,el:'fire',r:26,n:16,dur:520,dg:c.dg})
@@ -454,6 +460,7 @@ const spellModes={
       if(!aliveScene(c))return
       const live=foesNear(c,castRange(a));if(!live.length)return
       const e=a.spread?live[i%Math.min(3,live.length)]:live[Math.floor(Math.random()*live.length)],to=bodyOf(e,c),from=handOf(c.o,c)
+      foley.pulse(a,i)
       const side=(i%2?-1:1)*(a.spread?6:0)*c.u
       const dur=a.el==='arcane'?260:200
       FX.add({k:'proj',a:{x:from.x+side,y:from.y},b:to,el:a.el,shape:a.shape,dur,arc:a.el==='arcane'?(i%2?-14:14):a.spread?(i%2?-6:6):4,size:a.size||3,tail:6,dg:c.dg,seed:i})
@@ -504,8 +511,7 @@ castAbility=function(key){
     if(!fn)return false
     const c=scene()
     if(!fn(a,c))return false
-    const cue=a.type==='dodge'?'sword':a.type==='guard'?'chest':a.type==='heal'?'quest':'spell'
-    sound.fx(cue,({fire:.85,storm:1.3,water:1.1,poison:.75})[a.el]||1)
+    foley.cast(a)
     if(a.type!=='guard'&&a.type!=='heal'&&a.type!=='dodge'&&overlay.hidden)note(a.name)
   }
   abilityReady[key]=now+a.cd*1000;save();return true

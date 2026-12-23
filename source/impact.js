@@ -153,12 +153,12 @@ function startFall(e,now){
   const scene=delve||inside||p
   const boss=e.role===3||e.miniboss!=null
   const rare=e.role===2
-  sound.fx('fall',boss ? .58 : rare ? .8 : 1)
   const img=delve?foeSprite(delve.d,e.role):art[e.kind]
   const unit=delve?1:inside ? .48 : tileUnit*(boss?1.6:1)
   const air=foeStats[e.kind]?.cat==='fly'
   const lift=delve?1:inside?(air?6:0):air?26:0
   const family=fallProfile(e)
+  foley.death(e,family,boss,rare,now)
   const [motion,particle,color]=fallFamilies[family]
   const accent=delve&&(boss||rare)?delve.d.tint:color
   // The dungeon roster distinguishes grounded, ranged, elite and boss

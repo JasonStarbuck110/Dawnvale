@@ -19,7 +19,7 @@ probe="""()=>{
     return connect.call(this,target,...args)
   }
   AudioBufferSourceNode.prototype.start=function(...args){
-    started.push([this.loop,this.buffer.duration])
+    started.push([this.loop,args[2]??this.buffer.duration])
     return start.apply(this,args)
   }
   window.peak=n=>{
@@ -154,8 +154,8 @@ def check(pw,engine):
         js("title()")
         expect('title')
         assert js('new Set(songs).size===22')
-        js("for(const k in audioClips)if(!musicCatalog[k])sound.fx(k)")
-        wait("Object.keys(audioClips).every(k=>songs.includes(k)||played.includes(k))")
+        js("for(const k in effectRanges)sound.fx(k,1,0,0)")
+        wait("Object.keys(effectRanges).every(k=>played.includes(k))")
         assert js('started.every(([loop,d])=>loop?d>=39.95:d>.055)')
         assert js('$("soundStatus").hidden')
         # A device without Web Audio still permits starting a hero.
