@@ -1,6 +1,6 @@
 # Hero animations
 
-Run `python3 tests/hero_effects.py` after building. Pass `docs` to capture the [level-up and defeat frames](docs/hero-effects.png). Chromium checks lethal hits from field enemies, casters, guardians, cave bats and dungeon projectiles. It checks input, pickups, delayed attacks, saving and rescue during defeat, plus the gold text’s timing, movement and opacity in both camera modes and indoor scenes.
+Run `python3 tests/hero_effects.py` after building. Pass `docs` to capture the [level-up and defeat frames](docs/hero-effects.png). Chromium checks lethal hits from field enemies, casters, guardians, cave bats and dungeon projectiles. It checks XP rounding, empty bars, single deductions across rescue and page exit, voluntary dungeon exits, input, pickups and delayed attacks, plus the gold text’s timing, movement and opacity in both camera modes and indoor scenes.
 
 # Shops and wandering traders
 
@@ -16,7 +16,7 @@ Run `python3 tests/free_attack.py` after building. Chromium checks the three cla
 
 # Mobile movement
 
-Run `python3 tests/stick.py` after building. Chromium emulates touch input at six viewport sizes. The checks cover drags beyond the rim, loss of pointer capture, browser height changes, two-finger combat, pause, blur, cancellation, and walking through a dungeon door. Physical device edge gestures require separate testing.
+Run `python3 tests/stick.py` after building. Chromium emulates touch input at six viewport sizes. The checks cover drags beyond the rim, loss of pointer capture, browser height changes, two-finger combat, pause, blur, cancellation, and walking through a dungeon door. Attack tests cover missing capture notifications, off-button release, touch fallback, interrupted holds, simultaneous steering, mouse and Space release, and cancelling dungeon auto-attacks. Physical device edge gestures require separate testing.
 
 # Character and dungeon checks
 

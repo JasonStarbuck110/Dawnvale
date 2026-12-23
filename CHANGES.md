@@ -1,3 +1,8 @@
+# Death penalty and attack controls
+
+- Death costs 10% of XP earned toward the next level, rounded up. The rescue message shows the amount lost. You keep your level, points, gold and collected loot.
+- Releasing Attack stops repeated swings even after dragging off the button. The D-pad and Attack track separate fingers. Releasing a manual attack also cancels automatic pursuit of a tapped dungeon enemy.
+
 # Hero animations
 
 - Golden **Level Up** text rises from the hero and fades with the ring and stars. The stat banner moves clear of it on short screens.

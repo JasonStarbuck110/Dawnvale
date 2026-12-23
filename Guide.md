@@ -37,6 +37,8 @@ Push toward a south-facing cliff edge or pit with the stick or movement keys to 
 | Journal | J | Quest strip |
 | Pause | Escape | Menu |
 
+Hold Attack or Space to keep attacking. Release to stop. Tapping a dungeon enemy starts automatic pursuit and attacks. To cancel, move manually or press and release Attack or Space.
+
 Basic attacks automatically aim at a reachable enemy. When nobody is in range, attack in the direction you’re moving or facing. You can practice indoors without hurting villagers. A miss uses the usual weapon cooldown. Spells on the hotbar keep their own targeting rules.
 
 The hotbar, spell selection, weapon styles, expeditions and ward puzzles use the original Dawnvale pixel font, squared gold-trimmed frames and hand-drawn pixel-art icons. Icon_Preview.png shows the actual spell and rune sprites rendered from the game code.
@@ -64,6 +66,8 @@ Use **Inventory → Items → Eat** for a quick heal. Apples restore 10 HP, hone
 [Desktop counter](docs/market.png) · [Phone counter](docs/market-phone.png)
 
 ## Hero appearance and advancement
+
+Death costs **10% of the XP on your current level bar**, rounded up to a whole point. With 117 XP on the bar, you lose 12 and keep 105. An empty bar costs nothing. Your level, stat points, skill points, equipment and gold stay safe. The rescue message shows how much XP you lost.
 
 At zero HP, your hero falls and fades into sparks. Combat and controls pause for 1.45 seconds before you return at full health. Rescue takes you back to your home town after battles in the field or a dungeon. In a grotto with bats or slimes, you escape to the cave entrance. You keep collected loot. [View animation frames](docs/hero-effects.png).
 

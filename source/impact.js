@@ -306,15 +306,18 @@ function finishDefeat(){
   downed=null
   hurt=last=0
   resetTravel()
-  if(delve)return leaveRun(true)
-  p.hp=stats()[1]
-  if(inside){
-    leaveRoom()
-    note('You flee the cave, shaken')
-  }else{
-    travel(p.home)
-    note('Rescued by villagers')
+  // XP is progress within the current level. Deduct once, before
+  // travel or the cave exit saves the rescued hero.
+  const lost=Math.ceil(p.xp/10)
+  p.xp-=lost
+  const message=delve?'Rescued · All collected loot kept':inside?'You flee the cave, shaken':'Rescued by villagers'
+  if(delve)leaveRun(true)
+  else{
+    p.hp=stats()[1]
+    if(inside)leaveRoom()
+    else travel(p.home)
   }
+  note(message+(lost?' · −'+lost+' XP':''))
 }
 const updateLiving=update
 update=function(now,dt){
