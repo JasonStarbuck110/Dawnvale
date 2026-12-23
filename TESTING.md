@@ -1,3 +1,7 @@
+# Offline startup
+
+Run `python3 tests/offline.py` after building. Use `python3 tests/offline.py firefox chromium` to include Playwright Firefox. The loopback server simulates a stalled connection, an interrupted download, a server error, offline mode and a new online release. Each game route must restore the same character. The suite also checks the release digest, unrelated caches and a missing page.
+
 # Hero animations
 
 Run `python3 tests/hero_effects.py` after building. Pass `docs` to capture the [level-up and defeat frames](docs/hero-effects.png). Chromium checks lethal hits from field enemies, casters, guardians, cave bats and dungeon projectiles. It checks XP rounding, empty bars, single deductions across rescue and page exit, voluntary dungeon exits, input, pickups and delayed attacks, plus the gold text’s timing, movement and opacity in both camera modes and indoor scenes.

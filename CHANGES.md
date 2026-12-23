@@ -1,3 +1,8 @@
+# Connection timeouts
+
+- After a successful online load in a supported browser, the original game links can open a verified local copy when a request fails or stalls. The game still prefers the live release.
+- The fallback uses your existing save slots on the same site and browser profile. [Connection help](Guide.md#playing-through-a-connection-outage).
+
 # Death penalty and attack controls
 
 - Death costs 10% of XP earned toward the next level, rounded up. The rescue message shows the amount lost. You keep your level, points, gold and collected loot.

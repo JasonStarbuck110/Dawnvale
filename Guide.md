@@ -6,6 +6,12 @@ Open **Dawnvale.html** in a current browser. The game is self-contained and work
 
 Choose **Continue** in your usual browser. If you have two saves, pick a hero by class, level and former edition. Each keeps its own progress. Downloading a copy will not transfer browser saves.
 
+## Playing through a connection outage
+
+After the game opens online, a supported browser keeps a verified copy of Dawnvale for this site. Wait a few seconds on the title screen the first time so the download can finish. If a later request fails or stalls for three seconds, the saved copy opens automatically. Use the original address and the same browser profile to access **Continue**. The first visit still needs a working connection. Private browsing, blocked service workers or an evicted cache can prevent offline startup.
+
+If you use Waterfox and the page times out before it opens, try **Clear DNS Cache** at `about:networking#dns`, then reopen the original address. This refreshes address lookups. Keep cookies and site data intact to preserve your heroes. If needed, try **Help → Troubleshoot Mode** temporarily to test without extensions.
+
 ## A first trip into the highlands
 
 Track **Lantern Grotto** in **Journal → Grotto trails**. Follow the arrow from Briarbrook and approach the arch from the south. Tap it or press E. Search the sparkling nook, light both lamps and hold Attack near the guards. Open the chest to reveal four rune tiles.

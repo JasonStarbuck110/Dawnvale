@@ -1,3 +1,4 @@
+import base64, hashlib
 import sys,re,pathlib
 root=pathlib.Path(__file__).resolve().parents[1]
 base=(root/'source/base.html').read_text(encoding='utf-8')
@@ -21,4 +22,8 @@ html=html.replace(marker,'<script>/* Dawnvale expansion */\n'+code+'\n</script>\
 # fails. Both URLs share browser storage and run the same standalone build.
 for output in ('Dawnvale.html', 'index.html'):
     (root/output).write_text(html,encoding='utf-8')
+# The worker changes with the game and accepts only the matching release.
+digest=base64.b64encode(hashlib.sha256((root/'Dawnvale.html').read_bytes()).digest()).decode()
+worker=(src/'offline.js').read_text(encoding='utf-8')
+(root/'offline.js').write_text(f"const integrity = 'sha256-{digest}'\n"+worker,encoding='utf-8')
 print('built',len(html))
