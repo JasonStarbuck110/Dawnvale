@@ -1261,6 +1261,12 @@ body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
 }
 </style>
 <style>#titleScene{pointer-events:none;image-rendering:pixelated}
+#playMusic{position:absolute;left:var(--l);top:var(--t);display:flex;align-items:center;gap:8px;height:46px;padding:6px 12px;font-size:18px}
+#playMusic svg{width:21px;height:21px;color:var(--gold);shape-rendering:crispEdges}
+@media(orientation:landscape) and (max-width:960px){
+  #playMusic{font-size:16px;max-width:13vw;padding:3px 6px;line-height:1}
+  #playMusic svg{display:none}
+}
 #audioMenu{position:absolute;right:var(--r);top:var(--t);color:var(--gold);padding:7px;width:46px;height:46px}
 #audioMenu svg{display:block;shape-rendering:crispEdges}
 #audioMenu.muted .waves,#audioMenu:not(.muted) .quiet{display:none}
@@ -1343,6 +1349,10 @@ body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
   <div id="shortcuts"><kbd>W A S D</kbd> Move　<kbd>Space</kbd> Attack</div>
 </div>
 <div id="cover"><picture><source id="portraitCover" media="(orientation:portrait)"><img alt="Dawnvale" id="coverArt"></picture><canvas id="titleScene" hidden aria-hidden="true"></canvas>
+<button id="playMusic" hidden>
+  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h4V2h4V1h2v11h-1v1h-4v-1H9V9h1V8h3V5H9v1H7v8H6v1H2v-1H1v-3h1v-1h3z"/></svg>
+  <span id="musicAction">Play music</span>
+</button>
 <button id="audioMenu" aria-label="Sound settings" aria-haspopup="dialog" onclick="sound.open()">
   <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
     <path d="M1 5h3V4h1V3h1V2h2v12H6v-1H5v-1H4v-1H1z"/>
@@ -3745,6 +3755,7 @@ function title(){
   clearRoom()
   hud.inert=cover.inert=false
   p=null;hud.hidden=overlay.hidden=true;cover.hidden=false
+  sound.startTitle()
   if(!readSave(key)&&readSave(trailSlot))key=trailSlot
   titleControls.innerHTML=readSave()?'<button class="gold" aria-label="Continue" onclick="continueAdventure()">Continue</button><button onclick="choose()">New adventure</button>':'<button class="gold" aria-label="Begin adventure" onclick="choose()">Begin adventure</button>'
 }
@@ -16124,9 +16135,10 @@ const stories=(()=>{
   return {play,close,draw,active,menu,memories,music:()=>vision()?'castle':episodes[episode].theme}
 })()
 
-// One gesture-unlocked mixer per tab. The game can run without Web Audio or storage.
+// One mixer per tab, subject to the browser’s autoplay policy. The game can run without Web Audio or storage.
 const sound=(()=>{
   const menu=$('audioMenu'),dialog=$('mixer'),mute=$('silence')
+  const play=$('playMusic')
   const storageKey='dawnvale.audio.v1'
   const prefs={music:45,fx:65,muted:false}
   try{
@@ -16147,7 +16159,27 @@ const sound=(()=>{
     $('soundStatus').textContent='Audio unavailable in this browser.'
     $('soundStatus').hidden=false
   }
+  function syncPrompt(){
+    const off=prefs.muted||!prefs.music
+    play.hidden=failed||!ready||(!off&&context?.state==='running')
+    $('musicAction').textContent=prefs.muted?'Unmute':'Play music'
+  }
+  function startTitle(){
+    nextCheck=0
+    if(!prefs.muted&&prefs.music)unlock()
+    syncPrompt()
+  }
+  play.onclick=()=>{
+    // Only this explicit action may override a saved silence preference.
+    if(prefs.muted||!prefs.music){
+      prefs.muted=false
+      if(!prefs.music)prefs.music=45
+      saveLevels()
+    }
+    unlock()
+  }
   function refresh(){
+    syncPrompt()
     for(const key of ['music','fx']){
       $(key+'Vol').value=prefs[key]
       $(key+'Value').textContent=prefs[key]+'%'
@@ -16188,6 +16220,7 @@ const sound=(()=>{
       if(!context){
         const Audio=window.AudioContext||window.webkitAudioContext
         context=new Audio()
+        context.onstatechange=syncPrompt
         music=context.createGain()
         effects=context.createGain()
         music.connect(context.destination)
@@ -16196,7 +16229,7 @@ const sound=(()=>{
       }
       if(context.state!=='running')context.resume().catch(()=>{})
       update(performance.now())
-    }catch{failed=true;unavailable()}
+    }catch{failed=true;syncPrompt();unavailable()}
   }
   // On touch screens the release can be the first permitted activation.
   for(const type of ['keydown','pointerdown','pointerup','click']){
@@ -16214,6 +16247,7 @@ const sound=(()=>{
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)background()
     else if(context)unlock()
+    else if(ready&&!p)startTitle()
   })
 
   // A shared promise prevents duplicate decoding during rapid taps.
@@ -16330,7 +16364,7 @@ const sound=(()=>{
     }
     transition(name)
   }
-  return {fx,update,open}
+  return {fx,update,open,startTitle}
 })()
 
 </script>

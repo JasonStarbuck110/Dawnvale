@@ -1,6 +1,7 @@
-// One gesture-unlocked mixer per tab. The game can run without Web Audio or storage.
+// One mixer per tab, subject to the browser’s autoplay policy. The game can run without Web Audio or storage.
 const sound=(()=>{
   const menu=$('audioMenu'),dialog=$('mixer'),mute=$('silence')
+  const play=$('playMusic')
   const storageKey='dawnvale.audio.v1'
   const prefs={music:45,fx:65,muted:false}
   try{
@@ -21,7 +22,27 @@ const sound=(()=>{
     $('soundStatus').textContent='Audio unavailable in this browser.'
     $('soundStatus').hidden=false
   }
+  function syncPrompt(){
+    const off=prefs.muted||!prefs.music
+    play.hidden=failed||!ready||(!off&&context?.state==='running')
+    $('musicAction').textContent=prefs.muted?'Unmute':'Play music'
+  }
+  function startTitle(){
+    nextCheck=0
+    if(!prefs.muted&&prefs.music)unlock()
+    syncPrompt()
+  }
+  play.onclick=()=>{
+    // Only this explicit action may override a saved silence preference.
+    if(prefs.muted||!prefs.music){
+      prefs.muted=false
+      if(!prefs.music)prefs.music=45
+      saveLevels()
+    }
+    unlock()
+  }
   function refresh(){
+    syncPrompt()
     for(const key of ['music','fx']){
       $(key+'Vol').value=prefs[key]
       $(key+'Value').textContent=prefs[key]+'%'
@@ -62,6 +83,7 @@ const sound=(()=>{
       if(!context){
         const Audio=window.AudioContext||window.webkitAudioContext
         context=new Audio()
+        context.onstatechange=syncPrompt
         music=context.createGain()
         effects=context.createGain()
         music.connect(context.destination)
@@ -70,7 +92,7 @@ const sound=(()=>{
       }
       if(context.state!=='running')context.resume().catch(()=>{})
       update(performance.now())
-    }catch{failed=true;unavailable()}
+    }catch{failed=true;syncPrompt();unavailable()}
   }
   // On touch screens the release can be the first permitted activation.
   for(const type of ['keydown','pointerdown','pointerup','click']){
@@ -88,6 +110,7 @@ const sound=(()=>{
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)background()
     else if(context)unlock()
+    else if(ready&&!p)startTitle()
   })
 
   // A shared promise prevents duplicate decoding during rapid taps.
@@ -204,5 +227,5 @@ const sound=(()=>{
     }
     transition(name)
   }
-  return {fx,update,open}
+  return {fx,update,open,startTitle}
 })()

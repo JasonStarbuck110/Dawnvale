@@ -1167,6 +1167,10 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
   <div id="shortcuts"><kbd>W A S D</kbd> Move　<kbd>Space</kbd> Attack</div>
 </div>
 <div id="cover"><picture><source id="portraitCover" media="(orientation:portrait)"><img alt="Dawnvale" id="coverArt"></picture><canvas id="titleScene" hidden aria-hidden="true"></canvas>
+<button id="playMusic" hidden>
+  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3h4V2h4V1h2v11h-1v1h-4v-1H9V9h1V8h3V5H9v1H7v8H6v1H2v-1H1v-3h1v-1h3z"/></svg>
+  <span id="musicAction">Play music</span>
+</button>
 <button id="audioMenu" aria-label="Sound settings" aria-haspopup="dialog" onclick="sound.open()">
   <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
     <path d="M1 5h3V4h1V3h1V2h2v12H6v-1H5v-1H4v-1H1z"/>
@@ -3564,6 +3568,7 @@ function title(){
   clearRoom()
   hud.inert=cover.inert=false
   p=null;hud.hidden=overlay.hidden=true;cover.hidden=false
+  sound.startTitle()
   if(!readSave(key)&&readSave(trailSlot))key=trailSlot
   titleControls.innerHTML=readSave()?'<button class="gold" aria-label="Continue" onclick="continueAdventure()">Continue</button><button onclick="choose()">New adventure</button>':'<button class="gold" aria-label="Begin adventure" onclick="choose()">Begin adventure</button>'
 }
