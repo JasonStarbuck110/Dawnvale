@@ -65,9 +65,11 @@ Use **Inventory → Items → Eat** for a quick heal. Apples restore 10 HP, hone
 
 ## Hero appearance and advancement
 
+At zero HP, your hero falls and fades into sparks. Combat and controls pause for 1.45 seconds before you return at full health. Rescue takes you back to your home town after battles in the field or a dungeon. In a grotto with bats or slimes, you escape to the cave entrance. You keep collected loot. [View animation frames](docs/hero-effects.png).
+
 At level 2, open **Skills** and tap a path to preview your hero’s outfit. You can go back and compare all three paths. Confirming spends one skill point and **permanently sets that hero’s specialization**. Heroes with an existing specialization keep it. A new hero can choose a different path.
 
-Equipped weapons change the hero’s appearance while standing, walking and attacking. Changing styles keeps the same gear tier. Inventory, crafting, shop and style previews use the same weapon art. A gold ring and rising stars mark each level gained. The Whisker Ring grants +1, +2 and +3 power at ranks 1, 2 and 3.
+Equipped weapons change the hero’s appearance while standing, walking and attacking. Changing styles keeps the same gear tier. Inventory, crafting, shop and style previews use the same weapon art. When you gain a level, golden **Level Up** text rises above the hero with a ring and stars. The Whisker Ring grants +1, +2 and +3 power at ranks 1, 2 and 3.
 
 ## Picking up enemy loot
 

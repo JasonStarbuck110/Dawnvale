@@ -115,14 +115,18 @@ const later=(()=>{
     for(let i=q.length-1;i>=0;i--){
       const j=q[i]
       if(j.tok!==(delve||p)){q.splice(i,1);continue}
-      if(now>=j.at){q.splice(i,1);if(overlay.hidden)try{j.fn()}catch(e){console.error(e)}}
+      if(now>=j.at){
+        q.splice(i,1)
+        if(overlay.hidden)try{j.fn()}catch(e){console.error(e)}
+        if(downed)return
+      }
     }
   }
   function clear(){q.length=0}
   return {add,tick,clear}
 })()
 const oldUpdate=update
-update=function(now,dt){later.tick(performance.now());oldUpdate(now,dt)}
+update=function(now,dt){later.tick(performance.now());if(!downed)oldUpdate(now,dt)}
 
 // ---- damage and status application ------------------------------------------
 function critChance(a){
@@ -489,7 +493,7 @@ function beginCast(a,c,focus){
 }
 const originalCast=castAbility
 castAbility=function(key){
-  if(!p||inside||!overlay.hidden||delve?.victory)return false
+  if(!p||downed||inside||!overlay.hidden||delve?.victory)return false
   ensureArsenal()
   const a=abilityList()[key],now=performance.now()
   if(!a?.open)return false
