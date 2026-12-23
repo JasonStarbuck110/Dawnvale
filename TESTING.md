@@ -41,7 +41,7 @@ Boss checks use an accelerated finishing hit. These tests cover the reward and a
 
 Rebuild with `python3 tools/build.py`. Use Python with Playwright and Chromium available on PATH, or Playwright’s installed Chromium. All tests run against local files using a disposable browser profile.
 
-- `python3 tests/unified.py` checks both web entry points, two save slots, journal tracking, a full touch puzzle, guard fights and the keeper menu. Pass the prior main and Exploration HTML files as two arguments to generate saves in the original engines.
+- `python3 tests/unified.py` checks identical builds at the site root and direct game URL, the legacy exploration link, two save slots, journal tracking, a full touch puzzle, guard fights and the keeper menu. Pass the prior main and Exploration HTML files as two arguments to generate saves in the original engines.
 - `python3 tests/keepers.py` checks all eight puzzles, keeper reloads, finishing hits, tunnels, cliff drops, pit recovery, swimming, rescue and boats. It reduces each keeper to one HP for the final hit.
 - `python3 tests/grotto-and-routes.py` checks lanterns, hidden nooks, 715 walks, 300 route searches and defeat recovery. Long routes run over multiple frames. Timings measure the longest slice per search.
 - `python3 tests/geography.py` checks the connected map, dungeon discovery, stairs, gates, wards, camps and treasure flags.

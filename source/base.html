@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#112435">
 <title>Dawnvale</title>
+<link rel="icon" href="data:image/webp;base64,UklGRsQAAABXRUJQVlA4TLgAAAAvEgAEED+gJgAShlBc4GhgXetYwyZqAiBhyAEXrtf+GQylQkaSmGM4lK8Izfsh3mb+A4D/f0erNCzy6VlcAbexbafRS34Di7G+qQB3QDk+OSc5X9Dvf9RERP8nAKAAFAC8TeRtEgxuIkkd8fxcTddtdpPi4ifG6azk9MXN3sogQ6GuUacEntp0nd4EKD5Vl5sK8LfQbNEEGIJe1eYBDGYh2pp0dV23SxLY8/SJflbTKbHgQ1wBgKkA">
 <style>:root{
   --l:max(clamp(12px,1.6vw,26px),env(safe-area-inset-left));
   --r:max(clamp(12px,1.6vw,26px),env(safe-area-inset-right));
@@ -8169,7 +8170,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     const info=catalog[d.id]
     const labels={gold:'Gold',potion:'Potion',ring:info.names[0],helm:info.names[1],radiant:'Radiant upgrade'}
     const salvage=d.level<5?(d.id===0?'2 Slime resin':'2 Tough hide')+' · Bat wing · Potion':'2 Iron ore · Moonstone'+(d.level>=10?' · Dawn crystal':'')
-    const rows=tableRows()+'<p>Guaranteed boss salvage · '+salvage+'</p>' 
+    const rows=tableRows()+'<p>Guaranteed boss salvage · '+salvage+'</p>'
     function tableRows(){
       return [...d.foes,'Treasure chest'].map((name,source)=>{
         const sprite=source===4?art.chest:foeSprite(d,source)
