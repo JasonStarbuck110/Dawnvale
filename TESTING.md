@@ -28,6 +28,8 @@ Run `python3 tests/traits.py` after building. Chromium exercises each mechanic w
 
 # Basic attacks
 
+Run `python3 tests/gap_attacks.py` to test all three classes across sewer channels, raised walkways, dungeon and outdoor pits, and solid cover. The test checks spell impacts, free attacks, range, movement and pickup restrictions, and tapping a target on the far bank after reloading a save.
+
 Run `python3 tests/free_attack.py` after building. Chromium checks the three classes and nine paths with distant and nearby enemies, empty rooms, walls, cooldowns, pause and victory locks. It also checks keyboard taps and holds, mobile attack taps and indoor interactions.
 
 # Mobile movement

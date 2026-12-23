@@ -1,6 +1,12 @@
 // ---------------------------------------------------------------------------
 // Basic attacks and status upkeep. Each path now has its own attack visual.
 // ---------------------------------------------------------------------------
+// Only player attacks pass over open ground hazards. Movement, loot and
+// enemy sight keep the full collision map.
+function playerAttackClear(a,b){
+  return delve ? delve.nav.clearAttack(a,b) : terrainClear(a,b,true)
+}
+
 // Start the animation and cooldown for every swing. Only a real target
 // lets the caller continue into damage, knockback and on-hit bonuses.
 function beginStrike(now,origin,foe,range){
@@ -22,10 +28,10 @@ function beginStrike(now,origin,foe,range){
   const point=d=>({x:origin.x+dx*d/length,y:origin.y+dy*d/length})
   // Stop the visual at the first obstruction along the attack line.
   function clear(q){
-    if(delve)return q.x>=16&&q.x<=304&&q.y>=40&&q.y<=210&&delve.nav.clearLine(origin,q)
+    if(delve)return q.x>=16&&q.x<=304&&q.y>=40&&q.y<=210&&playerAttackClear(origin,q)
     if(inside)return q.x>=18&&q.x<=174&&q.y>=54&&q.y<=133&&
       (!inside.cave||rockLine(origin.x,origin.y,q.x,q.y))
-    return terrainClear(origin,q)
+    return playerAttackClear(origin,q)
   }
   if(!clear(point(range))){
     let lo=0,hi=range

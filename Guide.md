@@ -131,7 +131,7 @@ First-time dungeon clears grant substantially more XP and supply caches, so earl
 
 The 20 dungeons now have **12–35 rooms**. Open the floor map to check your explored room count, find vaults and locate sigil keepers. Some connecting doors change between visits.
 
-In Briarbrook Sewers, follow the raised walkway sideways, around the switchback and up the narrow bend. Tap a doorway to walk around corners automatically after clearing the room. Pits block movement. Look for plank bridges and paths around the rim.
+In Briarbrook Sewers, follow the raised walkway sideways, around the switchback and up the narrow bend. Tap a doorway to walk around corners automatically after clearing the room. You can attack across water, pits and gaps between platforms. Tap an enemy within range to attack from your side. Solid obstacles still block direct attacks. To cross or collect loot, look for plank bridges and paths around the rim.
 
 **Orange spikes** on the floor map mark a trap gallery. Cross when the slots glow green. They flash amber and red before the spikes rise. Wait on the stone floor for the next opening.
 

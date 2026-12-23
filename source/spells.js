@@ -168,9 +168,9 @@ function impact(e,raw,a,opt={}){
 function aliveScene(c){return overlay.hidden&&(!c.dg||delve===c.tok&&!delve.run.done)}
 
 // ---- targeting ------------------------------------------------------------------
-function foesNear(c,range,from=c.o){
-  let all=c.foes().filter(e=>dist(from,e)<range/(c.dg?tileUnit:1)*1+(c.dg&&e.role===3?14:0))
-  all=all.filter(e=>c.dg?delve.nav.clearLine(c.o,e):terrainClear(c.o,e))
+function foesNear(c,range,clear=playerAttackClear){
+  const from=c.o
+  const all=c.foes().filter(e=>dist(from,e)<range/(c.dg?tileUnit:1)+(c.dg&&e.role===3?14:0)&&clear(from,e))
   all.sort((a,b)=>dist(a,from)-dist(b,from))
   const aimed=delve?.aim?.foe
   if(aimed&&all.includes(aimed)){all.splice(all.indexOf(aimed),1);all.unshift(aimed)}
@@ -311,7 +311,7 @@ const spellModes={
     if(a.at==='focus'&&!focus)return noTarget(a)
     if(a.at==='self'&&!focus&&!['Solar Inferno','Phoenix Surge','Nightshade','Death Blossom'].includes(a.name)&&a.cone)return noTarget(a)
     const o=c.o,center=a.at==='focus'?focus:o
-    let hits=within(foes.length?c.foes().filter(e=>c.dg||terrainClear(o,e)):[],center,a.r,c.u,0)
+    let hits=within(foes.length?c.foes().filter(e=>playerAttackClear(o,e)):[],center,a.r,c.u,0)
     if(a.cone&&focus){
       const ang=Math.atan2(focus.y-o.y,focus.x-o.x)
       hits=hits.filter(e=>{const q=Math.atan2(e.y-o.y,e.x-o.x);let d=Math.abs(q-ang);if(d>Math.PI)d=TAU-d;return d<(a.span||1.8)/2})
@@ -469,7 +469,9 @@ const spellModes={
     return true
   },
   dash(a,c){
-    const range=castRange(a),foes=foesNear(c,range);if(!foes.length)return noTarget(a)
+    // A dash needs a path for the hero as well as a target.
+    const foes=foesNear(c,castRange(a),c.dg?delve.nav.clearLine:terrainClear)
+    if(!foes.length)return noTarget(a)
     const o=c.o,first=foes[0],ang=Math.atan2(first.y-o.y,first.x-o.x),dx=Math.cos(ang),dy=Math.sin(ang)
     beginCast(a,c,first)
     const from=handOf(o,c),total=Math.min((a.dist||110)*c.u,dist(o,first)+(a.name==='Backstab'?34*c.u:44*c.u))

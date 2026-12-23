@@ -3153,7 +3153,7 @@ function elevationAt(x,y){
   return level;
 }
 function puddleAt(x,y){return terrainPools.some(q=>!q.pit&&Math.abs(x-q.x)<q.w*tileUnit/2&&Math.abs(y-q.y)<q.h*tileUnit/2)}
-function terrainClear(a,b){
+function terrainClear(a,b,overPits=false){
   const tier=elevationAt(a.x,a.y)
   if(tier!==elevationAt(b.x,b.y))return false
   // Two points can be on equally high ledges with a lower pass between.
@@ -3163,7 +3163,7 @@ function terrainClear(a,b){
   }
   // Segment/rectangle intersection, excluding endpoints on the boundary.
   for(const r of corridor(a,b)){
-    if(!r.terrain)continue;
+    if(!r.terrain||(overPits&&r.pit))continue;
     let lo=0,hi=1;
     for(const [v,d,min,max] of [[a.x,b.x-a.x,r.x0,r.x1],[a.y,b.y-a.y,r.y0,r.y1]]){
       if(!d){if(v<=min||v>=max){lo=2;break}continue}
@@ -3179,7 +3179,7 @@ function attack(){
   if(inside)return roomAttack(now)
   if(delve)return runAttack(now)
   const range=reach()
-  const list=enemies.filter(e=>e.h>0&&dist(p,e)<range&&terrainClear(p,e)).sort((a,b)=>dist(p,a)-dist(p,b))
+  const list=enemies.filter(e=>e.h>0&&dist(p,e)<range&&playerAttackClear(p,e)).sort((a,b)=>dist(p,a)-dist(p,b))
   if(!beginStrike(now,p,list[0],range))return
   tutorialEvent('attack')
   const volley=combatHits(list);basicFx(volley)
@@ -4570,7 +4570,7 @@ function drawDistrict(g,d,outside){
 }
 </script>
 <script>// World coordinates throughout. Town footprints already include toe clearance.
-function navigationFor(boxSet,xMin,yMin,xMax,yMax){
+function navigationFor(boxSet,xMin,yMin,xMax,yMax,attackBoxes=boxSet){
   const clampTo=(v,min,max)=>Math.max(min,Math.min(max,v))
   const bounded=({x,y})=>({x:clampTo(x,xMin,xMax),y:clampTo(y,yMin,yMax)})
   const inside=(p,b)=>p.x>b.x0&&p.x<b.x1&&p.y>b.y0&&p.y<b.y1
@@ -4747,7 +4747,9 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax){
       path=yield* around(start,goal,boxes)
     }
   }
-  return {walkRoute,walkStep,freePosition,clearLine:(a,b)=>!firstHit(a,b,boxSet)}
+  return {walkRoute,walkStep,freePosition,
+    clearLine:(a,b)=>!firstHit(a,b,boxSet),
+    clearAttack:(a,b)=>!firstHit(a,b,attackBoxes)}
 }
 const {walkRoute,walkStep,freePosition,clearLine}=navigationFor(townBlocks,60,60,WORLD_W-60,WORLD_H-60)
 </script>
@@ -8608,7 +8610,7 @@ function prepareRoom(keepStick=false){
     sigils:run.rooms.filter(r=>r.tag==='R').length
   }
   const boxes=roomBoxes(room)
-  const nav=navigationFor(boxes,24,48,296,202)
+  const nav=navigationFor(boxes,24,48,296,202,boxes.filter(b=>!b.gap))
   Object.assign(run,nav.freePosition(run))
   room.seen=true
   for(const [j,foe] of room.foes.entries()){
@@ -8755,12 +8757,16 @@ function defeatFoe(e){
   }else save()
 }
 function runRange(){return reach()/tileUnit}
+function inRunReach(foe,range){
+  const {run}=delve
+  return dist(run,foe)<range+(foe.role===3?14:4)&&playerAttackClear(run,foe)
+}
 function runAttack(now){
   const {room,run,events}=delve
   delve.sleep=false
   const reach=runRange()
   const chosen=delve.aim?.foe
-  const list=living(room).filter(e=>dist(e,run)<reach+(e.role===3?14:4)&&delve.nav.clearLine(run,e))
+  const list=living(room).filter(e=>inRunReach(e,reach))
     .sort((a,b)=>a===chosen?-1:b===chosen?1:dist(run,a)-dist(run,b))
   if(!beginStrike(now,run,list[0],reach))return
   const volley=combatHits(list);basicFx(volley)
@@ -8934,7 +8940,7 @@ function updateDelve(x,y,dt,now){
   if(aim?.foe){
     const foe=aim.foe
     if(foe.h<=0)state.aim=null
-    else if(dist(run,foe)<runRange()+(foe.role===3?13:3)&&nav.clearLine(run,foe)){
+    else if(inRunReach(foe,runRange())){
       aim.path=[]
       attack()
     }else aim.path=nav.walkRoute(run,foe)
@@ -11040,7 +11046,7 @@ function chooseAbilityTargets(a){
   const origin=delve?delve.run:p,scale=delve?tileUnit:1;
   const unit=delve?1:tileUnit;
   const all=(delve?living(delve.room):enemies.filter(e=>e.h>0)).filter(e=>dist(origin,e)<(reach()+((a.type==='snipe'||a.type==='line')?130:60))/scale+(delve&&e.role===3?14:0));
-  if(!delve)for(let i=all.length-1;i>=0;i--)if(!terrainClear(origin,all[i]))all.splice(i,1);
+  for(let i=all.length-1;i>=0;i--)if(!playerAttackClear(origin,all[i]))all.splice(i,1);
   all.sort((a,b)=>dist(a,origin)-dist(b,origin));
   if(delve?.aim?.foe&&all.includes(delve.aim.foe)){all.splice(all.indexOf(delve.aim.foe),1);all.unshift(delve.aim.foe)}
   if(!all.length)return [];
@@ -11903,9 +11909,9 @@ function impact(e,raw,a,opt={}){
 function aliveScene(c){return overlay.hidden&&(!c.dg||delve===c.tok&&!delve.run.done)}
 
 // ---- targeting ------------------------------------------------------------------
-function foesNear(c,range,from=c.o){
-  let all=c.foes().filter(e=>dist(from,e)<range/(c.dg?tileUnit:1)*1+(c.dg&&e.role===3?14:0))
-  all=all.filter(e=>c.dg?delve.nav.clearLine(c.o,e):terrainClear(c.o,e))
+function foesNear(c,range,clear=playerAttackClear){
+  const from=c.o
+  const all=c.foes().filter(e=>dist(from,e)<range/(c.dg?tileUnit:1)+(c.dg&&e.role===3?14:0)&&clear(from,e))
   all.sort((a,b)=>dist(a,from)-dist(b,from))
   const aimed=delve?.aim?.foe
   if(aimed&&all.includes(aimed)){all.splice(all.indexOf(aimed),1);all.unshift(aimed)}
@@ -12046,7 +12052,7 @@ const spellModes={
     if(a.at==='focus'&&!focus)return noTarget(a)
     if(a.at==='self'&&!focus&&!['Solar Inferno','Phoenix Surge','Nightshade','Death Blossom'].includes(a.name)&&a.cone)return noTarget(a)
     const o=c.o,center=a.at==='focus'?focus:o
-    let hits=within(foes.length?c.foes().filter(e=>c.dg||terrainClear(o,e)):[],center,a.r,c.u,0)
+    let hits=within(foes.length?c.foes().filter(e=>playerAttackClear(o,e)):[],center,a.r,c.u,0)
     if(a.cone&&focus){
       const ang=Math.atan2(focus.y-o.y,focus.x-o.x)
       hits=hits.filter(e=>{const q=Math.atan2(e.y-o.y,e.x-o.x);let d=Math.abs(q-ang);if(d>Math.PI)d=TAU-d;return d<(a.span||1.8)/2})
@@ -12204,7 +12210,9 @@ const spellModes={
     return true
   },
   dash(a,c){
-    const range=castRange(a),foes=foesNear(c,range);if(!foes.length)return noTarget(a)
+    // A dash needs a path for the hero as well as a target.
+    const foes=foesNear(c,castRange(a),c.dg?delve.nav.clearLine:terrainClear)
+    if(!foes.length)return noTarget(a)
     const o=c.o,first=foes[0],ang=Math.atan2(first.y-o.y,first.x-o.x),dx=Math.cos(ang),dy=Math.sin(ang)
     beginCast(a,c,first)
     const from=handOf(o,c),total=Math.min((a.dist||110)*c.u,dist(o,first)+(a.name==='Backstab'?34*c.u:44*c.u))
@@ -12288,6 +12296,12 @@ abilitySpec=function(key){
 // ---------------------------------------------------------------------------
 // Basic attacks and status upkeep. Each path now has its own attack visual.
 // ---------------------------------------------------------------------------
+// Only player attacks pass over open ground hazards. Movement, loot and
+// enemy sight keep the full collision map.
+function playerAttackClear(a,b){
+  return delve ? delve.nav.clearAttack(a,b) : terrainClear(a,b,true)
+}
+
 // Start the animation and cooldown for every swing. Only a real target
 // lets the caller continue into damage, knockback and on-hit bonuses.
 function beginStrike(now,origin,foe,range){
@@ -12309,10 +12323,10 @@ function beginStrike(now,origin,foe,range){
   const point=d=>({x:origin.x+dx*d/length,y:origin.y+dy*d/length})
   // Stop the visual at the first obstruction along the attack line.
   function clear(q){
-    if(delve)return q.x>=16&&q.x<=304&&q.y>=40&&q.y<=210&&delve.nav.clearLine(origin,q)
+    if(delve)return q.x>=16&&q.x<=304&&q.y>=40&&q.y<=210&&playerAttackClear(origin,q)
     if(inside)return q.x>=18&&q.x<=174&&q.y>=54&&q.y<=133&&
       (!inside.cave||rockLine(origin.x,origin.y,q.x,q.y))
-    return terrainClear(origin,q)
+    return playerAttackClear(origin,q)
   }
   if(!clear(point(range))){
     let lo=0,hi=range
@@ -14620,7 +14634,11 @@ function drawPickupFlights(now){
 const braziers=[{x:70,y:120},{x:250,y:120}]
 function sealedHall(r){return r.tag==='A'&&r.lights!==3}
 function roomBoxes(room){
-  return room.blocks.map(b=>({x0:b.x-5,y0:b.y-2,x1:b.x+b.w+5,y1:b.y+b.h+4}))
+  // Missing floor blocks feet but leaves a clear shot. Old untyped blocks stay solid.
+  return room.blocks.map(b=>({
+    x0:b.x-5,y0:b.y-2,x1:b.x+b.w+5,y1:b.y+b.h+4,
+    gap:b.type==='pool'||b.type==='pit'||b.type==='void'
+  }))
 }
 // Close a few redundant connections on each visit. Never disconnect a room,
 // remove a trap crossing or require crossing the locked boss room for a sigil.
