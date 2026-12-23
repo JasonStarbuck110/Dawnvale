@@ -116,6 +116,7 @@ function payQuestRewards(prizes){
   const total=k=>prizes.reduce((n,r)=>n+(r[k]||0),0)
   const gold=total('gold'),sp=total('sp'),pots=gainPotions(total('pots'))
   const xp=p.l>=75?0:total('xp')
+  sound.fx('quest')
   reward(xp,gold)
   p.sp+=sp
   const parts=[]

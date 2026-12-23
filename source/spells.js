@@ -504,6 +504,8 @@ castAbility=function(key){
     if(!fn)return false
     const c=scene()
     if(!fn(a,c))return false
+    const cue=a.type==='dodge'?'sword':a.type==='guard'?'chest':a.type==='heal'?'quest':'spell'
+    sound.fx(cue,({fire:.85,storm:1.3,water:1.1,poison:.75})[a.el]||1)
     if(a.type!=='guard'&&a.type!=='heal'&&a.type!=='dodge'&&overlay.hidden)note(a.name)
   }
   abilityReady[key]=now+a.cd*1000;save();return true

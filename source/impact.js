@@ -153,6 +153,7 @@ function startFall(e,now){
   const scene=delve||inside||p
   const boss=e.role===3||e.miniboss!=null
   const rare=e.role===2
+  sound.fx('fall',boss ? .58 : rare ? .8 : 1)
   const img=delve?foeSprite(delve.d,e.role):art[e.kind]
   const unit=delve?1:inside ? .48 : tileUnit*(boss?1.6:1)
   const air=foeStats[e.kind]?.cat==='fly'
@@ -253,6 +254,7 @@ function drawFall(f,now){
 function afterBoss(onFinish){
   resetTouch()
   delve.events=[]
+  sound.fx('quest',.8,.4)
   delve.victory=onFinish
   hud.inert=true
 }
@@ -262,6 +264,7 @@ const levelFlashes=new WeakMap(),levelDuration=1250
 function drawLevelFlash(x,y,unit,now){
   const flash=levelFlashes.get(p)
   if(!flash||!overlay.hidden||delve?.victory)return
+  if(flash.start==null)sound.fx('level')
   flash.start??=now
   locateHeroEffect(flash,x,y,unit)
   const t=(now-flash.start)/levelDuration
@@ -290,6 +293,7 @@ const defeatDuration=1450
 let downed=null
 function beginDefeat(now){
   if(downed||delve?.victory)return
+  sound.fx('defeat',.72)
   downed={start:now,flip:left,frame:heroMotionFrame('Right',4)}
   p.hp=0
   resetTouch()

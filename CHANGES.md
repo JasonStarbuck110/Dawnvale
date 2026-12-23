@@ -1,3 +1,9 @@
+# Animated title and sound
+
+- The windmill turns, birds fly through the valley and sunlight glints across the river and title. Both title illustrations follow the device’s reduced-motion setting.
+- Four original themes follow the journey from town to open road, underground passages and boss battles. Fourteen effects cover menus, battle, rewards and shops.
+- Use the speaker on the title screen or **Menu → Sound** during play. Music, effects and mute settings persist separately from character saves. The offline edition includes all audio.
+
 # Connection timeouts
 
 - After a successful online load in a supported browser, the original game links can open a verified local copy when a request fails or stalls. The game still prefers the live release.
