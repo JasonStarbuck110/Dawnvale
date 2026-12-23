@@ -53,7 +53,7 @@ def check(pw,engine):
     try:
         page.goto('http://local.test/')
         wait('ready && !$("titleScene").hidden')
-        assert js('$("titleScene").width===270 && !window.ac')
+        assert js('$("titleScene").width===270 && !!window.ac')
         frame=js('$("titleScene").toDataURL()')
         page.wait_for_timeout(265)
         assert js('$("titleScene").toDataURL()')!=frame
@@ -64,7 +64,12 @@ def check(pw,engine):
         wait('$("titleScene").hidden')
         page.emulate_media(reduced_motion='no-preference')
         wait('!$("titleScene").hidden')
-        assert not js('!!window.ac')
+        # A normal page load requests First Light without opening settings.
+        wait("songs.includes('title')")
+        if js("ac.state!=='running'"):
+            tap('#playMusic')
+        wait('peak(0)>.001 && $("playMusic").hidden')
+        assert js('songs.length===1 && !$("mixer").open')
         tap('#audioMenu')
         wait("songs.includes('title') && played.includes('click')")
         wait('peak(0)>.001')
@@ -87,7 +92,7 @@ def check(pw,engine):
         assert js('peak(0)<.0001 && peak(1)<.0001')
         page.reload()
         wait('ready')
-        assert js('$("audioMenu").classList.contains("muted") && !window.ac')
+        assert js('$("audioMenu").classList.contains("muted") && !window.ac && !$("playMusic").hidden')
         tap('#audioMenu')
         assert js('$("musicVol").value==="25" && $("fxVol").value==="50" && !songs.length')
         tap('#silence')
@@ -169,6 +174,39 @@ def check(pw,engine):
     finally:
         browser.close()
 
+def title_policy(pw):
+    # Headless Chromium can allow autoplay despite browser flags. Force a
+    # suspended real AudioContext on one pass, with resume gated by input.
+    browser=pw.chromium.launch(executable_path=shutil.which('chromium'),
+        args=['--no-sandbox','--autoplay-policy=no-user-gesture-required'])
+    try:
+        for blocked in (False,True):
+            page=browser.new_page(has_touch=True,is_mobile=True,viewport={'width':390,'height':844})
+            page.route('http://local.test/**',lambda r:r.fulfill(path=root/'Dawnvale.html',content_type='text/html'))
+            page.add_init_script('('+probe+')()')
+            if blocked:
+                page.add_init_script("""window.AudioContext=class extends AudioContext{
+                    constructor(){super();super.suspend()}
+                    resume(){
+                      if(navigator.userActivation.isActive)return super.resume()
+                      return Promise.reject(new DOMException('Gesture required','NotAllowedError'))
+                    }
+                }""")
+            page.goto('http://local.test/')
+            wait=page.wait_for_function
+            wait('ready && window.ac')
+            if blocked:
+                wait('ac.state==="suspended" && !$("playMusic").hidden')
+                page.tap('#playMusic')
+            wait('ac.state==="running" && peak(0)>.001 && $("playMusic").hidden')
+            page.touchscreen.tap(175,372)
+            assert page.evaluate('!p && !$("mixer").open && started.filter(s=>s[0]).length===1')
+            page.close()
+        print('Autoplay, gesture fallback and single title loop passed',flush=True)
+    finally:
+        browser.close()
+
 with sync_playwright() as pw:
     for name in sys.argv[1:] or ['chromium']:
+        if name=='chromium': title_policy(pw)
         check(pw,name)

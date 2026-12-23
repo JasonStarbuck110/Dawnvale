@@ -4,7 +4,9 @@ Open **Dawnvale.html** in a current browser. The game is self-contained and work
 
 ## Music and motion
 
-Tap or click the title artwork to hear **First Light**, the title theme before starting. The speaker in the upper right opens separate **Music** and **Effects** controls. During play choose **Menu → Sound**, including inside dungeons. **Mute all** keeps your slider positions for later. The settings apply to every character in this browser. Switching away from the tab suspends sound.
+**First Light** starts on the title screen when your browser allows autoplay. If you see **Play music**, select it to listen before starting the game. Saved mute and zero music volume keep the title quiet until you choose **Unmute** or **Play music**.
+
+The speaker in the upper right opens separate **Music** and **Effects** controls. During play choose **Menu → Sound**, including inside dungeons. **Mute all** keeps your slider positions for later. The settings apply to every character in this browser. Switching away from the tab suspends sound.
 
 Use the arrows in **Sound** to preview the next or previous theme. Tap the song name to choose from [all 22 themes](#soundtrack). Closing the panel restores the music for your location. Homes and shops share their town’s music. Short river crossings keep the surrounding theme.
 

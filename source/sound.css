@@ -1,4 +1,10 @@
 #titleScene{pointer-events:none;image-rendering:pixelated}
+#playMusic{position:absolute;left:var(--l);top:var(--t);display:flex;align-items:center;gap:8px;height:46px;padding:6px 12px;font-size:18px}
+#playMusic svg{width:21px;height:21px;color:var(--gold);shape-rendering:crispEdges}
+@media(orientation:landscape) and (max-width:960px){
+  #playMusic{font-size:16px;max-width:13vw;padding:3px 6px;line-height:1}
+  #playMusic svg{display:none}
+}
 #audioMenu{position:absolute;right:var(--r);top:var(--t);color:var(--gold);padding:7px;width:46px;height:46px}
 #audioMenu svg{display:block;shape-rendering:crispEdges}
 #audioMenu.muted .waves,#audioMenu:not(.muted) .quiet{display:none}

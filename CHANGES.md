@@ -1,3 +1,7 @@
+# Title music
+
+- **First Light** starts automatically when allowed. If the browser requires a tap, use **Play music** in the upper left. Saved audio settings carry over.
+
 # Sunrise soundtrack and story scenes
 
 - A new score gives eight districts and nine wilderness or water areas their own themes. The title, regular dungeons, boss fights, Demon Castle and Demon Lord each have a separate track. Browse the full score in **Sound**.
