@@ -1,8 +1,12 @@
+# Story scenes
+
+Run `python3 tests/stories.py` to test both scenes, one-time triggers, skips, replay, keyboard and touch controls, reduced motion and quest state. Pass an existing output directory to save sample frames for three layouts and classes. The two scenes can also be replayed under **Menu → Memories** after speaking to Mira.
+
 # Animated title and sound
 
 Run `python3 tests/sound.py` with Chromium or `python3 tests/sound.py chromium firefox webkit` with all three Playwright engines installed. Firefox needs a working audio output, which can be a virtual sink on a headless machine.
 
-The suite checks both orientations, reduced motion, first interaction, a live Web Audio signal, mute, saved sliders, all 18 decoded clips, location transitions, pause, hotkeys and startup without Web Audio. Test actual speaker balance and device mute switches separately.
+The suite checks both orientations, reduced motion, first interaction, a live Web Audio signal, mute, saved sliders, all 22 music tracks and 14 effects, regional transitions, music previews, both dungeon types and boss fights, pause, hotkeys and startup without Web Audio. Test actual speaker balance and device mute switches separately.
 
 # Offline startup
 

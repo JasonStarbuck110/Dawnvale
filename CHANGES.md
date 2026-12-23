@@ -1,3 +1,9 @@
+# Sunrise soundtrack and story scenes
+
+- A new score gives eight districts and nine wilderness or water areas their own themes. The title, regular dungeons, boss fights, Demon Castle and Demon Lord each have a separate track. Browse the full score in **Sound**.
+- Father’s letter and Elder Mira’s revelation play as animated scenes. Use **Menu → Memories** to replay them on a new or existing save after the corresponding story milestone.
+- [Controls and soundtrack guide](Guide.md#music-and-motion)
+
 # Animated title and sound
 
 - The windmill turns, birds fly through the valley and sunlight glints across the river and title. Both title illustrations follow the device’s reduced-motion setting.

@@ -66,9 +66,20 @@ def check(pw,engine):
         wait('!$("titleScene").hidden')
         assert not js('!!window.ac')
         tap('#audioMenu')
-        wait("songs.includes('dawn') && played.includes('click')")
+        wait("songs.includes('title') && played.includes('click')")
         wait('peak(0)>.001')
         assert js('ac.state==="running" && $("mixer").open')
+        assert js('$("songList").options.length===22')
+        tap('#nextSong')
+        wait("songs.at(-1)==='briarbrook'")
+        tap('#previousSong')
+        wait("songs.at(-1)==='title'")
+        page.select_option('#songList','gloaming')
+        wait("songs.at(-1)==='gloaming'")
+        assert js('$("songArea").textContent==="The Gloaming"')
+        tap('#mixer .gold')
+        wait("songs.at(-1)==='title'")
+        tap('#audioMenu')
         page.locator('#musicVol').fill('25')
         page.locator('#fxVol').fill('50')
         tap('#silence')
@@ -85,24 +96,60 @@ def check(pw,engine):
         tap('#titleControls .gold')
         tap('#paths button:nth-child(2)')
         js('resume();attack()')
-        wait("played.includes('sword')")
+        wait("played.includes('sword') && songs.at(-1)==='briarbrook'")
         js('p.hp=1;drink();reward(xpGoal());draw(performance.now());pause()')
         wait("played.includes('potion') && played.includes('level')")
         tap('#panel button:has-text("Sound")')
         page.keyboard.press('Escape')
         wait('!$("mixer").open')
         assert js('!overlay.hidden')
-        js("Object.assign(p,gateStep(dungeons[0]));resume()")
-        wait("songs.at(-1)==='road'")
-        js("startRun(0);pause()")
-        wait("songs.at(-1)==='vault'")
-        js("p.run.current=p.run.rooms.findIndex(r=>r.tag==='B');prepareRoom();pause()")
-        wait("songs.at(-1)==='crown'")
-        tap('#panel button:has-text("Sound")')
-        tap('#mixer .gold')
+        # Drive actual world positions while paused to avoid combat during travel.
+        def expect(track):
+            wait(f"songs.at(-1)==='{track}'")
+        for i,name in enumerate(['briarbrook','sunmill','rosehaven','nightspire',
+                                 'mossport','emberleaf','frostwatch','tidefall']):
+            js(f'Object.assign(p,at(towns[{i}]))')
+            expect(name)
+        js("enterRoom(doors.find(d=>d.i===1));pause()")
+        expect('sunmill')
+        js('clearRoom()')
+        js("""() => {window.findZone=i=>{
+            const [x,y]=biomes[i]||towns[0]
+            for(let dist=0;dist<=2400;dist+=150){
+              for(let k=0;k<8;k++){
+                const a={x:x+dist*Math.cos(k*.785),y:y+dist*Math.sin(k*.785)}
+                if(region(a.x,a.y)===i&&currentDistrict(a)<0&&!overWater(a.x,a.y)){
+                  Object.assign(p,a)
+                  return
+                }
+              }
+            }
+            throw Error("Missing zone "+i)
+        }}""")
+        for i,name in enumerate(['meadows','wildwood','honeyfields','amber',
+                                 'frost','coast','petal','gloaming'],-1):
+            js(f'findZone({i})')
+            expect(name)
+        js('p.x=40;p.y=40')
+        page.wait_for_timeout(400)
+        assert js("songs.at(-1)==='gloaming'")
+        expect('waters')
+        for i,explore,battle in [(0,'dungeon','boss'),(19,'castle','demonlord')]:
+            js(f"clearDelve();p.run=null;p.q=4;p.l=60;Object.assign(p,gateStep(dungeons[{i}]));discoverTick();startRun({i});pause()")
+            expect(explore)
+            js("p.run.current=p.run.rooms.findIndex(r=>r.tag==='B');prepareRoom();pause()")
+            expect(battle)
+            tap('#panel button:has-text("Sound")')
+            assert js(f'$("songList").value==="{battle}"')
+            tap('#mixer .gold')
+            js("delve.room.foes.forEach(e=>e.h=0)")
+            expect(explore)
+        js('clearDelve();p.run=null;p.x=grottos[0].x;p.y=grottos[0].y+42;enterCave(grottos[0]);pause()')
+        expect('dungeon')
         js("title()")
-        wait("songs.at(-1)==='dawn'")
-        js("for(const k in audioClips)if(!songs.includes(k))sound.fx(k)")
+        expect('title')
+        assert js('new Set(songs).size===22')
+        js("for(const k in audioClips)if(!musicCatalog[k])sound.fx(k)")
         wait("Object.keys(audioClips).every(k=>songs.includes(k)||played.includes(k))")
         assert js('started.every(([loop,d])=>loop?d>=39.95:d>.055)')
         assert js('$("soundStatus").hidden')

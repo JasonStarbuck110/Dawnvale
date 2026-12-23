@@ -63,6 +63,7 @@ function questConversation(i){
   // Only the nearby outdoor quest giver can settle work. Boards, journal,
   // outposts, and fast travel never call the payment path.
   if(inside||delve||!npcAt(i)||dist(p,npcAt(i))>=165)return
+  const cutscene=i<2&&i===p.q
   const prizes=[]
   let speech=p.q===5?'You brought the light home.':'We’ll keep a bed for you. Come back whenever you need to rest.'
   let button=''
@@ -110,6 +111,7 @@ function questConversation(i){
   save()
   show(towns[i][3],pic(locals[i],'portrait')+'<p>'+speech+'</p>'+receipt+'<small>Health restored</small><p>'+button+'</p>')
   if(receipt)panel.classList.add('turn-in')
+  if(cutscene)stories.play(i)
 }
 function payQuestRewards(prizes){
   if(!prizes.length)return ''
