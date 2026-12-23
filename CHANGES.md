@@ -1,3 +1,10 @@
+# Combat and footsteps
+
+- Added 18 effects for weapons and magic. Each skill path has its own attack mix. Listen for Meteor landing and the arrows in Rapid Fire.
+- Added 24 enemy defeat effects across 20 creature families, including special sounds for King Slime and the Demon Lord. Bosses land with an extra thud.
+- Added seven footstep sounds for grass, dirt, snow, stone, wood and water. Your steps go quiet when you stop moving or travel by boat.
+- Adjust these sounds under **Menu → Sound → Effects**.
+
 # Title music
 
 - **First Light** starts automatically when allowed. If the browser requires a tap, use **Play music** in the upper left. Saved audio settings carry over.

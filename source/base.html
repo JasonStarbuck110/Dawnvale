@@ -3055,7 +3055,9 @@ function update(now,dt){
     if(now>strikeUntil)faceVector(x,y)
     const speed=(onStreet(p)||distanceTo(roads,p.x,p.y)<85?296:247)*(puddleAt(p.x,p.y)?.65:surface(p)==='swim'?.52:surface(p)==='wade'?.71:1)
     const factor=Math.min(remaining,dt*speed)/Math.hypot(x,y)
+    const fromX=p.x,fromY=p.y
     walkStep(p,x*factor,y*factor)
+    foley.step(p,fromX,fromY,now)
     if(!target)tryLedge(now,dt,x*factor,y*factor)
   }
   if(target?.path.length){
@@ -5158,6 +5160,7 @@ function moveRoom(dx,dy,dt){
         if(!rockHit(tx,ty)){r.x=tx;r.y=ty;break}
       }
     }
+    foley.step(r,before[0],before[1],performance.now())
     // Pressed against a rock with no way to slide: drop the tap target instead of jittering.
     if(goal&&r.x===before[0]&&r.y===before[1]){r.target=null;walking=false;return}
   }
@@ -8752,7 +8755,9 @@ function updateDelve(x,y,dt,now){
     if(now>strikeUntil)faceVector(x,y)
     const step=dt*95*dungeonTraits.speed(state)
     const ds=next?Math.min(length,step):step
+    const fromX=run.x,fromY=run.y
     nav.walkStep(run,x/length*ds,y/length*ds)
+    foley.step(run,fromX,fromY,now)
   }
   if(next&&dist(run,next)<.01){
     aim.path.shift()

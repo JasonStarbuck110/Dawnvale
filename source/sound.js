@@ -52,9 +52,7 @@ const sound=(()=>{
     if(!context)return
     // Short PCM cues can be warmed up together. Only the active music
     // is decoded so the library of full-length tracks stays inexpensive.
-    if(!prefs.muted&&prefs.fx&&!decoded.has('click')){
-      for(const key of Object.keys(audioClips))if(!musicCatalog[key])load(key)
-    }
+    if(!prefs.muted&&prefs.fx)load('effects')
     const at=context.currentTime
     music.gain.setTargetAtTime(prefs.muted?0:prefs.music/100,at,.025)
     effects.gain.setTargetAtTime(prefs.muted?0:prefs.fx/100,at,.015)
@@ -124,20 +122,21 @@ const sound=(()=>{
     }
     return decoded.get(name)
   }
-  async function fx(name,rate=1,delay=0){
-    if(!context||failed||document.hidden||prefs.muted||!prefs.fx)return
+  async function fx(name,rate=1,delay=0,volume){
+    if(!context||failed||document.hidden||prefs.muted||!prefs.fx||!effectRanges[name])return
     const time=context.currentTime
     if(time-(lastPlayed.get(name)??-1)<.085)return
     lastPlayed.set(name,time)
-    const clip=await load(name)
+    const [offset,duration]=effectRanges[name]
+    const clip=await load('effects')
     if(!clip||document.hidden||context.currentTime-time>.35)return
     const source=context.createBufferSource()
     source.buffer=clip
     source.playbackRate.value=rate
     const gain=context.createGain()
-    gain.gain.value=({click:.28,hit:.55,fall:.6,bolt:.6,defeat:.9,level:1})[name]??.8
+    gain.gain.value=volume??({click:.28,hit:.55,fall:.6,bolt:.6,defeat:.9,level:1})[name]??.8
     source.connect(gain).connect(effects)
-    source.start(Math.max(time+delay,context.currentTime))
+    source.start(Math.max(time+delay,context.currentTime),offset,duration)
   }
   function theme(){
     if(!p)return 'title'

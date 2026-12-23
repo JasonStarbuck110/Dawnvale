@@ -1,4 +1,4 @@
-import base64, hashlib, json
+import base64, hashlib, io, json, wave
 import sys,re,pathlib
 root=pathlib.Path(__file__).resolve().parents[1]
 base=(root/'source/base.html').read_text(encoding='utf-8')
@@ -14,14 +14,26 @@ exec(compile(patches.read_text(encoding='utf-8'),'patches.py','exec'))
 sub('/* Market styles */',(src/'shop.css').read_text(encoding='utf-8'))
 sub('  /* Market counter */',(src/'shop.js').read_text(encoding='utf-8'))
 mods=[m for m in sys.argv[1:]] or ['fx','spells','combat','gear','weapons','enemies','world','setpieces','traversal','keeper-art','chambers','impact','quests','items','drops','rooms','platforms','traits']
-code='\n'.join((src/(m+'.js')).read_text(encoding='utf-8') for m in mods+['title','stories','sound'])
+code='\n'.join((src/(m+'.js')).read_text(encoding='utf-8') for m in mods+['title','stories','sound','foley'])
 sub('</head>', '<style>'+ (src/'sound.css').read_text()+(src/'stories.css').read_text() +'</style>\n</head>')
 catalog=json.loads((src/'music.json').read_text(encoding='utf-8'))
 if set(catalog)!={f.stem for f in (src/'audio').glob('*.mp3')}:
     raise SystemExit('Music files and music.json must match')
-audio={f.stem:base64.b64encode(f.read_bytes()).decode() for f in sorted((src/'audio').iterdir())
-       if f.suffix in ('.mp3','.wav')}
-code="const musicCatalog="+json.dumps(catalog)+"\nconst audioClips="+json.dumps(audio)+"\n"+code
+audio={f.stem:base64.b64encode(f.read_bytes()).decode() for f in sorted((src/'audio').glob('*.mp3'))}
+# Decode the short effects in one pass, even on phones. Keep individual WAVs
+# editable and leave a silent guard between cues for browser resampling.
+effects=io.BytesIO()
+ranges={}
+with wave.open(effects,'wb') as bank:
+    bank.setparams((1,2,22050,0,'NONE','not compressed'))
+    for f in sorted((src/'audio').glob('*.wav')):
+        with wave.open(str(f),'rb') as cue:
+            if cue.getparams()[:3]!=(1,2,22050):
+                raise SystemExit(f'{f.name}: expected 22050Hz mono PCM16')
+            ranges[f.stem]=[bank.tell()/22050,cue.getnframes()/22050]
+            bank.writeframesraw(cue.readframes(cue.getnframes())+bytes(440))
+audio['effects']=base64.b64encode(effects.getvalue()).decode()
+code=f'const musicCatalog={json.dumps(catalog)},effectRanges={json.dumps(ranges)}\nconst audioClips={json.dumps(audio)}\n'+code
 marker='<script>let joystick=null,finger=null,jx=0,jy=0'
 if html.count(marker)!=1: raise SystemExit('marker missing')
 html=html.replace(marker,'<script>/* Dawnvale expansion */\n'+code+'\n</script>\n'+marker)
