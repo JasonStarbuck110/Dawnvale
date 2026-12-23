@@ -1,3 +1,9 @@
+# Animated title and sound
+
+Run `python3 tests/sound.py` with Chromium or `python3 tests/sound.py chromium firefox webkit` with all three Playwright engines installed. Firefox needs a working audio output, which can be a virtual sink on a headless machine.
+
+The suite checks both orientations, reduced motion, first interaction, a live Web Audio signal, mute, saved sliders, all 18 decoded clips, location transitions, pause, hotkeys and startup without Web Audio. Test actual speaker balance and device mute switches separately.
+
 # Offline startup
 
 Run `python3 tests/offline.py` after building. Use `python3 tests/offline.py firefox chromium` to include Playwright Firefox. The loopback server simulates a stalled connection, an interrupted download, a server error, offline mode and a new online release. Each game route must restore the same character. The suite also checks the release digest, unrelated caches and a missing page.

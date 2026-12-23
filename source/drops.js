@@ -84,6 +84,7 @@ function pickUpDrops(){
   if(coins){p.gold+=coins;names.push(coins+' gold')}
   if(potions)names.push(potions+' × Potion')
   if(!names.length&&!spare)return
+  if(names.length)sound.fx(coins?'coin':'chest',1.2)
   if(delve&&names.length)rememberLoot('Picked up',names)
   save()
   const message=pickupSummary(names)

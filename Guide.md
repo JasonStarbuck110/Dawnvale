@@ -2,6 +2,12 @@
 
 Open **Dawnvale.html** in a current browser. The game is self-contained and works offline. Back up your previous copy before updating. To reuse a local browser save, replace the prior file at the same location (browser file-URL storage can differ by path and browser). The new systems initialize automatically in older saves.
 
+## Music and motion
+
+Tap or click the title artwork to hear the town theme before starting. The speaker in the upper right opens separate **Music** and **Effects** controls. During play choose **Menu → Sound**, including inside dungeons. **Mute all** keeps your slider positions for later. The settings apply to every character in this browser. Switching away from the tab suspends sound.
+
+The title follows your device’s **Reduce Motion** setting. Music and effects are included in the offline file.
+
 ## Returning heroes
 
 Choose **Continue** in your usual browser. If you have two saves, pick a hero by class, level and former edition. Each keeps its own progress. Downloading a copy will not transfer browser saves.

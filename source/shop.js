@@ -184,6 +184,7 @@
       const o=offers[selection]
       if(!o||o.lock()||(!selling&&p.gold<o.cost))return
       o.trade()
+      sound.fx('coin')
       p.gold+=selling?o.cost:-o.cost
       save()
       const feedback=(selling?'Sold ':'Bought ')+o.name
