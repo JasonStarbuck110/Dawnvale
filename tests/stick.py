@@ -84,6 +84,91 @@ with sync_playwright() as pw:
     touch('End')
     print('Two-finger attack, cancellation, pause and blur passed',flush=True)
 
+    # Suppress the capture notification to reproduce browsers that miss it.
+    # Releasing outside the button must still end the attack.
+    js("""()=>{
+      window.blockCapture=e=>e.stopImmediatePropagation()
+      window.addEventListener('lostpointercapture',blockCapture,true)
+      window.free=()=>finger===null&&!hit.classList.contains('held')
+      window.noRepeat=()=>{
+        if(!free())return false
+        last=0
+        update(performance.now(),0)
+        return last===0
+      }
+      last=0
+    }""")
+    touch('Start',attack)
+    assert js('last>0&&!free()')
+    first=js('last')
+    page.wait_for_function('t=>last>t',arg=first,timeout=3000)
+    touch('Move',(200,350))
+    touch('End')
+    assert js('noRepeat()'),'off-button release without capture notification'
+    touch('Start',attack)
+    touch('Cancel')
+    assert js('noRepeat()'),'cancel attack'
+    js("window.removeEventListener('lostpointercapture',blockCapture,true)")
+    # Simulate a mobile browser delivering only touchend. Lifting the
+    # attack finger must leave movement intact, and vice versa.
+    touch('Start',move)
+    touch('Start',move,attack)
+    js("""()=>{
+      window.endWith=target=>window.dispatchEvent(new TouchEvent('touchend',{
+        touches:[new Touch({identifier:8,target})]
+      }))
+      endWith(hit)
+    }""")
+    assert js('!free()'),'steering release preserves attack'
+    js('endWith(stick)')
+    assert js('noRepeat()&&jx>.98'),'attack release preserves movement'
+    touch('End')
+    # Releasing a different finger should leave a held attack alone.
+    touch('Start',attack)
+    js("document.dispatchEvent(new PointerEvent('pointerup',{pointerId:9999}))")
+    assert js('!free()')
+    touch('End')
+    assert js('noRepeat()')
+    touch('Start',attack)
+    js("window.dispatchEvent(new Event('blur'))")
+    assert js('noRepeat()')
+    touch('End')
+    print('Held attack, off-button release, cancellation, unrelated pointer and blur passed',flush=True)
+
+    js("""()=>{
+      p.run=generateRun(dungeons[0]);prepareRoom();resume()
+      const e=newFoe(delve.d,0,163,120)
+      e.h=e.max=10000
+      delve.room.foes=[e]
+      Object.assign(p.run,{x:150,y:120})
+      window.selectFoe=()=>{
+        delve.aim={foe:e,path:[]}
+        delve.sleep=false
+        last=0;update(performance.now(),0)
+        if(!last)throw Error('tap-to-attack should work')
+      }
+      selectFoe()
+    }""")
+    page.locator('#hit').tap()
+    assert js('!delve.aim&&noRepeat()'),'manual attack takes over from a tapped target'
+    js('selectFoe()')
+    page.keyboard.press('Space')
+    assert js('!delve.aim&&noRepeat()'),'keyboard release ends manual attack'
+    js('leaveRun()')
+
+    page.set_viewport_size({'width':1366,'height':768})
+    page.mouse.move(*js('()=>{const r=hit.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}'))
+    # No implicit capture on mouse. Test a release over the world canvas.
+    js('hit.setPointerCapture=undefined')
+    page.mouse.down()
+    assert js('!free()&&last>0')
+    page.mouse.move(200,350)
+    page.mouse.up()
+    assert js('noRepeat()'),'mouse release'
+    js('delete hit.setPointerCapture')
+    page.set_viewport_size({'width':390,'height':844})
+    print('Dungeon targeting, Space and mouse release passed',flush=True)
+
     js("""()=>{
       p.run=generateRun(dungeons[0]);prepareRoom();resume()
       delve.room.foes=[];delve.rest=0

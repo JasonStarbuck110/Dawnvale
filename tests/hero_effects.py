@@ -41,6 +41,8 @@ with sync_playwright() as pw:
         ctx.fillText=text
       }
       field()
+      Object.assign(p,{l:5,xp:117,pts:4,sp:2})
+      save()
       const now=performance.now()
       let late=false
       later.add(600,()=>late=true)
@@ -56,29 +58,36 @@ with sync_playwright() as pw:
       check(readSave().hp===before.hp&&before.hp>0,'no zero-health autosave')
       update(now+defeatDuration,.01)
       check(!downed&&!hud.inert&&p.hp===stats()[1]&&nearbyTown()===p.home&&readSave().hp===p.hp,'town rescue')
-      update(now+2000,0);check(!late,'old callback')
+      check(p.xp===105&&readSave().xp===105&&$('toast').textContent.includes('−12 XP'),'rounded penalty')
+      check(p.l===5&&p.pts===4&&p.sp===2&&p.gold===gold&&p.pots===pots,'level, points and items kept')
+      finishDefeat()
+      update(now+2000,0);check(!late&&p.xp===105,'old callback or double charge')
       checkLevel()
       changeCamera(false);checkLevel();changeCamera(true)
-      field(0,'imp')
+      field(0,'imp');p.xp=1
       update(performance.now(),0)
       later.tick(performance.now()+700)
       check(downed&&p.hp===0,'ranged hit')
       window.onpagehide()
       check(!downed&&readSave().hp===stats()[1]&&nearbyTown()===p.home,'page exit')
+      check(p.xp===0&&p.l===1&&readSave().xp===0,'one XP on page exit')
       field(2)
       Object.assign(enemies[0],{miniboss:0,next:Infinity,warning:{x:p.x,y:p.y,until:0}})
       update(performance.now(),0)
       check(downed&&p.hp===0,'guardian')
       finishDefeat()
+      check(p.xp===0&&!$('toast').textContent.includes('−'),'empty XP bar')
       const cave=grottos[0]
       Object.assign(p,{x:cave.x,y:cave.y+42})
       enterCave(cave);checkLevel()
-      p.hp=1;inside.bats=[{kind:'bat',x:inside.x,y:inside.y,next:0}]
+      p.xp=50;p.hp=1;inside.bats=[{kind:'bat',x:inside.x,y:inside.y,next:0}]
       update(performance.now(),0)
       check(downed&&inside,'bat defeat')
       update(downed.start+defeatDuration,.01)
       check(!inside&&p.hp===stats()[1]&&dist(p,cave)<60,'cave exit')
+      check(p.xp===45&&readSave().xp===45,'cave penalty')
       p.run=generateRun(dungeons[0]);prepareRoom();checkLevel()
+      p.xp=100
       p.hp=1;delve.shield=0;delve.sleep=false
       const run=p.run,clock=delve.clock
       delve.events.push({type:'shot',x:run.x,y:run.y,dx:0,dy:0,t:1,damage:100})
@@ -88,8 +97,11 @@ with sync_playwright() as pw:
       check(downed&&delve&&clock===delve.clock&&run===p.run,'dungeon freeze')
       update(downed.start+defeatDuration,.01)
       check(!downed&&!delve&&!p.run&&!readSave().run&&p.hp===stats()[1]&&nearbyTown()===p.home,'dungeon rescue')
+      check(p.xp===90&&readSave().xp===90&&$('toast').textContent.includes('−10 XP'),'dungeon penalty')
+      p.run=generateRun(dungeons[0]);prepareRoom();leaveRun()
+      check(p.xp===90&&readSave().xp===90,'voluntary exit')
     }""")
-    print('Melee, projectile, guardian, grotto, dungeon, saves and level text passed',flush=True)
+    print('Death penalties, voluntary exit, melee, projectile, guardian, grotto, dungeon, saves and level text passed',flush=True)
     png=js("""()=>{
       const strip=document.createElement('canvas'),g=strip.getContext('2d')
       strip.width=6*104*2;strip.height=3*100*2

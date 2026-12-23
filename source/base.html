@@ -8390,7 +8390,6 @@ function leaveRun(rescued=false){
   if(rescued){
     p.hp=stats()[1]
     travel(p.home)
-    note('Rescued · All collected loot kept')
   }else{
     Object.assign(p,gateStep(d))
     resume()
@@ -10861,7 +10860,16 @@ function steer(e){
   stick.firstElementChild.style.transform='translate('+dx*ratio+'px,'+dy*ratio+'px)'
 }
 function stopStick(){jx=jy=0;joystick=null;stick.firstElementChild.style.transform=''}
-function stopAttack(){finger=null;hit.classList.remove('held')}
+// A tapped dungeon foe has its own repeating attack. Manual control takes
+// priority, so releasing Attack must also end that target's pursuit.
+function stopTargetAttack(){
+  if(delve?.aim?.foe)delve.aim=null
+}
+function stopAttack(){
+  finger=null
+  hit.classList.remove('held')
+  stopTargetAttack()
+}
 function resetTouch(keepStick=false){
   if(delve)delve.aim=null
   if(inside)inside.target=null
@@ -10891,8 +10899,34 @@ document.addEventListener('pointercancel',releaseStick,true)
 for(const type of ['touchstart','touchmove']){
   stick.addEventListener(type,e=>{if(e.cancelable)e.preventDefault()},{passive:false})
 }
-hit.onpointerdown=e=>{if(finger!==null)return;finger=e.pointerId;hit.setPointerCapture(finger);hit.classList.add('held');attack()}
-hit.onlostpointercapture=e=>{if(finger===e.pointerId)stopAttack()}
+hit.onpointerdown=e=>{
+  if(finger!==null||e.button!==0||hud.inert)return
+  finger={id:e.pointerId,type:e.pointerType}
+  // Capture is optional. A quick tap may end before the browser grants it.
+  try{hit.setPointerCapture?.(e.pointerId)}
+  catch(err){
+    stopAttack()
+    if(err.name!=='NotFoundError')throw err
+    return attack()
+  }
+  hit.classList.add('held')
+  attack()
+}
+function releaseAttack(e){
+  if(finger?.id===e.pointerId)stopAttack()
+}
+// A browser can deliver the release elsewhere or omit lostpointercapture.
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,releaseAttack,true)
+hit.onlostpointercapture=releaseAttack
+window.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'&&!(e.buttons&1))releaseAttack(e)
+},true)
+// Touch identifiers and pointer IDs are different. Check which touches
+// started on Attack, independently of fingers still steering the D-pad.
+function checkAttackTouches(e){
+  if(finger?.type==='touch'&&!Array.from(e.touches).some(t=>hit.contains(t.target)))stopAttack()
+}
+for(const type of ['touchend','touchcancel'])window.addEventListener(type,checkAttackTouches,true)
 hit.onclick=e=>{if(!e.detail)attack()}
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)return
@@ -10923,7 +10957,11 @@ window.onkeydown=e=>{
     if(k==='k')tree()
   }
 }
-window.onkeyup=e=>keys[e.key.toLowerCase()]=0
+window.onkeyup=e=>{
+  const k=e.key.toLowerCase()
+  if(k===' '&&keys[k])stopTargetAttack()
+  keys[k]=0
+}
 window.onblur=()=>{resetTouch();save()}
 canvas.onpointerdown=e=>{
   if(!p||downed||!overlay.hidden)return
