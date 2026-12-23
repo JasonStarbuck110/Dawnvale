@@ -1,3 +1,8 @@
+# Attacking across gaps
+
+- Player attacks and spells can reach across sewer channels, gaps between platforms and pits, including outdoor pits. Attack ranges are unchanged.
+- Tap an enemy in range across a gap to attack from your side. You still need a bridge or a path around the edge to cross or collect loot.
+
 # Combat and footsteps
 
 - Added 18 effects for weapons and magic. Each skill path has its own attack mix. Listen for Meteor landing and the arrows in Rapid Fire.

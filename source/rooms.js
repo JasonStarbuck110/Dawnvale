@@ -3,7 +3,11 @@
 const braziers=[{x:70,y:120},{x:250,y:120}]
 function sealedHall(r){return r.tag==='A'&&r.lights!==3}
 function roomBoxes(room){
-  return room.blocks.map(b=>({x0:b.x-5,y0:b.y-2,x1:b.x+b.w+5,y1:b.y+b.h+4}))
+  // Missing floor blocks feet but leaves a clear shot. Old untyped blocks stay solid.
+  return room.blocks.map(b=>({
+    x0:b.x-5,y0:b.y-2,x1:b.x+b.w+5,y1:b.y+b.h+4,
+    gap:b.type==='pool'||b.type==='pit'||b.type==='void'
+  }))
 }
 // Close a few redundant connections on each visit. Never disconnect a room,
 // remove a trap crossing or require crossing the locked boss room for a sigil.
