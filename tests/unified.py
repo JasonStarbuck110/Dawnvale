@@ -86,11 +86,14 @@ with sync_playwright() as pw:
         else:
             route.abort()
     t.route('http://local.test/Dawnvale/**',serve)
-    for link in ('','exploration/'):
+    assert (root/'index.html').read_bytes()==current.read_bytes()
+    for link in ('','Dawnvale.html','exploration/'):
         t.goto('http://local.test/Dawnvale/'+link)
-        t.wait_for_url('**/Dawnvale/Dawnvale.html')
-        t.wait_for_function('ready')
+        if link=='exploration/':
+            t.wait_for_url('**/Dawnvale/Dawnvale.html')
+        t.wait_for_function('window.document.querySelector("#titleControls button") !== null')
+        assert t.url=='http://local.test/Dawnvale/'+('Dawnvale.html' if link else '')
         tap('Continue')
         assert t.get_by_text('Choose your hero',exact=True).is_visible()
-    print('Both web entry points passed.')
+    print('Root, direct game and legacy exploration links passed with shared saves.')
     assert not errors,errors

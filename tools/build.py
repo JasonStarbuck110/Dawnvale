@@ -17,5 +17,8 @@ code='\n'.join((src/(m+'.js')).read_text(encoding='utf-8') for m in mods)
 marker='<script>let joystick=null,finger=null,jx=0,jy=0'
 if html.count(marker)!=1: raise SystemExit('marker missing')
 html=html.replace(marker,'<script>/* Dawnvale expansion */\n'+code+'\n</script>\n'+marker)
-(root/'Dawnvale.html').write_text(html,encoding='utf-8')
+# Keep the site root playable even if a redirect or the bookmarked file
+# fails. Both URLs share browser storage and run the same standalone build.
+for output in ('Dawnvale.html', 'index.html'):
+    (root/output).write_text(html,encoding='utf-8')
 print('built',len(html))
