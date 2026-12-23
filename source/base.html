@@ -1126,6 +1126,14 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
   .quest-float{column-gap:10px;font-size:18px}
 }
 </style>
+<style>
+@media(max-height:700px){
+  #hud.leveling:not(.delving) #toast{top:15%;font-size:15px;padding:5px 9px}
+}
+@media(min-width:550px) and (max-width:789px) and (max-height:430px){
+  #hud.leveling:not(.delving) #toast{top:10px;max-width:calc(100vw - 430px);font:14px/1.1 var(--pixel);padding:3px}
+}
+</style>
 <style>/* Market styles */</style>
 </head>
 <body>
@@ -2027,7 +2035,7 @@ function caveLights(now){
 }
 // Safety net: a position inside a solid (after a load or a teleport) is moved out.
 function rescueIfEmbedded(){
-  if(!p||inside||delve)return
+  if(!p||downed||inside||delve)return
   const f=freePosition(p)
   if(Math.hypot(f.x-p.x,f.y-p.y)>.5){p.x=f.x;p.y=f.y;target=null;walking=false}
 }
@@ -2739,6 +2747,7 @@ function begin(i){
 }
 function start(data){
   if(!data||!ready)return
+  downed=null
   clearDelve()
   clearRoom()
   p=data
@@ -2878,6 +2887,7 @@ function interaction(){
   return local?['Chat',local]:null
 }
 function interact(){
+  if(downed)return
   if(delve)return useRun()
   if(inside)return useRoom()
   const a=interaction()
@@ -2943,7 +2953,7 @@ function terrainClear(a,b){
 }
 function attack(){
   let now=performance.now()
-  if(!p||!overlay.hidden||delve?.victory||now<last)return
+  if(!p||downed||!overlay.hidden||delve?.victory||now<last)return
   if(inside)return roomAttack(now)
   if(delve)return runAttack(now)
   const range=reach()
@@ -3047,7 +3057,7 @@ function update(now,dt){
       if(r>50||!terrainClear(p,e))pursueTerrain(e,p,dt*(e.kind==='wolf'?107:77)*(e.slow>0?.42:1),now)
       if(r<69&&now>e.next&&terrainClear(p,e)){
         e.next=now+1100;p.hp-=hurtAmount((9+(e.level-1)*2.15)*(e.miniboss!=null?1.60:1));hurt=now+180
-        if(p.hp<=0){p.hp=stats()[1];travel(p.home);note('Rescued by villagers');break}
+        if(p.hp<=0)return beginDefeat(now)
       }
     }else if(leash>4)pursueTerrain(e,{x:e.X,y:e.Y},dt*85,now)
   }
@@ -3063,7 +3073,7 @@ function frame(t){
     }else update(t,Math.min(.052,(t-previous)/1000))
     draw(t)
   }
-  tutorialTick()
+  if(!downed)tutorialTick()
   previous=t;requestAnimationFrame(frame)
 }
 </script>
@@ -3307,6 +3317,10 @@ function weather(now,X,Y){
   }
 }
 function draw(now){
+  drawScene(now)
+  drawHeroOverlay(now)
+}
+function drawScene(now){
   if(delve)return drawDelve(now)
   if(inside)return drawRoom(now)
   const X=p.x-W/2,Y=p.y-focusY
@@ -5056,14 +5070,14 @@ function tickBats(dt){
     }else if(now>b.next){
       b.next=now+(b.kind==='slime'?1900:1300)
       p.hp-=hurtAmount((b.kind==='slime'?9:6)+(p.l-1)*1.2);hurt=now+180
-      if(p.hp<=0){p.hp=stats()[1];inside.bats=[];note('You flee the cave, shaken');leaveRoom();return}
+      if(p.hp<=0)return beginDefeat(now)
     }
   }
 }
 function moveRoom(dx,dy,dt){
   const r=inside
   if(r.bats?.length)tickBats(dt)
-  if(!inside)return
+  if(!inside||downed)return
   if(dx||dy)r.target=null
   const goal=r.target
   if(goal&&r.kind==='grotto'){
@@ -8506,9 +8520,10 @@ function runAttack(now){
 }
 function hurtHero(power,now){
   power*=1+.09*Math.max(0,delve.d.level-p.l)
-  if(delve.shield>0||!overlay.hidden)return
+  if(downed||delve.shield>0||!overlay.hidden)return
   const damage=hurtAmount(power)
   p.hp=Math.max(0,p.hp-damage)
+  if(!p.hp)return beginDefeat(now)
   delve.shield=.67;hurt=now+300
   delve.events.push({type:'hurt',x:delve.run.x,y:delve.run.y-24,t:.56,value:damage})
 }
@@ -8577,6 +8592,7 @@ function runFoes(dt,now){
     }
     const stop=ranged?89:boss?25:14
     if(sight&&!ranged&&r<stop+3&&e.casting<=0)hurtHero(power,now)
+    if(downed)return
     if((r>stop||!sight)&&e.casting<=0){
       const next=nav.walkRoute(e,run)[0],vx=next.x-e.x,vy=next.y-e.y
       const speed=boss?25+d.level*.35:rare?37+d.level*.5:ranged?29:32+d.level*.55
@@ -8597,7 +8613,11 @@ function runFoes(dt,now){
       const next={x:fx.x+fx.dx*dt,y:fx.y+fx.dy*dt}
       if(!nav.clearLine(fx,next)){fx.t=0;continue}
       Object.assign(fx,next)
-      if(dist(fx,run)<10){hurtHero(fx.damage,now);fx.t=0}
+      if(dist(fx,run)<10){
+        hurtHero(fx.damage,now)
+        if(downed)return
+        fx.t=0
+      }
       if(fx.x<15||fx.x>305||fx.y<37||fx.y>212)fx.t=0
     }
     if(fx.fromX!=null&&fx.t<=.36){
@@ -8607,11 +8627,11 @@ function runFoes(dt,now){
     }
     if(fx.type==='warning'&&fx.t<=0&&fx.e.h>0){
       if(dist(fx,run)<fx.r)hurtHero(fx.damage,now)
+      if(downed)return
       events.push({type:'burst',x:fx.x,y:fx.y,r:fx.r,col:fx.col,t:.48})
     }
   }
   delve.events=events.filter(fx=>fx.t>0)
-  if(!p.hp)leaveRun(true)
 }
 function pointInRun(px,py){
   if(delve.victory)return
@@ -8698,9 +8718,8 @@ function updateDelve(x,y,dt,now){
   if(keys[' ']||finger!==null)attack()
   if(overlay.hidden&&!state.victory){
     dungeonTraits.update(state,dt,now)
-    if(!p.hp)return leaveRun(true)
-    if(room.tag==='X')tickSpikeLane()
-    runFoes(dt,now)
+    if(!downed&&room.tag==='X')tickSpikeLane()
+    if(!downed)runFoes(dt,now)
   }
 }
 </script>
@@ -9617,6 +9636,11 @@ const {drawHeroMotion,heroMotionFrame,heroPortrait}=(()=>{
     return art[key]??=poseArt(p.i,face,stage,tint)
   }
   function drawHeroMotion(x,y,h,now,attacking=true,canWalk=true){
+    if(downed){
+      locateHeroEffect(downed,x,y,h/24)
+      downed.foot=foot
+      return
+    }
     const face=sideFacing?'Right':backFacing?'Back':''
     const step=walking&&canWalk?Math.floor(now/92)%4:0
     const strike=attacking&&strikeUntil>now
@@ -10781,7 +10805,7 @@ runFoes=function(dt,now){
 const POTION_CAP=24;
 function gainPotions(n){const actual=Math.min(Math.max(0,POTION_CAP-p.pots),n);p.pots+=actual;return actual}
 const baseDrink=drink,baseSave=save;
-function canHeal(){ensureArsenal();return performance.now()>=(abilityReady.potion||0)}
+function canHeal(){ensureArsenal();return !downed&&performance.now()>=(abilityReady.potion||0)}
 function startHealTimer(){abilityReady.potion=performance.now()+2500}
 drink=function(){
   if(!p||!canHeal())return false;
@@ -10789,6 +10813,7 @@ drink=function(){
   startHealTimer();save();return true;
 };
 save=function(){
+  if(downed)return
   if(p&&abilityOwner===p){const now=performance.now(),remaining={};
     for(const key of skillKeys)if((abilityReady[key]||0)>now)remaining[key]=abilityReady[key]-now;
     p.abilityTimers={at:Date.now(),remaining}
@@ -10800,6 +10825,7 @@ save=function(){
 const originalUpdate=update,expeditionDrawGates=drawGates;
 update=function(now,dt){
   originalUpdate(now,dt);
+  if(downed)return
   if(p&&overlay.hidden&&!delve?.victory&&(!inside||inside.cave))pickUpDrops();
   if(!p||delve||inside||!overlay.hidden)return;
   for(const e of enemies){
@@ -10807,7 +10833,7 @@ update=function(now,dt){
     if(e.warning&&now>=e.warning.until){
       if(dist(e.warning,p)<88&&dist(e,p)<500&&terrainClear(e,p)){
         p.hp=Math.max(0,p.hp-hurtAmount(18+e.level*2.8));hurt=now+210;
-        if(!p.hp){p.hp=stats()[1];e.warning=null;travel(p.home);note('Rescued by villagers');return}
+        if(!p.hp){e.warning=null;return beginDefeat(now)}
       }
       e.warning=null;
     }
@@ -10868,10 +10894,15 @@ for(const type of ['touchstart','touchmove']){
 hit.onpointerdown=e=>{if(finger!==null)return;finger=e.pointerId;hit.setPointerCapture(finger);hit.classList.add('held');attack()}
 hit.onlostpointercapture=e=>{if(finger===e.pointerId)stopAttack()}
 hit.onclick=e=>{if(!e.detail)attack()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetTouch();save();if(p&&overlay.hidden&&!delve?.victory)pause()}})
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)return
+  if(downed)finishDefeat()
+  resetTouch();save()
+  if(p&&overlay.hidden&&!delve?.victory)pause()
+})
 window.onresize=()=>{resize();if(p)draw(performance.now())}
 window.onkeydown=e=>{
-  if(delve?.victory)return
+  if(downed||delve?.victory)return
   const k=e.key.toLowerCase()
   if(!p)return
   if(k==='escape'){if(!e.repeat){overlay.hidden?pause():resume()}return}
@@ -10895,7 +10926,7 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys[e.key.toLowerCase()]=0
 window.onblur=()=>{resetTouch();save()}
 canvas.onpointerdown=e=>{
-  if(!p||!overlay.hidden)return
+  if(!p||downed||!overlay.hidden)return
   if(delve)return pointInRun(e.clientX,e.clientY)
   if(inside)return roomPoint(e.clientX,e.clientY)
   const point=worldPoint(e.clientX,e.clientY)
@@ -10930,7 +10961,7 @@ canvas.onpointerdown=e=>{
   if(ward>=0)return headFor(freePosition(at(ruins[ward])),()=>{if(ruinAt()===ward)ruinPanel(ward)})
   headFor(point)
 }
-setInterval(save,3000);window.onpagehide=save
+setInterval(save,3000);window.onpagehide=()=>downed?finishDefeat():save()
 boot().catch(e=>{titleControls.textContent='Loading failed. Please refresh.';console.error(e)})
 </script>
 </body>

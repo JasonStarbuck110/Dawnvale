@@ -1,3 +1,7 @@
+# Hero animations
+
+Run `python3 tests/hero_effects.py` after building. Pass `docs` to capture the [level-up and defeat frames](docs/hero-effects.png). Chromium checks lethal hits from field enemies, casters, guardians, cave bats and dungeon projectiles. It checks input, pickups, delayed attacks, saving and rescue during defeat, plus the gold text’s timing, movement and opacity in both camera modes and indoor scenes.
+
 # Shops and wandering traders
 
 Run `python3 tests/market.py` after building. Pass `docs` as the output folder to refresh both shop screenshots. Chromium compares stock at every counter and cart, checks square cards and touch controls across nine viewport sizes, and exercises purchases, healing, saving, capacity, selling across 80 dungeon stacks, gear limits and merchant proximity.

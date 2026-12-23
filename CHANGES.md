@@ -1,3 +1,9 @@
+# Hero animations
+
+- Golden **Level Up** text rises from the hero and fades with the ring and stars. The stat banner moves clear of it on short screens.
+- The hero falls back in their equipped gear and dissolves into sparks. Rescue follows after 1.45 seconds. Leaving the page during the animation completes the rescue immediately.
+- [See the animation frames for all three classes](docs/hero-effects.png).
+
 # Shops and wandering traders
 
 - All 35 merchants carry different selections of ten items. Browse square cards over a regional landscape and check prices and requirements before trading.

@@ -1126,6 +1126,14 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
   .quest-float{column-gap:10px;font-size:18px}
 }
 </style>
+<style>
+@media(max-height:700px){
+  #hud.leveling:not(.delving) #toast{top:15%;font-size:15px;padding:5px 9px}
+}
+@media(min-width:550px) and (max-width:789px) and (max-height:430px){
+  #hud.leveling:not(.delving) #toast{top:10px;max-width:calc(100vw - 430px);font:14px/1.1 var(--pixel);padding:3px}
+}
+</style>
 <style>/* Only the stock scrolls. Keep the balance, tabs and transaction in reach. */
 #overlay:has(.market){background:#100e234f}
 body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
@@ -2151,7 +2159,7 @@ function caveLights(now){
 }
 // Safety net: a position inside a solid (after a load or a teleport) is moved out.
 function rescueIfEmbedded(){
-  if(!p||inside||delve)return
+  if(!p||downed||inside||delve)return
   const f=freePosition(p)
   if(Math.hypot(f.x-p.x,f.y-p.y)>.5){p.x=f.x;p.y=f.y;target=null;walking=false}
 }
@@ -2865,6 +2873,7 @@ function begin(i){
 }
 function start(data){
   if(!data||!ready)return
+  downed=null
   clearDelve()
   clearRoom()
   p=data
@@ -3004,6 +3013,7 @@ function interaction(){
   return local?['Chat',local]:null
 }
 function interact(){
+  if(downed)return
   if(delve)return useRun()
   if(inside)return useRoom()
   const a=interaction()
@@ -3069,7 +3079,7 @@ function terrainClear(a,b){
 }
 function attack(){
   let now=performance.now()
-  if(!p||!overlay.hidden||delve?.victory||now<last)return
+  if(!p||downed||!overlay.hidden||delve?.victory||now<last)return
   if(inside)return roomAttack(now)
   if(delve)return runAttack(now)
   const range=reach()
@@ -3175,7 +3185,7 @@ function update(now,dt){
       if(!shooting&&(r>50||!terrainClear(p,e)))pursueTerrain(e,p,dt*foeSpeed(e,now)*(e.slow>0?.42:1),now)
       if(!shooting&&r<foeReach(e)&&now>e.next&&terrainClear(p,e)){
         e.next=now+1100;p.hp-=hurtAmount((9+(e.level-1)*2.15)*(e.miniboss!=null?1.60:1)*foeDmg(e));hurt=now+180
-        if(p.hp<=0){p.hp=stats()[1];travel(p.home);note('Rescued by villagers');break}
+        if(p.hp<=0)return beginDefeat(now)
       }
     }else if(leash>4)pursueTerrain(e,{x:e.X,y:e.Y},dt*85,now)
   }
@@ -3191,7 +3201,7 @@ function frame(t){
     }else update(t,Math.min(.052,(t-previous)/1000))
     draw(t)
   }
-  tutorialTick()
+  if(!downed)tutorialTick()
   previous=t;requestAnimationFrame(frame)
 }
 </script>
@@ -3436,6 +3446,10 @@ function weather(now,X,Y){
   }
 }
 function draw(now){
+  drawScene(now)
+  drawHeroOverlay(now)
+}
+function drawScene(now){
   if(delve)return drawDelve(now)
   if(inside)return drawRoom(now)
   const X=p.x-W/2,Y=p.y-focusY
@@ -5185,14 +5199,14 @@ function tickBats(dt){
     }else if(now>b.next){
       b.next=now+(b.kind==='slime'?1900:1300)
       p.hp-=hurtAmount((b.kind==='slime'?9:6)+(p.l-1)*1.2);hurt=now+180
-      if(p.hp<=0){p.hp=stats()[1];inside.bats=[];note('You flee the cave, shaken');leaveRoom();return}
+      if(p.hp<=0)return beginDefeat(now)
     }
   }
 }
 function moveRoom(dx,dy,dt){
   const r=inside
   if(r.bats?.length)tickBats(dt)
-  if(!inside)return
+  if(!inside||downed)return
   if(dx||dy)r.target=null
   const goal=r.target
   if(goal&&r.kind==='grotto'){
@@ -8641,9 +8655,10 @@ function runAttack(now){
 }
 function hurtHero(power,now){
   power*=1+.09*Math.max(0,delve.d.level-p.l)
-  if(delve.shield>0||!overlay.hidden)return
+  if(downed||delve.shield>0||!overlay.hidden)return
   const damage=hurtAmount(power)
   p.hp=Math.max(0,p.hp-damage)
+  if(!p.hp)return beginDefeat(now)
   delve.shield=.67;hurt=now+300
   delve.events.push({type:'hurt',x:delve.run.x,y:delve.run.y-24,t:.56,value:damage})
 }
@@ -8712,6 +8727,7 @@ function runFoes(dt,now){
     }
     const stop=ranged?89:boss?25:14
     if(sight&&!ranged&&r<stop+3&&e.casting<=0)hurtHero(power,now)
+    if(downed)return
     if((r>stop||!sight)&&e.casting<=0){
       const next=nav.walkRoute(e,run)[0],vx=next.x-e.x,vy=next.y-e.y
       const speed=boss?25+d.level*.35:rare?37+d.level*.5:ranged?29:32+d.level*.55
@@ -8732,7 +8748,11 @@ function runFoes(dt,now){
       const next={x:fx.x+fx.dx*dt,y:fx.y+fx.dy*dt}
       if(!nav.clearLine(fx,next)){fx.t=0;continue}
       Object.assign(fx,next)
-      if(dist(fx,run)<10){hurtHero(fx.damage,now);fx.t=0}
+      if(dist(fx,run)<10){
+        hurtHero(fx.damage,now)
+        if(downed)return
+        fx.t=0
+      }
       if(fx.x<15||fx.x>305||fx.y<37||fx.y>212)fx.t=0
     }
     if(fx.fromX!=null&&fx.t<=.36){
@@ -8742,11 +8762,11 @@ function runFoes(dt,now){
     }
     if(fx.type==='warning'&&fx.t<=0&&fx.e.h>0){
       if(dist(fx,run)<fx.r)hurtHero(fx.damage,now)
+      if(downed)return
       events.push({type:'burst',x:fx.x,y:fx.y,r:fx.r,col:fx.col,t:.48})
     }
   }
   delve.events=events.filter(fx=>fx.t>0)
-  if(!p.hp)leaveRun(true)
 }
 function pointInRun(px,py){
   if(delve.victory)return
@@ -8833,9 +8853,8 @@ function updateDelve(x,y,dt,now){
   if(keys[' ']||finger!==null)attack()
   if(overlay.hidden&&!state.victory){
     dungeonTraits.update(state,dt,now)
-    if(!p.hp)return leaveRun(true)
-    if(room.tag==='X')tickSpikeLane()
-    runFoes(dt,now)
+    if(!downed&&room.tag==='X')tickSpikeLane()
+    if(!downed)runFoes(dt,now)
   }
 }
 </script>
@@ -9754,6 +9773,11 @@ const {drawHeroMotion,heroMotionFrame,heroPortrait}=(()=>{
     return art[key]??=poseArt(p.i,face,stage,tint)
   }
   function drawHeroMotion(x,y,h,now,attacking=true,canWalk=true){
+    if(downed){
+      locateHeroEffect(downed,x,y,h/24)
+      downed.foot=foot
+      return
+    }
     const face=sideFacing?'Right':backFacing?'Back':''
     const step=walking&&canWalk?Math.floor(now/92)%4:0
     const strike=attacking&&strikeUntil>now
@@ -11140,7 +11164,7 @@ runFoes=function(dt,now){
 const POTION_CAP=24;
 function gainPotions(n){const actual=Math.min(Math.max(0,POTION_CAP-p.pots),n);p.pots+=actual;return actual}
 const baseDrink=drink,baseSave=save;
-function canHeal(){ensureArsenal();return performance.now()>=(abilityReady.potion||0)}
+function canHeal(){ensureArsenal();return !downed&&performance.now()>=(abilityReady.potion||0)}
 function startHealTimer(){abilityReady.potion=performance.now()+2500}
 drink=function(){
   if(!p||!canHeal())return false;
@@ -11148,6 +11172,7 @@ drink=function(){
   startHealTimer();save();return true;
 };
 save=function(){
+  if(downed)return
   if(p&&abilityOwner===p){const now=performance.now(),remaining={};
     for(const key of skillKeys)if((abilityReady[key]||0)>now)remaining[key]=abilityReady[key]-now;
     p.abilityTimers={at:Date.now(),remaining}
@@ -11159,6 +11184,7 @@ save=function(){
 const originalUpdate=update,expeditionDrawGates=drawGates;
 update=function(now,dt){
   originalUpdate(now,dt);
+  if(downed)return
   if(p&&overlay.hidden&&!delve?.victory&&(!inside||inside.cave))pickUpDrops();
   if(!p||delve||inside||!overlay.hidden)return;
   for(const e of enemies){
@@ -11166,7 +11192,7 @@ update=function(now,dt){
     if(e.warning&&now>=e.warning.until){
       if(dist(e.warning,p)<88&&dist(e,p)<500&&terrainClear(e,p)){
         p.hp=Math.max(0,p.hp-hurtAmount(18+e.level*2.8));hurt=now+210;
-        if(!p.hp){p.hp=stats()[1];e.warning=null;travel(p.home);note('Rescued by villagers');return}
+        if(!p.hp){e.warning=null;return beginDefeat(now)}
       }
       e.warning=null;
     }
@@ -11699,14 +11725,18 @@ const later=(()=>{
     for(let i=q.length-1;i>=0;i--){
       const j=q[i]
       if(j.tok!==(delve||p)){q.splice(i,1);continue}
-      if(now>=j.at){q.splice(i,1);if(overlay.hidden)try{j.fn()}catch(e){console.error(e)}}
+      if(now>=j.at){
+        q.splice(i,1)
+        if(overlay.hidden)try{j.fn()}catch(e){console.error(e)}
+        if(downed)return
+      }
     }
   }
   function clear(){q.length=0}
   return {add,tick,clear}
 })()
 const oldUpdate=update
-update=function(now,dt){later.tick(performance.now());oldUpdate(now,dt)}
+update=function(now,dt){later.tick(performance.now());if(!downed)oldUpdate(now,dt)}
 
 // ---- damage and status application ------------------------------------------
 function critChance(a){
@@ -12073,7 +12103,7 @@ function beginCast(a,c,focus){
 }
 const originalCast=castAbility
 castAbility=function(key){
-  if(!p||inside||!overlay.hidden||delve?.victory)return false
+  if(!p||downed||inside||!overlay.hidden||delve?.victory)return false
   ensureArsenal()
   const a=abilityList()[key],now=performance.now()
   if(!a?.open)return false
@@ -12789,7 +12819,7 @@ function foeCaster(e,r,now,dt){
       if(e.h<=0||dist(p,e)>c.range+80)return
       p.hp-=hurtAmount((9+(e.level-1)*2.15)*c.power);hurt=performance.now()+180
       FX.add({k:'burst',x:to.x,y:to.y,el:c.el,r:10,n:8,seed:0,dur:280,dg:false})
-      if(p.hp<=0){p.hp=stats()[1];travel(p.home);note('Rescued by villagers')}
+      if(p.hp<=0)beginDefeat(performance.now())
     })
   }
   return true
@@ -13879,12 +13909,13 @@ function afterBoss(onFinish){
 }
 
 // Start on the first playable frame so a quest dialogue cannot hide a level.
-const levelFlashes=new WeakMap()
+const levelFlashes=new WeakMap(),levelDuration=1250
 function drawLevelFlash(x,y,unit,now){
   const flash=levelFlashes.get(p)
   if(!flash||!overlay.hidden||delve?.victory)return
   flash.start??=now
-  const t=(now-flash.start)/1250
+  locateHeroEffect(flash,x,y,unit)
+  const t=(now-flash.start)/levelDuration
   if(t>=1){levelFlashes.delete(p);return}
   ctx.save()
   ctx.translate(x,y);ctx.scale(unit,unit)
@@ -13902,6 +13933,119 @@ function drawLevelFlash(x,y,unit,now){
     sparkle(Math.cos(a)*13,Math.sin(a)*3-36*v,1+3*Math.sin(v*Math.PI),i%2?'#fff59e':'#ffffff')
   }
   ctx.restore()
+}
+
+// Freeze combat at the fatal hit, including projectiles scheduled by spells.
+// Only the rescue commits a new save. Leaving the page finishes it immediately.
+const defeatDuration=1450
+let downed=null
+function beginDefeat(now){
+  if(downed||delve?.victory)return
+  downed={start:now,flip:left,frame:heroMotionFrame('Right',4)}
+  p.hp=0
+  resetTouch()
+  hud.inert=true
+  later.clear()
+  FX.clear()
+  effects=[]
+  if(delve)delve.events=[]
+  strikeUntil=guardUntil=dodgeUntil=0
+  levelFlashes.delete(p)
+}
+function finishDefeat(){
+  if(!downed)return
+  downed=null
+  hurt=last=0
+  resetTravel()
+  if(delve)return leaveRun(true)
+  p.hp=stats()[1]
+  if(inside){
+    leaveRoom()
+    note('You flee the cave, shaken')
+  }else{
+    travel(p.home)
+    note('Rescued by villagers')
+  }
+}
+const updateLiving=update
+update=function(now,dt){
+  if(!downed)return updateLiving(now,dt)
+  if(now-downed.start>=defeatDuration)finishDefeat()
+}
+
+// Project at the hero's feet, then draw after the rest of the scene. The
+// floating text and the falling hero stay visible over tall foes and scenery.
+function locateHeroEffect(effect,x,y,unit){
+  const m=ctx.getTransform()
+  effect.x=Math.round(m.a*x+m.e)
+  effect.y=Math.round(m.d*y+m.f)
+  effect.scale=m.d*unit
+}
+function drawHeroOverlay(now){
+  const fx=downed||levelFlashes.get(p)
+  hud.classList.toggle('leveling',!!fx&&!downed)
+  if(!fx?.scale||!overlay.hidden||delve?.victory)return
+  ctx.save()
+  ctx.resetTransform()
+  ctx.globalAlpha=1
+  if(downed)drawDefeat(fx,Math.max(0,now-fx.start))
+  else drawLevelText(fx,clamp((now-fx.start)/levelDuration,0,1))
+  ctx.restore()
+}
+function drawLevelText(fx,t){
+  const rise=1-(1-t)**2
+  const size=Math.round(Math.max(16*fx.scale,21*canvas.width/innerWidth))
+  ctx.font=size+'px Dawnfont,monospace'
+  ctx.lineJoin='round'
+  ctx.textAlign='center'
+  ctx.textBaseline='alphabetic'
+  const half=Math.ceil(ctx.measureText('Level Up').width/2)+10
+  const x=Math.round(clamp(fx.x,half,canvas.width-half))
+  const y=Math.max(size+4,Math.round(fx.y-(29+21*rise)*fx.scale))
+  ctx.globalAlpha=Math.min(1,(1-t)*3)
+  ctx.lineWidth=4;ctx.strokeStyle='#35172b'
+  ctx.strokeText('Level Up',x,y+1)
+  ctx.fillStyle='#b85919';ctx.fillText('Level Up',x,y+1)
+  ctx.fillStyle='#ffdf48';ctx.fillText('Level Up',x,y-1)
+  for(const side of [-1,1]){
+    sparkle(x+side*(half-4),y-size*.4,3+Math.sin(t*12),'#fff3a0')
+  }
+}
+function drawDefeat(fx,ms){
+  const phase=(start,duration)=>clamp((ms-start)/duration,0,1)
+  const fall=phase(125,400),dissolve=phase(730,425),lift=phase(700,735)
+  ctx.fillStyle='rgba(13,10,36,'+(.46*phase(0,410)*(1-phase(1180,270)))+')'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.translate(fx.x,fx.y)
+  ctx.scale(fx.flip?-fx.scale:fx.scale,fx.scale)
+  const turn=Math.round(fall*fall*6)/6
+  const bounce=Math.sin(Math.PI*phase(525,150))
+  ctx.globalAlpha=1-dissolve
+  ellipse(-3*turn,0,9+6*turn,3,'#1911298c')
+  ctx.save()
+  // Pivot back from the boots, land on the cloak and bounce once.
+  ctx.translate(Math.round(8*turn),-Math.round(7*turn+2*bounce))
+  ctx.rotate(-Math.PI*.5*turn)
+  const x=-Math.floor(fx.frame.width/2)
+  ctx.drawImage(fx.frame,x,-fx.foot)
+  ctx.globalAlpha=(1-dissolve)*Math.max(.85*(1-phase(0,160)),dissolve)
+  ctx.drawImage(whiteMask(fx.frame),x,-fx.foot)
+  ctx.restore()
+  if(ms>=525&&ms<840){
+    const dust=phase(525,315)
+    ctx.globalAlpha=1-dust
+    for(let i=0;i<10;i++){
+      ctx.fillStyle=i%2?'#e6be89':'#fff2ca'
+      ctx.fillRect(Math.round(-4+(i-4.5)*(2+dust*3)),-Math.round((3+i%3)*Math.sin(dust*Math.PI)),2,2)
+    }
+  }
+  if(!lift)return
+  ctx.globalAlpha=Math.sin(lift*Math.PI)
+  glow(-3,-7-24*lift,16,'#82dfff99')
+  for(let i=0;i<12;i++){
+    const x=-4+Math.cos(i*2.4+lift*2)*13*(1-lift*.6)
+    sparkle(x,-5-lift*(18+i%5*6),2+i%3,i%2?'#abebff':'#fff8d1')
+  }
 }
 
 // New story assignments record their promised rewards. Older saves already
@@ -15528,10 +15672,15 @@ for(const type of ['touchstart','touchmove']){
 hit.onpointerdown=e=>{if(finger!==null)return;finger=e.pointerId;hit.setPointerCapture(finger);hit.classList.add('held');attack()}
 hit.onlostpointercapture=e=>{if(finger===e.pointerId)stopAttack()}
 hit.onclick=e=>{if(!e.detail)attack()}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetTouch();save();if(p&&overlay.hidden&&!delve?.victory)pause()}})
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)return
+  if(downed)finishDefeat()
+  resetTouch();save()
+  if(p&&overlay.hidden&&!delve?.victory)pause()
+})
 window.onresize=()=>{resize();if(p)draw(performance.now())}
 window.onkeydown=e=>{
-  if(delve?.victory)return
+  if(downed||delve?.victory)return
   const k=e.key.toLowerCase()
   if(!p)return
   if(k==='escape'){if(!e.repeat){overlay.hidden?pause():resume()}return}
@@ -15555,7 +15704,7 @@ window.onkeydown=e=>{
 window.onkeyup=e=>keys[e.key.toLowerCase()]=0
 window.onblur=()=>{resetTouch();save()}
 canvas.onpointerdown=e=>{
-  if(!p||!overlay.hidden)return
+  if(!p||downed||!overlay.hidden)return
   if(delve)return pointInRun(e.clientX,e.clientY)
   if(inside)return roomPoint(e.clientX,e.clientY)
   const point=worldPoint(e.clientX,e.clientY)
@@ -15590,7 +15739,7 @@ canvas.onpointerdown=e=>{
   if(ward>=0)return headFor(freePosition(at(ruins[ward])),()=>{if(ruinAt()===ward)ruinPanel(ward)})
   headFor(point)
 }
-setInterval(save,3000);window.onpagehide=save
+setInterval(save,3000);window.onpagehide=()=>downed?finishDefeat():save()
 boot().catch(e=>{titleControls.textContent='Loading failed. Please refresh.';console.error(e)})
 </script>
 </body>

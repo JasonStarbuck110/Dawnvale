@@ -258,12 +258,13 @@ function afterBoss(onFinish){
 }
 
 // Start on the first playable frame so a quest dialogue cannot hide a level.
-const levelFlashes=new WeakMap()
+const levelFlashes=new WeakMap(),levelDuration=1250
 function drawLevelFlash(x,y,unit,now){
   const flash=levelFlashes.get(p)
   if(!flash||!overlay.hidden||delve?.victory)return
   flash.start??=now
-  const t=(now-flash.start)/1250
+  locateHeroEffect(flash,x,y,unit)
+  const t=(now-flash.start)/levelDuration
   if(t>=1){levelFlashes.delete(p);return}
   ctx.save()
   ctx.translate(x,y);ctx.scale(unit,unit)
@@ -281,4 +282,117 @@ function drawLevelFlash(x,y,unit,now){
     sparkle(Math.cos(a)*13,Math.sin(a)*3-36*v,1+3*Math.sin(v*Math.PI),i%2?'#fff59e':'#ffffff')
   }
   ctx.restore()
+}
+
+// Freeze combat at the fatal hit, including projectiles scheduled by spells.
+// Only the rescue commits a new save. Leaving the page finishes it immediately.
+const defeatDuration=1450
+let downed=null
+function beginDefeat(now){
+  if(downed||delve?.victory)return
+  downed={start:now,flip:left,frame:heroMotionFrame('Right',4)}
+  p.hp=0
+  resetTouch()
+  hud.inert=true
+  later.clear()
+  FX.clear()
+  effects=[]
+  if(delve)delve.events=[]
+  strikeUntil=guardUntil=dodgeUntil=0
+  levelFlashes.delete(p)
+}
+function finishDefeat(){
+  if(!downed)return
+  downed=null
+  hurt=last=0
+  resetTravel()
+  if(delve)return leaveRun(true)
+  p.hp=stats()[1]
+  if(inside){
+    leaveRoom()
+    note('You flee the cave, shaken')
+  }else{
+    travel(p.home)
+    note('Rescued by villagers')
+  }
+}
+const updateLiving=update
+update=function(now,dt){
+  if(!downed)return updateLiving(now,dt)
+  if(now-downed.start>=defeatDuration)finishDefeat()
+}
+
+// Project at the hero's feet, then draw after the rest of the scene. The
+// floating text and the falling hero stay visible over tall foes and scenery.
+function locateHeroEffect(effect,x,y,unit){
+  const m=ctx.getTransform()
+  effect.x=Math.round(m.a*x+m.e)
+  effect.y=Math.round(m.d*y+m.f)
+  effect.scale=m.d*unit
+}
+function drawHeroOverlay(now){
+  const fx=downed||levelFlashes.get(p)
+  hud.classList.toggle('leveling',!!fx&&!downed)
+  if(!fx?.scale||!overlay.hidden||delve?.victory)return
+  ctx.save()
+  ctx.resetTransform()
+  ctx.globalAlpha=1
+  if(downed)drawDefeat(fx,Math.max(0,now-fx.start))
+  else drawLevelText(fx,clamp((now-fx.start)/levelDuration,0,1))
+  ctx.restore()
+}
+function drawLevelText(fx,t){
+  const rise=1-(1-t)**2
+  const size=Math.round(Math.max(16*fx.scale,21*canvas.width/innerWidth))
+  ctx.font=size+'px Dawnfont,monospace'
+  ctx.lineJoin='round'
+  ctx.textAlign='center'
+  ctx.textBaseline='alphabetic'
+  const half=Math.ceil(ctx.measureText('Level Up').width/2)+10
+  const x=Math.round(clamp(fx.x,half,canvas.width-half))
+  const y=Math.max(size+4,Math.round(fx.y-(29+21*rise)*fx.scale))
+  ctx.globalAlpha=Math.min(1,(1-t)*3)
+  ctx.lineWidth=4;ctx.strokeStyle='#35172b'
+  ctx.strokeText('Level Up',x,y+1)
+  ctx.fillStyle='#b85919';ctx.fillText('Level Up',x,y+1)
+  ctx.fillStyle='#ffdf48';ctx.fillText('Level Up',x,y-1)
+  for(const side of [-1,1]){
+    sparkle(x+side*(half-4),y-size*.4,3+Math.sin(t*12),'#fff3a0')
+  }
+}
+function drawDefeat(fx,ms){
+  const phase=(start,duration)=>clamp((ms-start)/duration,0,1)
+  const fall=phase(125,400),dissolve=phase(730,425),lift=phase(700,735)
+  ctx.fillStyle='rgba(13,10,36,'+(.46*phase(0,410)*(1-phase(1180,270)))+')'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.translate(fx.x,fx.y)
+  ctx.scale(fx.flip?-fx.scale:fx.scale,fx.scale)
+  const turn=Math.round(fall*fall*6)/6
+  const bounce=Math.sin(Math.PI*phase(525,150))
+  ctx.globalAlpha=1-dissolve
+  ellipse(-3*turn,0,9+6*turn,3,'#1911298c')
+  ctx.save()
+  // Pivot back from the boots, land on the cloak and bounce once.
+  ctx.translate(Math.round(8*turn),-Math.round(7*turn+2*bounce))
+  ctx.rotate(-Math.PI*.5*turn)
+  const x=-Math.floor(fx.frame.width/2)
+  ctx.drawImage(fx.frame,x,-fx.foot)
+  ctx.globalAlpha=(1-dissolve)*Math.max(.85*(1-phase(0,160)),dissolve)
+  ctx.drawImage(whiteMask(fx.frame),x,-fx.foot)
+  ctx.restore()
+  if(ms>=525&&ms<840){
+    const dust=phase(525,315)
+    ctx.globalAlpha=1-dust
+    for(let i=0;i<10;i++){
+      ctx.fillStyle=i%2?'#e6be89':'#fff2ca'
+      ctx.fillRect(Math.round(-4+(i-4.5)*(2+dust*3)),-Math.round((3+i%3)*Math.sin(dust*Math.PI)),2,2)
+    }
+  }
+  if(!lift)return
+  ctx.globalAlpha=Math.sin(lift*Math.PI)
+  glow(-3,-7-24*lift,16,'#82dfff99')
+  for(let i=0;i<12;i++){
+    const x=-4+Math.cos(i*2.4+lift*2)*13*(1-lift*.6)
+    sparkle(x,-5-lift*(18+i%5*6),2+i%3,i%2?'#abebff':'#fff8d1')
+  }
 }
