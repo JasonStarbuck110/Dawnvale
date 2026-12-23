@@ -12,7 +12,7 @@ Explore a fantasy world, battle enemies, discover dungeons, collect equipment an
 
 [Play Dawnvale](https://jasonstarbuck110.github.io/Dawnvale/) · [Alternate game link](https://jasonstarbuck110.github.io/Dawnvale/Dawnvale.html)
 
-[Offline startup and connection help](Guide.md#playing-through-a-connection-outage)
+[Story scenes and soundtrack](Guide.md#music-and-motion) · [Offline startup and connection help](Guide.md#playing-through-a-connection-outage)
 
 Both links open the same game directly and share saves in the same browser profile. Choose **Continue** in the browser you used before. If you played both editions, select the hero by class, level and previous edition. Their progress stays separate. Either hero can use all the new features.
 

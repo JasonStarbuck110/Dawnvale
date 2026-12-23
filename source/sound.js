@@ -11,7 +11,10 @@ const sound=(()=>{
     }
     prefs.muted=saved?.muted===true
   }catch{}
-  const lengths={dawn:48,road:48,vault:48,crown:40}
+  const tracks=Object.keys(musicCatalog)
+  const byLocation=new Map(tracks.map(id=>[musicCatalog[id].location,id]))
+  const list=$('songList'),positions=new Map()
+  let candidate,enteredAt,preview
   let context,music,effects,current,requested,nextCheck=0,failed=false
   const decoded=new Map(),lastPlayed=new Map()
   function unavailable(){
@@ -26,6 +29,11 @@ const sound=(()=>{
     menu.classList.toggle('muted',prefs.muted||!(prefs.music||prefs.fx))
     mute.textContent=prefs.muted?'Unmute':'Mute all'
     if(!context)return
+    // Short PCM cues can be warmed up together. Only the active music
+    // is decoded so the library of full-length tracks stays inexpensive.
+    if(!prefs.muted&&prefs.fx&&!decoded.has('click')){
+      for(const key of Object.keys(audioClips))if(!musicCatalog[key])load(key)
+    }
     const at=context.currentTime
     music.gain.setTargetAtTime(prefs.muted?0:prefs.music/100,at,.025)
     effects.gain.setTargetAtTime(prefs.muted?0:prefs.fx/100,at,.015)
@@ -59,7 +67,6 @@ const sound=(()=>{
         music.connect(context.destination)
         effects.connect(context.destination)
         refresh()
-        if(!prefs.muted&&prefs.fx)load('click')
       }
       if(context.state!=='running')context.resume().catch(()=>{})
       update(performance.now())
@@ -110,19 +117,59 @@ const sound=(()=>{
     source.start(Math.max(time+delay,context.currentTime))
   }
   function theme(){
-    if(!p)return 'dawn'
-    if(delve)return delve.room.foes.some(e=>e.h>0&&e.role===3)?'crown':'vault'
-    if(inside)return inside.cave?'vault':'dawn'
-    const district=currentDistrict(p)
-    return district>=0&&district!==3?'dawn':'road'
+    if(!p)return 'title'
+    if(stories.active())return stories.music()
+    if(delve){
+      const boss=delve.room.foes.some(e=>e.h>0&&e.role===3)
+      if(delve.d.id===19)return boss?'demonlord':'castle'
+      return boss?'boss':'dungeon'
+    }
+    if(inside?.cave)return 'dungeon'
+    // Shops and homes keep the music of the district that owns the door.
+    return byLocation.get(inside?towns[inside.i][2]:mapLocation(p))||'meadows'
   }
+  function selectSong(name){
+    const track=musicCatalog[name]
+    list.value=name
+    $('songArea').textContent=track.location
+    $('songName').textContent=track.title
+    preview=name
+    nextCheck=0
+  }
+  function open(){
+    if(!list.options.length){
+      for(const id of tracks){
+        const track=musicCatalog[id]
+        list.add(new Option(track.location+' · '+track.title,id))
+      }
+    }
+    selectSong(theme())
+    dialog.showModal()
+  }
+  list.onchange=()=>selectSong(list.value)
+  const step=delta=>selectSong(tracks[(list.selectedIndex+delta+tracks.length)%tracks.length])
+  $('previousSong').onclick=()=>step(-1)
+  $('nextSong').onclick=()=>step(1)
+  dialog.onclose=()=>{
+    preview=null
+    nextCheck=0
+    candidate=theme()
+    enteredAt=-Infinity
+  }
+
   async function transition(name){
     requested=name
     if(current?.name===name)return
     const buffer=await load(name)
-    if(!buffer||requested!==name||current?.name===name)return
+    if(requested!==name){
+      decoded.delete(name)
+      return
+    }
+    if(!buffer||current?.name===name)return
     const t=context.currentTime,source=context.createBufferSource(),fade=context.createGain()
     if(current){
+      // Resume the melody after a shop visit, a short detour or a preview.
+      positions.set(current.name,t-current.start)
       current.fade.gain.setTargetAtTime(0,t,.25)
       current.source.stop(t+1.4)
       // Keep effects cached but release old multi-megabyte music buffers.
@@ -130,22 +177,32 @@ const sound=(()=>{
     }
     source.loop=true
     // Some decoders leave MP3 encoder delay and frame padding in the buffer.
-    const pad=Math.max(0,buffer.duration-lengths[name])
+    const {seconds}=musicCatalog[name]
+    const pad=Math.max(0,buffer.duration-seconds)
     source.loopStart=Math.min(pad,1105/24000)
-    source.loopEnd=Math.min(buffer.duration,source.loopStart+lengths[name])
+    source.loopEnd=Math.min(buffer.duration,source.loopStart+seconds)
     source.buffer=buffer
     fade.gain.value=0
     fade.gain.setTargetAtTime(1,t,current ? .3 : .09)
     source.connect(fade).connect(music)
-    source.start(t,source.loopStart)
-    current={name,source,fade}
+    const battle=name==='boss'||name==='demonlord'
+    const offset=battle||preview ? 0 : (positions.get(name)||0)%seconds
+    source.start(t,source.loopStart+offset)
+    current={name,source,fade,start:t-offset}
   }
   function update(t){
     if(!context||failed||!ready||t<nextCheck||document.hidden)return
     nextCheck=t+180
     if(prefs.muted||!prefs.music)return
-    const name=theme()
-    if(name!==requested)transition(name)
+    const name=preview||theme()
+    if(candidate!==name){candidate=name;enteredAt=t}
+    if(name===requested)return
+    // Avoid a burst of a new theme on a stream crossing or a brief step
+    // over a biome boundary. Battles, interiors and previews switch now.
+    if(!preview&&!stories.active()&&current&&p&&!inside&&!delve&&requested!=='title'){
+      if(t-enteredAt<(name==='waters'?1500:550))return
+    }
+    transition(name)
   }
-  return {fx,update,open(){dialog.showModal()}}
+  return {fx,update,open}
 })()

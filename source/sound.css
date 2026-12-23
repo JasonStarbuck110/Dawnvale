@@ -2,7 +2,7 @@
 #audioMenu{position:absolute;right:var(--r);top:var(--t);color:var(--gold);padding:7px;width:46px;height:46px}
 #audioMenu svg{display:block;shape-rendering:crispEdges}
 #audioMenu.muted .waves,#audioMenu:not(.muted) .quiet{display:none}
-#mixer{width:min(320px,92vw);max-height:90dvh;padding:16px 22px;color:var(--cream);background:linear-gradient(#233f62,#11223d);border:3px solid var(--gold);box-shadow:var(--rim),var(--shadow);font:22px/1.2 var(--pixel);text-shadow:0 2px #10142e}
+#mixer{width:min(388px,94vw);max-height:90dvh;padding:16px 22px;color:var(--cream);background:linear-gradient(#233f62,#11223d);border:3px solid var(--gold);box-shadow:var(--rim),var(--shadow);font:22px/1.2 var(--pixel);text-shadow:0 2px #10142e}
 #mixer::backdrop{background:#09173088}
 #mixer h2{font-size:27px;text-align:center;margin:0 0 8px;color:var(--gold)}
 #mixer output{float:right;color:var(--gold)}
@@ -10,3 +10,20 @@
 #mixer div{display:flex;gap:12px;margin-top:10px}
 #mixer button{flex:1;padding:6px}
 @media(max-height:370px){#mixer{padding:8px 18px}#mixer input{height:26px}}
+#mixer #jukebox{align-items:center;gap:8px;margin:10px 0 16px}
+#jukebox button{flex:0 0 44px;color:var(--gold);font:17px sans-serif}
+#songCard{position:relative;flex:1;text-align:center;background:#0d1c35;box-shadow:inset 0 0 0 2px #537397;padding:7px 3px;font-size:19px;line-height:1.15}
+#songArea{display:block;font-size:16px;color:var(--gold);margin-bottom:3px}
+#songArea:after{content:' ▾';font:12px sans-serif}
+#songList{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:16px}
+#songCard:focus-within{outline:2px solid white}
+@media(max-width:380px){#mixer{padding:12px}#songCard{font-size:16px}}
+@media(max-height:430px) and (min-width:480px){
+  #mixer{width:min(540px,92vw);padding:12px 16px}
+  #mixer label{display:inline-block;width:47%}
+  #mixer label+label{float:right}
+  #mixer #jukebox{margin:4px 0 10px}
+}
+#jukebox button:before{content:"";display:block;margin:auto;width:12px;height:18px;background:currentColor;clip-path:polygon(0 0,25% 0,25% 16%,50% 16%,50% 33%,75% 33%,75% 42%,100% 42%,100% 58%,75% 58%,75% 67%,50% 67%,50% 84%,25% 84%,25% 100%,0 100%)}
+#previousSong:before{transform:scaleX(-1)}
+@media(max-width:360px){#songCard{min-height:73px;display:grid;align-content:center}}

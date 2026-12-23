@@ -4,9 +4,17 @@ Open **Dawnvale.html** in a current browser. The game is self-contained and work
 
 ## Music and motion
 
-Tap or click the title artwork to hear the town theme before starting. The speaker in the upper right opens separate **Music** and **Effects** controls. During play choose **Menu → Sound**, including inside dungeons. **Mute all** keeps your slider positions for later. The settings apply to every character in this browser. Switching away from the tab suspends sound.
+Tap or click the title artwork to hear **First Light**, the title theme before starting. The speaker in the upper right opens separate **Music** and **Effects** controls. During play choose **Menu → Sound**, including inside dungeons. **Mute all** keeps your slider positions for later. The settings apply to every character in this browser. Switching away from the tab suspends sound.
 
-The title follows your device’s **Reduce Motion** setting. Music and effects are included in the offline file.
+Use the arrows in **Sound** to preview the next or previous theme. Tap the song name to choose from [all 22 themes](#soundtrack). Closing the panel restores the music for your location. Homes and shops share their town’s music. Short river crossings keep the surrounding theme.
+
+## Story scenes
+
+Speak to Father in Briarbrook to see **A letter at sunrise**. When you bring the letter to Elder Mira in Sunmill, **The sun mark** reveals a vision of Nightspire. The scenes use your chosen class and current equipment.
+
+Tap the scene or choose **Next** to advance. The right arrow, Enter and Space also work. **Skip** or Escape returns to the quest conversation. On the world map, open **Menu → Memories** to replay scenes you have reached, including on older saves. Replays do not change quests or grant rewards.
+
+The title and story scenes follow your device’s **Reduce Motion** setting. The offline game includes the music, effects and scenes.
 
 ## Returning heroes
 
@@ -186,3 +194,30 @@ Read the tip at the entrance or pause inside the dungeon for a reminder. The new
 ## Verification and limitations
 
 See TESTING.md in the release pack for the tested scenarios. The automated harness executes the actual game JavaScript with a simulated DOM and native canvas rendering. It verifies logic and responsive viewport calculations, but does not replace interactive browser layout testing, physical touch-device testing or an uninterrupted manual playthrough.
+
+## Soundtrack
+
+| Location or event | Theme |
+| --- | --- |
+| Title screen | First Light |
+| Briarbrook | Home by the Brook |
+| Sunmill | Turn of the Mill |
+| Rosehaven | Rose Parade |
+| Nightspire | Banners at Dusk |
+| Mossport | The Laughing Gull |
+| Emberleaf | Acorn Festival |
+| Frostwatch | Snowbell Square |
+| Tidefall | Palace by the Sea |
+| Briar Meadows | The Open Trail |
+| The Wildwood | Canopy Chase |
+| Honeyfields | Golden Mile |
+| Amber Woods | Amber on the Wind |
+| Frost Peaks | Race to the Summit |
+| Sunlit Coast | Sunlit Shores |
+| Petal Vale | Windborne Blossoms |
+| The Gloaming | Starlit Run |
+| Sapphire Waters | Full Sail |
+| Dungeons | Lanterns Below |
+| Boss battle | Stand Your Ground |
+| Demon Castle | Siege of the Spire |
+| Demon Lord | The Sun Chosen |

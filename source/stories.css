@@ -1,0 +1,22 @@
+#overlay:has(#storyScene:not([hidden])){background:radial-gradient(ellipse at center,#152f4ee6,#03091bf7);z-index:90}
+#storyScene{width:min(94vw,1060px,170dvh);max-height:96dvh;display:flex;flex-direction:column;overflow:auto;color:#fff5d7;box-shadow:0 0 0 2px #080e27,0 10px 48px #020a17;background:#10203b;font:clamp(18px,2.9vh,24px)/1.24 var(--pixel);text-shadow:0 2px #091329}
+#storyScene header,#storyScene footer{display:flex;align-items:center;justify-content:space-between;gap:14px;border:2px solid #eeca7c;padding:10px 16px}
+#storyScene header{color:var(--gold);background:linear-gradient(#29466a,#152844)}
+#storyTitle:before{content:"✦";padding-right:9px;color:#ffcf62}
+#storyScene button{padding:7px 14px;font-size:19px}
+#storyScene footer{background:linear-gradient(#213b61,#10203b);box-shadow:var(--rim);min-height:5.3em}
+#storySpeaker{display:block;color:var(--gold);margin-bottom:4px}
+#storyScene footer button{align-self:flex-end}
+#storyStage{display:block;width:100%;height:min(51dvh,90vw,455px);min-height:115px;flex:1 1 auto;image-rendering:pixelated;touch-action:manipulation;cursor:pointer}
+@media(max-height:470px),(max-width:540px){
+  #storyScene{font-size:18px}
+  #storyScene header,#storyScene footer{padding:6px 10px;gap:9px}
+  #storyScene button{padding:5px 10px;font-size:17px}
+  #storyScene footer{min-height:6.8em}
+}
+@media(max-height:470px) and (orientation:landscape){
+  #storyScene{width:min(96vw,790px);font-size:16px}
+  #storyScene footer{min-height:4.8em}
+  #storyScene header{padding:2px 10px}
+  #storyStage{height:calc(96dvh - 138px)}
+}
