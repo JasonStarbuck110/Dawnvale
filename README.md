@@ -12,6 +12,8 @@ Explore a fantasy world, battle enemies, discover dungeons, collect equipment an
 
 [Play Dawnvale](https://jasonstarbuck110.github.io/Dawnvale/) · [Alternate game link](https://jasonstarbuck110.github.io/Dawnvale/Dawnvale.html)
 
+[Offline startup and connection help](Guide.md#playing-through-a-connection-outage)
+
 Both links open the same game directly and share saves in the same browser profile. Choose **Continue** in the browser you used before. If you played both editions, select the hero by class, level and previous edition. Their progress stays separate. Either hero can use all the new features.
 
 Open **Journal → Grotto trails** to track Lantern Grotto. Light both lamps, defeat the guards and open the chest. Solve the floor puzzle and challenge the keeper to unlock a permanent passage across the ridge. An old chest stays open and its seal is ready to solve.
@@ -26,7 +28,7 @@ Alternatively, serve the repository locally with `python3 -m http.server 8000` a
 
 ## Build and test
 
-Run `python3 tools/build.py` with Python 3 to rebuild the self-contained `Dawnvale.html` from `source/`. The build also writes an identical `index.html` so the site root loads in one request. For the regression tests, see [TESTING.md](TESTING.md).
+Run `python3 tools/build.py` with Python 3 to rebuild the self-contained `Dawnvale.html` from `source/`. The build also writes an identical `index.html` and a matching `offline.js` service worker. Deploy all three files together. The standalone HTML still works by itself when opened locally. For the regression tests, see [TESTING.md](TESTING.md).
 
 ## Gameplay direction
 

@@ -3636,6 +3636,11 @@ async function boot(){
   initTerrain()
   ready=true;title()
   requestAnimationFrame(frame)
+  // A failed registration (for example in private browsing) is nonfatal.
+  if(location.pathname.startsWith('/Dawnvale/') && 'serviceWorker' in navigator && location.protocol!=='file:'){
+    navigator.serviceWorker.register('./offline.js',{updateViaCache:'none'})
+      .catch(()=>console.warn('Dawnvale offline loading is unavailable in this browser.'))
+  }
 }
 </script>
 <script>// The static painting is shared across visits. Live markers stay in CSS pixels for touch.
