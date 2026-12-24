@@ -142,7 +142,7 @@
       (tag?'<span class="stamp'+(tag==='Deal'?' deal':'')+'">'+tag+'</span>':'')+
       image+'<span class="ware-name">'+name+'</span><span class="price">'+coin+cost+'</span></button>'
     ).join('')
-    const merchant=trader?spriteTag(art.merchant0):spriteTag(seller.host)
+    const merchant=trader?spriteTag(people.trader(trader,0)):spriteTag(seller.host)
     show(title,
       '<div class="awning"></div><div class="counter">'+merchant+'<div class="sign"><span>'+stall[0]+'</span></div>'+
       '<div class="till"><span>'+coin+p.gold+'</span><span>'+pic('potion')+p.pots+'/'+POTION_CAP+'</span></div>'+

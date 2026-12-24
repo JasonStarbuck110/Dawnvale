@@ -1512,7 +1512,7 @@ function layOutVillage(i){
       place('boat',-9.7,5.3)
       pier(-9.6,-.87,2.85,1.74)
       place('reeds',-7.75,2.44);place('reeds',-7.68,-2.08)
-      resident('rowan',3.77,.53,7.2,'The blue awning marks the shop. Sunmill lies east, across the plank bridge.')
+      resident('courier',3.77,.53,7.2,'The blue awning marks the shop. Sunmill lies east, across the plank bridge.')
       break
     case 1: // Granary lane bisects the field strips and their irrigation channel.
       street(-14,-1,28,2)
@@ -1536,7 +1536,7 @@ function layOutVillage(i){
       place('hay',-4.78,8.79);place('hay',-6,8.79)
       trees(10.54,2.9,2,3);trees(4,10.34,6)
       trees(-12,10.3,5);trees(1.7,-4.75,1,2)
-      resident('una',-9.1,.72,-4,'The sails turn even on still days. My gran says the mill caught a wind spirit.')
+      resident('gleaner',-9.1,.72,-4,'The sails turn even on still days. My gran says the mill caught a wind spirit.')
       break
     case 2: // A cloister with a chapel to the east and a walled rose garden.
       street(-13,-1,22,2,'plaza');street(-1,-11,2,22,'plaza')
@@ -1564,7 +1564,7 @@ function layOutVillage(i){
       }
       trees(7.35,-3.8,1,2)
       hedge(4,2.47,4);flowers(4,2.53,4,1,0)
-      resident('mira',-6.7,5.74,-2.42,'The rose garden grew from just one cutting. Captain Fern planted it after the siege.')
+      resident('florist',-6.7,5.74,-2.42,'The rose garden grew from just one cutting. Captain Fern planted it after the siege.')
       break
     case 3: // Black keep, enclosed inner ward and south gate.
       street(-13,-1,12,2,'dark');street(-1,-4,2,15,'dark')
@@ -1606,7 +1606,7 @@ function layOutVillage(i){
       trees(10.3,-4,2,2);trees(10.55,4.66,2,3)
       lamps(1.72,3.67,'banner')
       flowers(2.27,1.34,4.2,.7,1)
-      resident('rowan',-5.7,.44,-2,'Walk off the dock and your skiff will be waiting. Follow this river north to Briarbrook.')
+      resident('sailor',-5.7,.44,-2,'Walk off the dock and your skiff will be waiting. Follow this river north to Briarbrook.')
       break
     case 5: // Forest lodge with a south approach and a sheltered green.
       street(-1,-6,2,17);street(-9,-1,22,2)
@@ -1630,7 +1630,7 @@ function layOutVillage(i){
       place('lantern',2.36,-1.72);place('lantern',7.64,-1.72,true)
       place('wagon',10.99,2.62)
       lamps(1.7,5.18);place('banner',-7.28,-1.36)
-      resident('trader',-6.8,.53,-2.71,'We hang ribbons in the branches for the guardian oak. You can see them best from the inn.')
+      resident('weaver',-6.8,.53,-2.71,'We hang ribbons in the branches for the guardian oak. You can see them best from the inn.')
       break
     case 6: // Watch barracks back onto a snowy mountain ridge.
       street(-1,-4,2,15,'slate');street(-10,-1,23,2,'slate')
@@ -1652,7 +1652,7 @@ function layOutVillage(i){
         trees(d<0?-7:5.87,3.55,2)
         place('lantern',d*1.84,-1.72)
       }
-      resident('fern',-4.1,3.75,-1.85,'The eastern road runs straight to Nightspire. Keep a potion for the last stretch.')
+      resident('sentry',-4.1,3.75,-1.85,'The eastern road runs straight to Nightspire. Keep a potion for the last stretch.')
       break
     case 7: // Royal boulevard, paired shops and a market arcade.
       street(-13,4,26,2,'plaza');street(-1,-4,2,14,'plaza')
@@ -1673,7 +1673,7 @@ function layOutVillage(i){
         trees(d<0?-11.5:9.67,8.21,2)
         place('palm',d*10.9,2.85)
       }
-      resident('una',1.12,5.6,6.7,'The market opens at first light. If silver gear won’t do, gather materials and craft your own sunsteel.')
+      resident('jeweler',1.12,5.6,6.7,'The market opens at first light. If silver gear won’t do, gather materials and craft your own sunsteel.')
       break
   }
 }
@@ -3252,9 +3252,13 @@ function drawCharacter(o,now){
     drawMerchant(o,now)
   }else if(o.imgName){
     groundShadow(x,y,25)
-    stampImage(o.imgName,x,y-(o.walking?3.2*Math.abs(Math.sin(now/125)):0),24*tileUnit,o.left)
+    const frame=o.walking?[0,1,0,2][Math.floor(now/145)%4]:0
+    const body=frame?people.frame(o.imgName,frame):people.idle(o.imgName,now,o.i+5)
+    stampImage(body,x,y,28*tileUnit,o.left)
   }else if(o.npc!=null){
-    groundShadow(x,y,29);stampImage(locals[o.npc],x,y+Math.sin(now/420)*1.5,overhead?art[locals[o.npc]].height*tileUnit:93)
+    groundShadow(x,y,29)
+    const body=people.idle(locals[o.npc],now,o.npc)
+    stampImage(body,x,y,overhead?body.height*tileUnit:106)
   }else{
     const h=art[o.kind].height*tileUnit*(o.miniboss!=null?1.6:1)
     let offset=o.kind==='bat'?28+Math.sin(now/110)*7:Math.abs(Math.sin(now/270+x))*5
@@ -3402,7 +3406,7 @@ function drawScene(now){
     if(Math.abs(p.y-y)>365)continue
     anchor(o)
     const keyNPC=waitingAt(i)||i===[0,1,-1,2][p.q]||i>3&&p.side[i-4]===0
-    if(keyNPC)alertIcon(x,y-(overhead?111:130),now,waitingAt(i)?'?':'!')
+    if(keyNPC)alertIcon(x,y-(overhead?124:143),now,waitingAt(i)?'?':'!')
 
   }
   anchor(p);drawEffects(now);drawPickupFlights(now);drawDirection(now)
@@ -3686,6 +3690,7 @@ async function boot(){
   }))
   await document.fonts.load('20px Dawnfont')
   initTerrain()
+  people.install()
   ready=true;title()
   requestAnimationFrame(frame)
   // A failed registration (for example in private browsing) is nonfatal.
@@ -4856,70 +4861,17 @@ function roomBackdrop(kind, townIndex=0){
 // on the front step, so loading a save can never strand a player indoors.
 let inside=null
 const roomHosts={
-  shopfront:['Outfitter','Merchant','Shop','#29678e','#6cc6cf'],
-  inn:['Inn','Innkeeper','Rest','#922e48','#ed6b4d'],
-  cottage:['Cottage','Orchard keeper','Chat','#39734b','#8cc858'],
-  hut:['Hearth','Cartographer','Chat','#306875','#66c9b3'],
-  lodge:['Lodge','Ranger','Chat','#345588','#84b4ef'],
-  mill:['Windmill','Miller','Chat','#87512d','#de9b44'],
-  shrine:['Chapel','Bell keeper','Chat','#664389','#ad85db'],
-  palace:['Royal hall','Steward','Chat','#353e78','#666de1']
+  shopfront:['Outfitter','Merchant','Shop'],
+  inn:['Inn','Innkeeper','Rest'],
+  cottage:['Cottage','Orchard keeper','Chat'],
+  hut:['Hearth','Cartographer','Chat'],
+  lodge:['Lodge','Ranger','Chat'],
+  mill:['Windmill','Miller','Chat'],
+  shrine:['Chapel','Bell keeper','Chat'],
+  palace:['Royal hall','Steward','Chat']
 }
 
-// A local guild cap, a gold clasp and an apron distinguish the people
-// indoors from the quest givers outside. Costume colors denote trades.
-function paintRoomHost(kind,i){
-  const [, , ,coat,cap]=roomHosts[kind]
-  const sprite=document.createElement('canvas')
-  sprite.width=16;sprite.height=24
-  const c=sprite.getContext('2d')
-  const hair=['#884021','#874231','#5d3344','#ad653a','#583238','#753837','#866c65','#634444'][i]
-  const palette={X:'#382336',h:hair,b:'#572837',e:'#50303a',s:'#e99970',f:'#ffce92',
-    g:'#ffd76e',a:coat,l:cap,p:'#fff4db',t:'#e5b875',d:'#a65d42'}
-  const rows=[
-    '.....XXXXXX.....',
-    '...XXllllllXX...',
-    '..XllppplllllX..',
-    '..XllllllllaaX..',
-    '.XaaaaaaaaaaaaX.',
-    '.XgggggppgggggX.',
-    '..XhhhXggXhhhX..',
-    '..XhhsfXXfshhX..',
-    '..XhsffffffshX..',
-    '..XhfeffffefhX..',
-    '..XsfeffffefsX..',
-    '..XsfeffffefsX..',
-    '...XffffffffX...',
-    '...bXssssssXb...',
-    '...XapXXXXpaX...',
-    '..XllppggppllX..',
-    '..XaappppppaaX..',
-    '.XaXappppppaXaX.',
-    '.XgXappppppaXgX.',
-    '.XfXattggttaXfX.',
-    '..XXaaaaaaaaXX..',
-    '....XXXXXXXX....',
-    '....XddXXddX....',
-    '....XXXXXXXX....'
-  ]
-  if(kind==='inn'||kind==='cottage'){
-    rows.splice(0,8,'.....XXXXXX.....','...XXhhhhhhXX...','..XhhhdddhhhhX..',
-      '.XhhddhhhhghhhX.','.XhhhhhhhgpghhX.','.XhhhhhhhhghhhX.',
-      '.XhhhhhhhhhhhhX.','.XhhhshffhshhhX.')
-  }
-  if(kind==='mill'||kind==='palace'||kind==='shopfront')rows[12]='...XfhhtthhfX...'
-  if(kind==='shrine'||kind==='palace'){
-    rows[15]='..XllglaalgllX..'
-    rows[16]='..XlaagppgaalX..'
-    rows[17]='.XaXaagppgaaXaX.'
-    rows[18]='.XgXaaaggaaaXgX.'
-  }
-  for(let y=0;y<rows.length;y++)for(let x=0;x<rows[y].length;x++){
-    const color=palette[rows[y][x]]
-    if(color){c.fillStyle=color;c.fillRect(x,y,1,1)}
-  }
-  return sprite
-}
+function paintRoomHost(kind,i){return people.host(kind,i)}
 
 function enterRoom(door){
   if(inside||!roomHosts[door.kind])return
@@ -5233,13 +5185,13 @@ function drawRoom(now){
   }
   const pulse=Math.round(Math.sin(now/300))
   // An animated speech pip and arrow show the two possible interactions.
-  const y=16+pulse
+  const y=11+pulse
   ctx.fillStyle='#39243c';ctx.fillRect(89,y,14,9);ctx.fillRect(94,y+9,3,2)
   ctx.fillStyle='#fff2c6';ctx.fillRect(90,y+1,12,7);ctx.fillRect(95,y+8,1,2)
   ctx.fillStyle='#6b3a32'
   for(let j=92;j<101;j+=3)ctx.fillRect(j,y+4,2,2)
   ctx.fillStyle='#40233770';ctx.fillRect(88,50,16,3)
-  ctx.drawImage(host,88,28)
+  ctx.drawImage(host,96-Math.floor(host.width/2),52-host.height)
   }
   const pulseArrow=Math.round(Math.sin(now/300))
   for(let j=0;j<=4;j++){
@@ -10156,70 +10108,12 @@ function campSprite(index){
   return canvas
 }
 
-// Hat, bedroll and pack move with the shoulders. The boot and cane poses
-// alternate on successive strides. Frame zero is also the standing pose.
-function merchantSprite(frame=0){
-  const canvas=document.createElement('canvas')
-  canvas.width=23;canvas.height=27
-  const g=canvas.getContext('2d')
-  const colors={
-    x:'#392336',a:'#813b34',b:'#bf6b37',c:'#ffb957',d:'#ffe792',
-    s:'#ee9761',f:'#ffd092',w:'#fff3cb',v:'#c04432',r:'#f57039',
-    n:'#25465c',t:'#28867a',l:'#58d6a8',h:'#65303a'
-  }
-  const body=[
-    '.......xxxxxxx.........',
-    '......xcccccccx........',
-    '.....xcddddddccx.......',
-    '.....xcccccbbbcx.......',
-    '..xxxxvvvvvvvvvx.......',
-    '.xlltxxccccccccxxx.....',
-    'xlnnnxxddddddddcccx....',
-    'xtllxxhhhhhhhhhhxxx....',
-    '.xxxaxhhhsfffffhx......',
-    '.xcbbxhhffffffffx......',
-    '.xcbbxhfsxfffxfsx......',
-    '.xaxxxhfsxfffxfsx......',
-    '.xbcbxhhffffffffx....xx',
-    '.xcdbxhhfsfffffsx...xcx',
-    '.xbcbxahhssffssx....xbx',
-    '.xaaaxxrxxxxxxx.....xbx',
-    '.xbbbxxvvvrrvvxx...xbx.',
-    '.xcbbxtxvvvvvxlx...xbx.',
-    '.xbbxxftxttttxlxxxxbx..',
-    '..xxxfsxtttttxtxfsxbx..',
-    '....xxxaccaccaxxxxxbx..',
-    '......xttaactttx..xbx..',
-    '......xlltttttlx..xbx..',
-    '.......xxxxxxxx...xbx..'
-  ]
-  const feet=[
-    ['.......xaxx.xaxx.......','.......xbbx.xbbx.......','.......xxxx.xxxx.......'],
-    ['.......xaaax.xaxx......','.......xxxx..xbbbx.....','.............xxxxx.....'],
-    ['......xaxx.xaaax.......','.....xbbbx..xxxx.......','.....xxxxx.............']
-  ]
-  const paint=(rows,dy)=>rows.forEach((row,y)=>[...row].forEach((c,x)=>{
-    if(!colors[c])return
-    const bodyPixel=rows===body
-    const lean=bodyPixel&&frame===1&&y<16&&x<19?1:0
-    const bob=bodyPixel&&frame===2&&x<5&&y<20?-1:0
-    const cane=bodyPixel&&frame===2&&x>17&&y<18?-1:0
-    g.fillStyle=colors[c];g.fillRect(x+lean+cane,y+dy+bob,1,1)
-  }))
-  paint(feet[frame],24)
-  paint(body,0)
-  if(frame===1){g.fillStyle=colors.x;g.fillRect(12,23,5,1)}
-  g.fillStyle=colors.x;g.fillRect(18,24,3,3)
-  g.fillStyle=colors.b;g.fillRect(19,24,1,2)
-  return canvas
-}
 </script>
 <script>// Merchants walk a section of the road, stopping to trade or when approached.
 const traders=[]
 function setupOutposts(){
   outposts.forEach((_,i)=>art['tent'+i]=campSprite(i))
   art.tent=art.tent0
-  for(let j=0;j<3;j++)art['merchant'+j]=merchantSprite(j)
   for(const [i,o] of outposts.entries()){
     const sprite=prop('tent'+i,o.x,o.y,0)
     sprite.inTown=true;sprite.camp=i
@@ -10242,7 +10136,7 @@ function setupOutposts(){
     }
     if(!options.length)continue
     const t=options[Math.floor(options.length/2)]
-    traders.push({...t,name:names[traders.length%names.length],phase:0,merchant:true})
+    traders.push({...t,look:traders.length,name:names[traders.length%names.length],phase:0,merchant:true})
   }
 }
 function campNear(o,range){
@@ -10296,7 +10190,7 @@ function updateCamps(dt){
 function drawMerchant(t,now){
   groundShadow(t.x,t.y,30)
   const frame=t.moving?[0,1,0,2][Math.floor(now/135)%4]:0
-  stampImage('merchant'+frame,t.x,t.y,27*tileUnit,t.left)
+  stampImage(people.trader(t,frame),t.x,t.y,28*tileUnit,t.left)
   if(dist(t,p)<535)signText(t.x,t.y-100,t.name+' · Trader','coin')
 }
 function drawCampSigns(now){
@@ -11058,9 +10952,9 @@ canvas.onpointerdown=e=>{
   if(door)return visitBuilding(door)
   const guide=signposts.find(o=>Math.abs(point.x-o.x)<32&&point.y>o.y-56&&point.y<o.y+6)
   if(guide)return headFor({x:guide.x,y:guide.y+32},()=>townMap(guide.i))
-  const person=villagers.find(o=>o&&Math.abs(point.x-o.x)<35&&point.y>o.y-78&&point.y<o.y+4)
+  const person=villagers.find(o=>o&&Math.abs(point.x-o.x)<35&&point.y>o.y-106&&point.y<o.y+4)
   if(person)return headFor({x:person.x,y:person.y+56},()=>{if(interaction()?.[0]==='Talk')interact()})
-  const citizen=neighbors.find(o=>Math.abs(point.x-o.x)<33&&point.y>o.y-75&&point.y<o.y+4)
+  const citizen=neighbors.find(o=>Math.abs(point.x-o.x)<33&&point.y>o.y-90&&point.y<o.y+4)
   if(citizen){
     headFor({x:citizen.x,y:citizen.y},()=>show(towns[citizen.i][2],pic(citizen.imgName,'portrait')+'<p>'+citizen.speech+'</p>'))
     target.citizen=citizen

@@ -1,3 +1,10 @@
+# The people of Dawnvale
+
+- [Meet the updated cast](docs/cast.png). Quest givers have new outfits and personal details, including Elder Mira’s spectacles and sun staff, Captain Fern’s wing pin and Rowan’s bow.
+- Strolling residents have their own designs, separate from the people giving quests. Indoor hosts carry the tools of their trade. Road traders keep the same outfit on the road and at their counter.
+- The new sprites appear in town maps, conversations, the journal and story scenes. Existing heroes can revisit Father and Mira through **Menu → Memories**.
+- Fixed a shared sprite name that could put Captain Fern in place of jungle ferns.
+
 # Dungeon music
 
 - Listen for **Under the Grates** in Briarbrook Sewers, **The Hollow Bell** in Whisper Crypt, **Iron Patrol** in Goblin Fortress and **Glass and Shadow** in Crystal Mine. The [soundtrack guide](Guide.md#soundtrack) lists all 20 dungeons.

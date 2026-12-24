@@ -147,7 +147,8 @@ const stories=(()=>{
       const step=walk<1?[4,5,3,6][Math.floor(t*10)%4]:4
       const bounce=Math.round(Math.sin(t*3))
       c.drawImage(heroMotionFrame('Right',step),hero-60,foot-76+bounce,122,108)
-      sprite(locals[episode],npc,foot+Math.round(Math.cos(t*3)),47)
+      const actor=people.idle(locals[episode],t*1000,episode)
+      c.drawImage(actor,npc-25,foot-56,50,56)
       if((!wind&&beat>=2)||(wind&&beat<=1)){
         const u=!wind?(beat===2?Math.min(1,s/1.1):1):0
         const x=mid+16-29*u,y=foot-26-12*Math.sin(Math.PI*u)
