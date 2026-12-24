@@ -24,7 +24,7 @@ body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
   background:linear-gradient(#482033 8px,#883a3e 8px 12px,#70313d 12px 92%,#492139 92%);
   margin-top:-6px;padding:12px 18px 6px;gap:14px;border-bottom:3px solid var(--trim)
 }
-.market .counter>img{width:64px;height:64px;filter:drop-shadow(0 3px #31172a)}
+.market .counter>img{object-fit:contain;width:64px;height:64px;filter:drop-shadow(0 3px #31172a)}
 .market .sign,.market .receipt>div{margin-right:auto;text-align:left;min-width:0}
 #panel.market:not(.atlas) h1{margin:0;font:30px/1.1 var(--pixel);border:none;background:none;padding:0}
 .market .sign span{color:#ffedcf;font-size:18px}

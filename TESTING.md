@@ -1,3 +1,7 @@
+# NPC sprites
+
+Run `python3 tests/people.py` to check sprite frames, portrait matching, all road traders, indoor hosts and resident interactions in both cameras. Pass an existing directory to export a labeled sheet of the cast. Run `tests/stories.py`, `tests/quests.py` and `tests/market.py` with Python for the related story, dialogue and shop flows.
+
 # Story scenes
 
 Run `python3 tests/stories.py` to test both scenes, one-time triggers, skips, replay, keyboard and touch controls, reduced motion and quest state. Pass an existing output directory to save sample frames for three layouts and classes. The two scenes can also be replayed under **Menu → Memories** after speaking to Mira.

@@ -67,7 +67,7 @@ const lastInit2=initTerrain
 initTerrain=function(){
   for(const s of setPieces)townBlocks.push(...s.list)
   lastInit2()
-  art.giant=art.giant||makeGiant();art.fern=art.fern||makeFern()
+  art.giant=art.giant||makeGiant();art.jungleFern=makeFern()
   const rand=randomStream(6001)
   for(const s of setPieces){
     const at=(dx,dy)=>({x:s.x+dx,y:s.y+dy})
@@ -81,8 +81,8 @@ initTerrain=function(){
       for(let i=0;i<22;i++){const a=rand()*6.283,r=rand()*700,q=at(Math.cos(a)*r,Math.sin(a)*r*.85);prop('bush',q.x,q.y,0)}
     }
     if(s.type==='jungle'){
-      for(let i=0;i<34;i++){const a=rand()*6.283,r=rand()*740,q=at(Math.cos(a)*r,Math.sin(a)*r*.8);prop(i%3?'palm':'fern',q.x,q.y,0)}
-      for(let i=0;i<30;i++){const a=rand()*6.283,r=rand()*760,q=at(Math.cos(a)*r,Math.sin(a)*r*.8);prop('fern',q.x,q.y,0)}
+      for(let i=0;i<34;i++){const a=rand()*6.283,r=rand()*740,q=at(Math.cos(a)*r,Math.sin(a)*r*.8);prop(i%3?'palm':'jungleFern',q.x,q.y,0)}
+      for(let i=0;i<30;i++){const a=rand()*6.283,r=rand()*760,q=at(Math.cos(a)*r,Math.sin(a)*r*.8);prop('jungleFern',q.x,q.y,0)}
     }
     if(s.type==='falls'){
       for(let i=0;i<5;i++)prop('rocks',s.x-380+i*190+rand()*50,s.y-200+rand()*60,0)

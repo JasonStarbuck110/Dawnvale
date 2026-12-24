@@ -65,6 +65,12 @@ with sync_playwright() as pw:
         assert js('!stories.active()&&!overlay.hidden&&panel.textContent.includes("Memories")')
         after=js('p')
         state=json.loads(before)
+        # The periodic autosave refreshes the timestamp even with no active
+        # cooldowns. Compare the actual timers and every other save field.
+        for record in (state,after):
+            timers=record['abilityTimers']
+            if not timers['remaining']:
+                timers.pop('at')
         assert state==after,[(k,str(state[k])[:50],str(after[k])[:50]) for k in state if state[k]!=after[k]]
         js('resume();talkTo(0);resume();talkTo(0)')
         assert js('p.gold===11&&p.xp===40&&!stories.active()')
