@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         check(c.width===25&&c.height===28,name)
         const data=c.getContext('2d').getImageData(0,0,25,28).data
         const colors=new Set(new Uint32Array(data.buffer))
-        check(colors.size>=16&&colors.has(0),name+' palette '+colors.size)
+        check(colors.size>=8&&colors.size<=23&&colors.has(0),name+' palette '+colors.size)
         const url=c.toDataURL()
         check(!unique.has(url),name+' duplicate')
         unique.add(url)

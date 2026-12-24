@@ -1,7 +1,7 @@
 # The people of Dawnvale
 
-- [Meet the updated cast](docs/cast.png). Quest givers have new outfits and personal details, including Elder Mira’s spectacles and sun staff, Captain Fern’s wing pin and Rowan’s bow.
-- Strolling residents have their own designs, separate from the people giving quests. Indoor hosts carry the tools of their trade. Road traders keep the same outfit on the road and at their counter.
+- [Meet the updated cast](docs/cast.png). Simpler faces and larger blocks of color keep characters readable at game size. Look for Elder Mira’s sun staff, Captain Fern’s feather and Rowan’s bow.
+- Strolling residents have their own designs, separate from the people giving quests. Aprons, hoods and hats distinguish indoor hosts. Road traders keep the same outfit on the road and at their counter.
 - The new sprites appear in town maps, conversations, the journal and story scenes. Existing heroes can revisit Father and Mira through **Menu → Memories**.
 - Fixed a shared sprite name that could put Captain Fern in place of jungle ferns.
 
