@@ -10,7 +10,7 @@ The speaker in the upper right opens separate **Music** and **Effects** controls
 
 **Effects** controls attacks, enemy defeats, footsteps and interface sounds. Footsteps change as you cross grass, dirt, stone, wood, snow and water. You can hear the difference between casting Meteor and the moment it lands. Bosses have a heavier impact when they fall.
 
-Use the arrows in **Sound** to preview the next or previous theme. Tap the song name to choose from [all 22 themes](#soundtrack). Closing the panel restores the music for your location. Homes and shops share their town’s music. Short river crossings keep the surrounding theme.
+Use the arrows in **Sound** to preview the next or previous theme. Tap the song name to choose from [all 25 themes](#soundtrack). Closing the panel restores the music for your location. Homes and shops share their town’s music. Short river crossings keep the surrounding theme.
 
 ## Story scenes
 
@@ -221,7 +221,10 @@ See TESTING.md in the release pack for the tested scenarios. The automated harne
 | Petal Vale | Windborne Blossoms |
 | The Gloaming | Starlit Run |
 | Sapphire Waters | Full Sail |
-| Dungeons | Lanterns Below |
+| Briarbrook Sewers, Slime Castle, Honeycomb Hollow, Saltwind Grotto | Under the Grates |
+| Whisper Crypt, Sunken Abbey, Mirage Tomb, Veil Labyrinth | The Hollow Bell |
+| Goblin Fortress, Ember Burrows, Clockwork Vault, Blackwake Hold, Ashen Forge | Iron Patrol |
+| Thornroot Den, Crystal Mine, Moonpetal Shrine, Glacier Hall, Skyfall Spire, Starfall Archive | Glass and Shadow |
 | Boss battle | Stand Your Ground |
-| Demon Castle | Siege of the Spire |
+| Demon Castle | The Black Gate |
 | Demon Lord | The Sun Chosen |
