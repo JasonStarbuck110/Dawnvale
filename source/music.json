@@ -17,8 +17,11 @@
   "petal": {"location":"Petal Vale","title":"Windborne Blossoms","seconds":40},
   "gloaming": {"location":"The Gloaming","title":"Starlit Run","seconds":48},
   "waters": {"location":"Sapphire Waters","title":"Full Sail","seconds":48},
-  "dungeon": {"location":"Dungeons","title":"Lanterns Below","seconds":40},
+  "dungeon": {"location":"Hollows & canals","title":"Under the Grates","seconds":50,"themes":["sewer","slime","coast","hive"]},
+  "crypts": {"location":"Crypts & tombs","title":"The Hollow Bell","seconds":48,"themes":["crypt","abbey","sand","veil"]},
+  "stronghold": {"location":"Strongholds","title":"Iron Patrol","seconds":45.2835,"themes":["fort","ember","clock","pirate","forge"]},
+  "sanctum": {"location":"Hidden sanctums","title":"Glass and Shadow","seconds":53.333333333333336,"themes":["grove","crystal","petal","ice","sky","star"]},
   "boss": {"location":"Boss battle","title":"Stand Your Ground","seconds":48},
-  "castle": {"location":"Demon Castle","title":"Siege of the Spire","seconds":48},
+  "castle": {"location":"Demon Castle","title":"The Black Gate","seconds":57.6,"themes":["demon"]},
   "demonlord": {"location":"Demon Lord","title":"The Sun Chosen","seconds":60}
 }

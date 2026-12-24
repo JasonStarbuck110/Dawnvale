@@ -6,7 +6,7 @@ Run `python3 tests/stories.py` to test both scenes, one-time triggers, skips, re
 
 Run `python3 tests/sound.py` with Chromium or `python3 tests/sound.py chromium firefox webkit` with all three Playwright engines installed. Firefox needs a working audio output, which can be a virtual sink on a headless machine.
 
-Chromium checks autoplay and a simulated gesture restriction on a real audio context. Both paths must produce a signal from a single looping source. The suite checks both orientations, reduced motion, first interaction, a live Web Audio signal, mute, saved sliders, all 22 music tracks and 63 effects, regional transitions, music previews, both dungeon types and boss fights, pause, hotkeys and startup without Web Audio. Test actual speaker balance and device mute switches separately.
+Chromium checks autoplay and a simulated gesture restriction on a real audio context. Both paths must produce a signal from a single looping source. The suite checks both orientations, reduced motion, first interaction, a live Web Audio signal, mute, saved sliders, all 25 music tracks and 63 effects, regional transitions, music previews, all 20 dungeon entrances, the five exploration themes, boss fights and the return to exploration, pause, hotkeys and startup without Web Audio. Test actual speaker balance and device mute switches separately.
 
 Run `python3 tests/foley.py` to check attack cues across three classes and nine paths, all 63 ability definitions, cooldowns, missed casts, Meteor timing, 20 field and 80 dungeon enemies, the crowd sound limit, footstep materials, boats and blocked movement.
 

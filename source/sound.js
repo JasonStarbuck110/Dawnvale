@@ -13,6 +13,8 @@ const sound=(()=>{
     prefs.muted=saved?.muted===true
   }catch{}
   const tracks=Object.keys(musicCatalog)
+  const byDungeon=new Map(tracks.flatMap(id=>
+    (musicCatalog[id].themes||[]).map(theme=>[theme,id])))
   const byLocation=new Map(tracks.map(id=>[musicCatalog[id].location,id]))
   const list=$('songList'),positions=new Map()
   let candidate,enteredAt,preview
@@ -143,10 +145,11 @@ const sound=(()=>{
     if(stories.active())return stories.music()
     if(delve){
       const boss=delve.room.foes.some(e=>e.h>0&&e.role===3)
-      if(delve.d.id===19)return boss?'demonlord':'castle'
-      return boss?'boss':'dungeon'
+      if(boss)return delve.d.theme==='demon'?'demonlord':'boss'
+      return byDungeon.get(delve.d.theme)||'dungeon'
     }
-    if(inside?.cave)return 'dungeon'
+    // Keep the grotto's music when returning from its guardian.
+    if(inside?.cave)return byDungeon.get(vaults[inside.cave.id]?.theme)||'dungeon'
     // Shops and homes keep the music of the district that owns the door.
     return byLocation.get(inside?towns[inside.i][2]:mapLocation(p))||'meadows'
   }

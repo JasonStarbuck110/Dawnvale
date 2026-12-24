@@ -1,3 +1,9 @@
+# Dungeon music
+
+- Listen for **Under the Grates** in Briarbrook Sewers, **The Hollow Bell** in Whisper Crypt, **Iron Patrol** in Goblin Fortress and **Glass and Shadow** in Crystal Mine. The [soundtrack guide](Guide.md#soundtrack) lists all 20 dungeons.
+- **The Black Gate** opens the doors to Demon Castle and accompanies the vision of Nightspire. The Demon Lord keeps his own battle theme.
+- Choose **Menu → Sound** and tap the song name to preview any of the 25 tracks.
+
 # Attacking across gaps
 
 - Player attacks and spells can reach across sewer channels, gaps between platforms and pits, including outdoor pits. Attack ranges are unchanged.

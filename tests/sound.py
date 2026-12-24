@@ -74,7 +74,7 @@ def check(pw,engine):
         wait("songs.includes('title') && played.includes('click')")
         wait('peak(0)>.001')
         assert js('ac.state==="running" && $("mixer").open')
-        assert js('$("songList").options.length===22')
+        assert js('$("songList").options.length===25')
         tap('#nextSong')
         wait("songs.at(-1)==='briarbrook'")
         tap('#previousSong')
@@ -139,9 +139,22 @@ def check(pw,engine):
         page.wait_for_timeout(400)
         assert js("songs.at(-1)==='gloaming'")
         expect('waters')
-        for i,explore,battle in [(0,'dungeon','boss'),(19,'castle','demonlord')]:
+        # Visit every entrance, then a boss room for each exploration track.
+        routes=['dungeon','crypts','stronghold','dungeon','stronghold',
+                'dungeon','dungeon','sanctum','sanctum','crypts',
+                'sanctum','stronghold','sanctum','sanctum','crypts',
+                'sanctum','stronghold','stronghold','crypts','castle']
+        tested=set()
+        for i,explore in enumerate(routes):
+            battle='demonlord' if i==19 else 'boss'
             js(f"clearDelve();p.run=null;p.q=4;p.l=60;Object.assign(p,gateStep(dungeons[{i}]));discoverTick();startRun({i});pause()")
             expect(explore)
+            if explore in tested:
+                continue
+            tested.add(explore)
+            tap('#panel button:has-text("Sound")')
+            assert js(f'$("songList").value==="{explore}" && $("songName").textContent===musicCatalog["{explore}"].title')
+            tap('#mixer .gold')
             js("p.run.current=p.run.rooms.findIndex(r=>r.tag==='B');prepareRoom();pause()")
             expect(battle)
             tap('#panel button:has-text("Sound")')
@@ -150,10 +163,10 @@ def check(pw,engine):
             js("delve.room.foes.forEach(e=>e.h=0)")
             expect(explore)
         js('clearDelve();p.run=null;p.x=grottos[0].x;p.y=grottos[0].y+42;enterCave(grottos[0]);pause()')
-        expect('dungeon')
+        expect('sanctum')
         js("title()")
         expect('title')
-        assert js('new Set(songs).size===22')
+        assert js('new Set(songs).size===25')
         js("for(const k in effectRanges)sound.fx(k,1,0,0)")
         wait("Object.keys(effectRanges).every(k=>played.includes(k))")
         assert js('started.every(([loop,d])=>loop?d>=39.95:d>.055)')
@@ -185,10 +198,17 @@ def title_policy(pw):
             page.route('http://local.test/**',lambda r:r.fulfill(path=root/'Dawnvale.html',content_type='text/html'))
             page.add_init_script('('+probe+')()')
             if blocked:
-                page.add_init_script("""window.AudioContext=class extends AudioContext{
+                page.add_init_script("""
+                // Automation can set navigator.userActivation during evaluation.
+                // Only a real input event should release this simulated block.
+                let titleGesture=false
+                for(const type of ['pointerdown','pointerup','click','keydown']){
+                  window.addEventListener(type,e=>{if(e.isTrusted)titleGesture=true},true)
+                }
+                window.AudioContext=class extends AudioContext{
                     constructor(){super();super.suspend()}
                     resume(){
-                      if(navigator.userActivation.isActive)return super.resume()
+                      if(titleGesture)return super.resume()
                       return Promise.reject(new DOMException('Gesture required','NotAllowedError'))
                     }
                 }""")
