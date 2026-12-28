@@ -82,7 +82,7 @@ const relief=(()=>{
     [[25580,7025],[25580,7140]],
     [[12640,11732],[12640,11900],[12710,11940],[12710,12014]]
   ]
-  const approaches=segments(shorePaths)
+  const approaches=segments([...shorePaths,[[5744,10650],[5744,10236],[5830,10148],[6032,10148],[6032,10050]]])
   const stone=[
     ['#23313c','#4d4340','#75584a','#a57b54','#d8a76a'],
     ['#5a3431','#915033','#bc7039','#e29b4f','#ffce7a'],
@@ -95,10 +95,25 @@ const relief=(()=>{
   ]
   const roadY=(s,x)=>s.y+(x-s.x)*s.slope
   const roadX=(s,y)=>s.x+(y-s.y)*s.slope
-  const edge=(s,x)=>{
-    const k=Number.isFinite(s.stair)?smooth((Math.abs(x-s.stair)-58)/80):1
-    return roadY(s,x)+k*(Math.sin(x*.016)*12+Math.sin(x*.033)*7)
+  function bevel(x,a,b,w){
+    return Math.max(0,Math.min(w,x-a,b-x))
   }
+  function rear(s,x){
+    const y=roadY(s,x)
+    if(s.alcove)return y
+    if(s.name==='Briar Ridge')return y-65-bevel(x,5430,6030,134)-bevel(x,6080,6720,54)
+    const width=s.r-s.l
+    const offset=width>1280?bevel(x,s.l+width*.34,s.l+width*.81,86):0
+    return y-39-bevel(x,s.l-22,s.r+27,Math.min(130,width*.19))+offset
+  }
+  const backedByLake=s=>[5960,17030,17130,24800,11070].includes(s.stair)
+  function edge(s,x){
+    if(s.alcove)return s.y
+    if(s.name==='Briar Ridge')return s.y+bevel(x,5330,5720,88)+bevel(x,6060,6370,60)
+    const k=Number.isFinite(s.stair)?smooth((Math.abs(x-s.stair)-68)/146):1
+    return roadY(s,x)+k*bevel(x,s.l+60,s.r-60,backedByLake(s)?21:54)
+  }
+  const ascent=(s,x)=>s.name==='Briar Ridge'&&Math.abs(x-5744)<58
   function add(s,reserve){
     landforms.push(s)
     const {l,r,t,b}=s
@@ -117,19 +132,22 @@ const relief=(()=>{
   }
   function build(reserve){
     for(const [name,x,y,end,last,h,back,stair] of passes){
-      const s={name,x,y,l:x,r:end,t:Math.min(y,last)-150-2*(h+back),b:Math.max(y,last)+180,
-        slope:(last-y)/(end-x),h,back,stair,run:Math.min(372,(end-x)*.39)}
+      const s={name,x,y,l:x,r:end,t:Math.min(y,last)-365-2*(h*.78+back*.56),b:Math.max(y,last)+252,
+        slope:(last-y)/(end-x),h:h*.78,back:back*.56,stair,run:Math.min(198,(end-x)*.29)}
       add(s,reserve)
       // Each strip follows the same irregular lip as the rendered outcrop.
       for(let a=x+56;a<end-56;){
-        const b=Math.min(a+48,end-56,stair&&a<stair-58?stair-58:Infinity)
+        const b=Math.min(a+28,end-56,stair&&a<stair-58?stair-58:Infinity,
+          name==='Briar Ridge'&&a<5686?5686:Infinity)
         const yy=edge(s,(a+b)/2)
         const reach=smooth(Math.min(b-x,end-a)/125)
-        if(back)wall(a-1,yy-95-27*reach,b+1,yy-95+27*reach,'face')
+        const cliff=rear(s,(a+b)/2)-95
+        if(back&&!ascent(s,(a+b)/2))wall(a-1,cliff-27*reach,b+1,cliff+27*reach,'face')
         if(!stair||b<=stair-58||a>=stair+58)wall(a-1,yy+110-29*reach,b+1,yy+110+29*reach,'drop')
         a=b
       }
       if(stair)steps.push({x:stair,y:edge(s,stair)+110})
+      if(name==='Briar Ridge')steps.push({x:5744,y:rear(s,5744)-97})
     }
     for(let [name,x,y,u,v] of saddles){
       if(y>v){[x,u]=[u,x];[y,v]=[v,y]}
@@ -192,11 +210,11 @@ const relief=(()=>{
     }
     const k=smooth(Math.min(x-s.l,s.r-x)/s.run)
     const d=y-edge(s,x)
-    return k*(s.h*smooth((161-d)/88)+s.back*smooth((-63-d)/68))*
+    return k*(s.h*smooth((161-d)/88)+s.back*smooth((rear(s,x)-63-y)/68))*
       smooth((y-s.t)/((s.h+s.back)*1.93))
   }
   function z(x,y,list=bins.get(cell(x,y))){
-    let highest=0
+    let highest=country.lift(x,y)
     if(list)for(const s of list)if(x>=s.l&&x<=s.r&&y>=s.t&&y<=s.b)
       highest=Math.max(highest,section(s,x,y))
     return highest
@@ -218,7 +236,7 @@ const relief=(()=>{
   }
   function depth(x,y){
     for(const o of lakes)if(x>o.l&&x<o.r&&y>o.t&&y<o.b)return bank(o,x,y)
-    return Infinity
+    return country.depth(x,y)
   }
   // Rasterize a vertical edge at the native pixel scale. Broad bands follow
   // the exposed bedding, with short overhangs, cracks and hanging vegetation.
@@ -284,7 +302,7 @@ const relief=(()=>{
     if(cache.has(key))return cache.get(key)
     const size=round(CHUNK/T),x0=i*size,v0=j*size
     const here=bins.get(key),below=bins.get(chunkKey(i,j+1))
-    if(!here&&!below)return raw(i,j)
+    if(!here&&!below&&!country.heights.has(key))return raw(i,j)
     const list=[...new Set([...(here||[]),...(below||[])])]
     const src=raw(i,j),next=raw(i,j+1)
     const read=c=>new Uint32Array(c.getContext('2d').getImageData(0,0,size,size).data.buffer)
@@ -303,7 +321,7 @@ const relief=(()=>{
       }
       let row=0
       for(let dy=0;dy<size+134&&row<size;dy++){
-        const y=(v0+dy)*T,lift=local.length?z(x,y,local):0
+        const y=(v0+dy)*T,lift=z(x,y,local)
         const end=round(dy-lift/T)
         if(end<row)continue
         const c=dy<size?top[dy*size+dx]:bottom[(dy-size)*size+dx]
@@ -328,7 +346,10 @@ const relief=(()=>{
         const yy=edge(s,x),k=smooth(Math.min(x-s.l,s.r-x)/s.run)
         const fade=smooth(k*4)
         if(fade<.01)continue
-        if(s.back)face(yy-97-34*fade,yy-97+34*fade)
+        if(s.back){
+          const cliff=rear(s,x)-97
+          face(cliff-34*fade,cliff+34*fade,ascent(s,x),x-5744)
+        }
         if(s.h){
           const side=x-s.stair
           if(Math.abs(side)<58){
@@ -423,18 +444,6 @@ const relief=(()=>{
     }
   }
   function chart(g){
-    for(const s of landforms){
-      if(!s.name)continue
-      g.lineCap='round'
-      for(const [ink,width,off] of [['#704334',332,54],['#d38a50',317,23],['#779441',296,0],['#b2ca59',221,-21]]){
-        g.strokeStyle=ink;g.lineWidth=width
-        g.beginPath()
-        g.moveTo(s.x,s.y+off)
-        if(s.vertical)g.lineTo(roadX(s,s.b),s.b+off)
-        else g.lineTo(s.r,roadY(s,s.r)+off)
-        g.stroke()
-      }
-    }
     for(const o of lakes){
       for(const [c,d] of [['#865440',50],['#fdda82',31],['#6de2e0',0],['#3696c7',-65]]){
         g.fillStyle=c;g.beginPath();g.ellipse(o.x,o.y,o.w+d,o.h+d,0,0,TAU);g.fill()
@@ -459,8 +468,8 @@ const relief=(()=>{
   function plant(){
     const rnd=randomStream(2568)
     function grow(x,y,kind,size,space=76){
-      if(occupied(x,y,space)||depth(x,y)<36||shore(x,y)<140||distanceTo(rivers,x,y)<156||
-         distanceTo(roads,x,y)<74||closestLine(gateSegments,x,y)*T<65)return
+      if(country.at(x,y)||country.landing(x,y)||occupied(x,y,space)||depth(x,y)<36||shore(x,y)<140||distanceTo(rivers,x,y)<156||
+         distanceTo(roads,x,y)<100||closestLine(gateSegments,x,y)*T<65)return
       if(towns.some(t=>Math.abs(t[0]-x)<750&&Math.abs(t[1]-y)<647)||
         [...outposts,...expeditionBosses,...grottos].some(o=>Math.abs(o.x-x)<200&&Math.abs(o.y-y)<160)||
         [...errands,...ruins,...treasures].some(([a,b])=>Math.abs(a-x)<139&&Math.abs(b-y)<120)||
@@ -486,8 +495,9 @@ const relief=(()=>{
       }else{
         for(let x=s.l+62;x<s.r-53;x+=79+rnd()*56){
           const y=edge(s,x)
-          if(rnd()<.78)grow(x,y-172-rnd()*72)
-          if(rnd()<.47)grow(x,y+205+rnd()*61,'rocks',T*(16+floor(rnd()*16)))
+          if(rnd()<.79)grow(x,rear(s,x)-164-rnd()*56)
+          if(rnd()<.24)grow(x,y+212+rnd()*61,'rocks',T*(16+floor(rnd()*13)))
+          if(!s.alcove&&s.back&&rnd()<.52)grow(x,rear(s,x)-31,'bush',T*16)
         }
       }
     }
@@ -523,5 +533,5 @@ const relief=(()=>{
       }
     }
   }
-  return {moorings,shorePaths,plant,occupied,solid,build,z,inverse,project,depth,bank,lakes,landforms,steps,label,chart,seals,barriers,locked,sync,inspect,guide,blockedNear,sealsAt}
+  return {stone,rock,moorings,shorePaths,plant,occupied,solid,build,z,inverse,project,depth,bank,lakes,landforms,steps,label,chart,seals,barriers,locked,sync,inspect,guide,blockedNear,sealsAt}
 })()

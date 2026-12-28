@@ -1907,8 +1907,9 @@ function shapeLand(clear,reserve){
   }
   if(grottos.length!==8)throw Error('Missing grotto reservation')
   relief.build(reserve)
+  country.build(clear,reserve)
   let count=0
-  for(let i=0;i<15000&&count<125;i++){
+  for(let i=0;i<15000&&count<26;i++){
     const x=Math.round(minor()*(WORLD_W/t-100)),y=Math.round(minor()*(WORLD_H/t-80))
     const w=86+2*Math.floor(minor()*8),h=62+2*Math.floor(minor()*6)
     if(!fits(x,y,w,h))continue
@@ -1917,7 +1918,7 @@ function shapeLand(clear,reserve){
     if(count<36)group.push(formHill(x+w/2-22,y+7,44,26,2))
     if(place(group))count++
   }
-  for(let i=0;i<18000&&terrainPools.length<524;i++){
+  for(let i=0;i<18000&&terrainPools.length<122;i++){
     const x=350+wet()*(WORLD_W-700),y=350+wet()*(WORLD_H-700)
     const pit=wet()<.35,w=48+Math.floor(wet()*38),h=32+Math.floor(wet()*24)
     const a=w*t/2,b=h*t/2
@@ -2280,7 +2281,7 @@ function buildLandscape(){
   const specimen=(img,x,y,first=false)=>{
     const sprite=art[img]
     const w=sprite.width*tileUnit/2,h=sprite.height*tileUnit
-    if(!clear(x,y-h/2,Math.hypot(w,h/2)+5)||relief.occupied(x,y))return false
+    if(!clear(x,y-h/2,Math.hypot(w,h/2)+5)||relief.occupied(x,y)||country.landing(x,y))return false
     left=first?x-w:Math.min(left,x-w)
     right=first?x+w:Math.max(right,x+w)
     top=first?y-h:Math.min(top,y-h)
@@ -2289,7 +2290,7 @@ function buildLandscape(){
     relief.solid(plant)
     return true
   }
-  const trials=Math.round(WORLD_W*WORLD_H/32000)
+  const trials=Math.round(WORLD_W*WORLD_H/120000)
   for(let k=0;k<trials;k++){
     const x=300+rand()*(WORLD_W-600),y=300+rand()*(WORLD_H-600)
     const biome=region(x,y),names=woods[biome]||woods[7]
@@ -2641,6 +2642,7 @@ function flatChunk(i,j){
     const reach=r*1.07+CHUNK/2
     if(Math.abs(a-(i+.5)*CHUNK)<reach&&Math.abs(b-(j+.5)*CHUNK)<reach)regions.push({a,b,k:1/(r*r),index})
   })
+  const bay=country.bays.has(key)
   const coast=i*CHUNK<340||j*CHUNK<340||(i+1)*CHUNK>WORLD_W-340||(j+1)*CHUNK>WORLD_H-340
   for(let dy=0,n=0;dy<size;dy++)for(let dx=0;dx<size;dx++,n++){
     const X=dx+x0,Y=dy+y0,x=X*tileUnit,y=Y*tileUnit
@@ -2670,6 +2672,7 @@ function flatChunk(i,j){
       }
     }
     let bank=Math.min(coast?shore(x,y)*pixelScale:500,streams.length?closestLine(streams,x,y)-34:500)
+    if(bay)bank=Math.min(bank,country.depth(x,y)*pixelScale)
     for(const o of ponds)bank=Math.min(bank,relief.bank(o,x,y)*pixelScale)
     if(bank<10)bank+=Math.sin(X*.43+Y*.24)*.68+(jitter-1.5)*.52
     const patch=field[n]+(jitter-1.5)*.036
@@ -2686,14 +2689,13 @@ function flatChunk(i,j){
     }
     let town=false
     for(const rect of townAreas)if(X>=rect.l&&X<rect.r&&Y>=rect.t&&Y<rect.b){town=true;break}
-    const d=town?300:Math.min(trails.length?closestLine(trails,x,y)-14:300,spurs.length?closestLine(spurs,x,y)-9:300)
+    const d=town?300:Math.min(trails.length?closestLine(trails,x,y)-10-field[n]*4:300,spurs.length?closestLine(spurs,x,y)-9:300)
     const edge=d>6?d:d+Math.round(1.4*Math.sin(X*.18+Y*.07)+Math.cos(Y*.35))+jitter*.65-1
     if(edge<1){
-      // Twin cart ruts, pale compressed centers and gravel shoulders.
-      const rut=Math.abs(d+7+field[n]*2)
+      // A footpath fades into the surrounding turf.
       types[n]=edge<-1.2?2:0
       pixels[n]=edge>0?shades[19]:edge>-1.5?shades[5]:
-        rut<1.35&&patch<.22?shades[17]:patch<-.38?shades[18]:
+        patch<-.38?shades[18]:
         patch>.23?shades[16]:patch<-.14?shades[17]:shades[4]
     }else{
       types[n]=1
@@ -2711,6 +2713,7 @@ function flatChunk(i,j){
   function outside(x,y,w,h){return x>x0+size||y>y0+size||x+w<x0||y+h<y0}
   paintBasins(box,outside)
   paintHeights(box,outside)
+  country.paint(box,x0,y0,size)
   treeBeds(x0,y0,size,box)
   for(const district of districts)drawDistrict(g,district,outside)
   paintGateTrails(g,outside)
@@ -2971,7 +2974,7 @@ function drink(){
   else note(p.pots?'Full health':'Find potions at a shop')
 }
 function elevationAt(x,y){
-  let level=0;
+  let level=country.tier(x,y);
   for(const q of terraces){
     const [u,v,w,h,tier]=q
     if(y<v||y>=v+h*tileUnit||x<u||x>=u+w*tileUnit)continue
@@ -3729,50 +3732,17 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
   let painting
   function paintAtlas() {
     const canvas=document.createElement('canvas')
-    // Render once at zoom resolution. Limit the cost of the hand-painted
-    // land wash independently from the number of playable tiles.
     canvas.width=2160
     canvas.height=canvas.width*WORLD_H/WORLD_W
     const unit=WORLD_W/9600
     const g=canvas.getContext('2d')
-    const random=randomStream(731)
-    const land=document.createElement('canvas')
-    land.width=720
-    land.height=land.width*WORLD_H/WORLD_W
-    const terrain=land.getContext('2d'),pixels=terrain.createImageData(land.width,land.height)
-    const colors=biomes.map(b=>b[3].slice(1).match(/../g).map(v=>parseInt(v,16)))
-    // A coarse watercolor wash, with irregular, stepped elevation bands.
-    const texture=Float32Array.from({length:16384},random)
-    const noise=(x,y)=>{
-      const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b
-      const row=j=>texture[(a+127*j)&16383]*(1-u)+texture[(a+1+127*j)&16383]*u
-      return row(b)*(1-v)+row(b+1)*v-.5
-    }
-    for(let j=0,n=0;j<land.height;j++)for(let i=0;i<land.width;i++){
-      const x=i*WORLD_W/land.width,y=j*WORLD_H/land.height
-      const u=x/unit,w=y/unit
-      const h=noise(u/550,w/550)+.45*noise(u/210,w/210)+.21*noise(u/100,w/100)+.09*noise(u/40,w/40)
-      const coast=shore(x,y)/unit+85+h*90
-      let r=152,b=93,v=201
-      for(let i=0;i<biomes.length;i++){
-        const [cx,cy,radius]=biomes[i],dx=x-cx,dy=y-cy
-        const factor=Math.min(1,2.65-2.14*Math.sqrt(dx*dx+dy*dy)/radius+h*.6)
-        if(factor<=0)continue
-        r+=(colors[i][0]-r)*factor;v+=(colors[i][1]-v)*factor;b+=(colors[i][2]-b)*factor
-      }
-      if(coast<162)[r,v,b]=coast<45?[41,147,185]:coast<65?[69,191,206]:coast<86?[159,231,229]:[244,216,146]
-      const shade=Math.round(h*6)*7+random()*9-3
-      pixels.data[n++]=r+shade;pixels.data[n++]=v+shade;pixels.data[n++]=b+shade
-      pixels.data[n++]=255
-    }
-    terrain.putImageData(pixels,0,0)
     g.imageSmoothingEnabled=false
-    g.drawImage(land,0,0,canvas.width,canvas.height)
     g.scale(canvas.width/WORLD_W,canvas.height/WORLD_H)
+    country.atlas(g)
     g.lineCap='round';g.lineJoin='round'
     function routes(path,style){
       for(const [color,width] of style){
-        g.strokeStyle=color;g.lineWidth=width*unit*.71;g.stroke(path)
+        g.strokeStyle=color;g.lineWidth=width*unit*.50;g.stroke(path)
       }
     }
     relief.chart(g)
@@ -3792,25 +3762,6 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
       g.restore()
     }
 
-    // Paint little groves from the same species used in the explorable world.
-    const copse=[]
-    for(let i=0;i<219;i++){
-      const x=random()*WORLD_W,y=random()*WORLD_H
-      for(let j=0;j<7;j++)copse.push([x+(random()-.5)*660*unit,y+(random()-.5)*490*unit])
-    }
-    copse.sort((a,b)=>a[1]-b[1])
-    const k=canvas.width/WORLD_W
-    for(const [x,y] of copse){
-      if(shore(x,y)<225*unit||towns.some(([a,b])=>Math.hypot(x-a,y-b)<380*unit))continue
-      g.lineWidth=298*unit
-      if(relief.depth(x,y)<90||g.isPointInStroke(riverPath,x*k,y*k)||g.isPointInStroke(roadPath,x*k,y*k))continue
-      const zone=region(x,y)
-      const species=['pine','oak','autumn','fir','palm','blossom','obsidian'][zone]||'oak'
-      const h=(135+random()*112)*unit,img=art[species]
-      g.globalAlpha=.81
-      g.drawImage(img,x-h/2,y-h*.67,h,h)
-    }
-    g.globalAlpha=1
     for(const [x,y] of ruins){
       for(let i=-1;i<=1;i+=2)g.drawImage(art.pillar,x+(i*95-65)*unit,y-120*unit,130*unit,210*unit)
     }
@@ -4421,13 +4372,12 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax,attackBoxes=boxSet){
 
   // A saved position may lie inside several new buildings at once. The
   // nearest exposed point has either the original x or a footprint edge x.
-  function freePosition(pos,full=false){
+  function freePosition(pos,radius=256){
     const p=bounded(pos)
     if(!(boxSet===townBlocks?corridor(p,p):boxSet).some(b=>inside(p,b)))return p
-    // A nearby exit needs only the boxes within its distance. Retry globally
+    // A nearby exit needs only the boxes within its distance. Expand the search
     // if the closest free point could lie beyond the local search window.
-    const radius=256
-    const local=boxSet===townBlocks&&!full
+    const local=boxSet===townBlocks&&radius<4096
     const candidates=local?corridor({x:p.x-radius,y:p.y-radius},{x:p.x+radius,y:p.y+radius}):boxSet
     const columns=new Set([p.x,xMin,xMax])
     for(const b of candidates){columns.add(b.x0);columns.add(b.x1)}
@@ -4449,7 +4399,7 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax,attackBoxes=boxSet){
         if(d<best){point={x,y};best=d}
       }
     }
-    return local&&best>=radius?freePosition(pos,true):point
+    return local&&best>=radius?freePosition(pos,radius*2):point
   }
 
   // A segment obstructs movement only when its x AND y are strictly
@@ -4559,8 +4509,76 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax,attackBoxes=boxSet){
     advance()
     return path
   }
+  // A whole woodland can have hundreds of corners. For long outdoor taps
+  // search a lattice first, then straighten the path with exact ray tests.
+  // Narrow doors and other off-grid targets retain the visibility fallback.
+  function* fieldRoute(start,goal){
+    const pitch=48,stride=WORLD_W/pitch
+    const point=k=>({x:(k%stride+.5)*pitch,y:(Math.floor(k/stride)+.5)*pitch})
+    const links=o=>{
+      const ids=[]
+      const base=Math.floor(o.x/pitch)+Math.floor(o.y/pitch)*stride
+      for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+        const k=base+i+j*stride,v=point(k)
+        if(v.x>=xMin&&v.x<=xMax&&v.y>=yMin&&v.y<=yMax&&!firstHit(o,v,boxSet))ids.push(k)
+      }
+      return ids
+    }
+    const end=new Set(links(goal))
+    if(!end.size)return
+    const best=new Map(),queue=[]
+    function add(k,o,cost,parent){
+      const node={k,o,cost,parent,score:cost+distance(o,goal)}
+      best.set(k,node)
+      let i=queue.length
+      while(i>0){
+        const j=(i-1)>>1
+        if(queue[j].score<=node.score)break
+        queue[i]=queue[j];i=j
+      }
+      queue[i]=node
+    }
+    for(const k of links(start))add(k,point(k),distance(start,point(k)),null)
+    const dirs=[-1,1,-stride,stride,-stride-1,-stride+1,stride-1,stride+1]
+    for(let count=0;queue.length&&count<12000;count++){
+      if(count%48===0)yield
+      const node=queue[0],last=queue.pop()
+      if(queue.length){
+        let i=0
+        while(i*2+1<queue.length){
+          let j=i*2+1
+          if(j+1<queue.length&&queue[j+1].score<queue[j].score)j++
+          if(last.score<=queue[j].score)break
+          queue[i]=queue[j];i=j
+        }
+        queue[i]=last
+      }
+      if(best.get(node.k)!==node)continue
+      if(end.has(node.k)){
+        const path=[goal]
+        let anchor=goal,prev=goal
+        for(let n=node;n;n=n.parent){
+          if(firstHit(anchor,n.o,boxSet)){path.push(prev);anchor=prev}
+          prev=n.o
+        }
+        if(firstHit(anchor,start,boxSet))path.push(prev)
+        return path.reverse()
+      }
+      for(let d=0;d<dirs.length;d++){
+        const k=node.k+dirs[d],cost=node.cost+pitch*(d<4?1:Math.SQRT2)
+        if(best.has(k)&&best.get(k).cost<=cost+1e-6)continue
+        const o=point(k)
+        if(o.x<xMin||o.x>xMax||o.y<yMin||o.y>yMax||firstHit(node.o,o,boxSet))continue
+        add(k,o,cost,node)
+      }
+    }
+  }
   function* routeSearch(from,to){
     const start=freePosition(from),goal=freePosition(to)
+    if(boxSet===townBlocks&&distance(start,goal)>520&&firstHit(start,goal,boxSet)){
+      const path=yield* fieldRoute(start,goal)
+      if(path)return path
+    }
     const boxes=[],known=new Set()
     // A cliff is a chain of touching strips. Taking the whole chain at once avoids
     // re-solving the route once per strip around a mountain.
@@ -10962,12 +10980,12 @@ canvas.onpointerdown=e=>{
   if(tapDrop(point))return
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(point,tunnelEnd(g))<60)
   if(tunnel)return headFor(tunnelEnd(tunnel),()=>travelTunnel(tunnel,false))
-  const cave=grottos.find(g=>Math.abs(point.x-g.x)<57&&point.y>=g.y-92&&point.y<=g.y+10)
-  if(cave)return headFor({x:cave.x,y:cave.y+42},()=>enterCave(cave))
   const aimedAt=(o,w,h,foot)=>{
     const delta=projectedY(point.x,point.y)-projectedY(o.x,o.y)
     return Math.abs(point.x-o.x)<w&&delta>-h&&delta<foot
   }
+  const cave=grottos.find(g=>aimedAt(g,57,92,10))
+  if(cave)return headFor({x:cave.x,y:cave.y+42},()=>enterCave(cave))
   const vendor=traders.find(t=>aimedAt(t,42,95,10))
   if(vendor){
     headFor({x:vendor.x,y:vendor.y+47},()=>shop(vendor))

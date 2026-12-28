@@ -33,7 +33,7 @@ with sync_playwright() as pw:
   x,y=js("""id=>{
     const g=grottos[id];p.x=g.x;p.y=g.y+82;resume()
     const {dx,dy}=gridOrigin()
-    const x=(g.x*pixelScale+dx)*innerWidth/canvas.width,y=((g.y-31)*pixelScale+dy)*innerHeight/canvas.height
+    const x=(g.x*pixelScale+dx)*innerWidth/canvas.width,y=((projectedY(g.x,g.y)-31)*pixelScale+dy)*innerHeight/canvas.height
     return [x,y]
   }""",i)
   page.touchscreen.tap(x,y)

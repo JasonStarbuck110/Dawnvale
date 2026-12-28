@@ -2,6 +2,12 @@
 
 Open **Dawnvale.html** in a current browser. The game is self-contained and works offline. Back up your previous copy before updating. To reuse a local browser save, replace the prior file at the same location (browser file-URL storage can differ by path and browser). The new systems initialize automatically in older saves.
 
+## Reading the world map
+
+Open **Map** to see the [land around each town](docs/atlas.png). Zoom in and drag to look for breaks in a forest or a staircase along the south edge of a plateau. The gold roads lead between settlements. Smaller paths and hidden entrances are easiest to spot on foot. In the southern bays, step into deep water and launch the boat for long crossings.
+
+East of Briarbrook, take the first stone steps north from the main road. At the top, follow the bend east toward [Lantern Grotto](docs/grotto.png). Back at the crossroads, continue east for the descending stairs to Willow Lake.
+
 ## Exploring the high roads
 
 Leave Briarbrook by the east gate and follow the rising road onto [Briar Ridge](docs/ridge.png). Take the stairs south and follow the lower path west to the lanterns at [Willow Lake](docs/lake.png). Walk to the end of the pier or step into the water to swim. Press **E** or tap **Boat** for a longer crossing.
