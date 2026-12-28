@@ -1,3 +1,10 @@
+# Forests, highlands and bays
+
+- [The world map](docs/atlas.png) now shows Dawnvale’s wooded clearings, plateaus, and inlets. The map uses the same contours as the playable world. Dungeon discovery stays local.
+- Climb 80 new stairways onto broad high ground, follow narrow gaps in the forest or launch a boat in the bays along the southern coast. The north has snowy crags and volcanic shelves. Existing towns, dungeons, treasure IDs and quest requirements stay in place.
+- The [Briar Ridge crossroads](docs/ridge.png) lead north toward Lantern Grotto and south to Willow Lake. Paths are narrower and the bluffs on either side now follow separate contours.
+- Long taps around dense woods now search for a broad route before checking tight corners. Tapping a grotto accounts for its height above the valley floor.
+
 # High roads and lakes
 
 - Roads now climb 61 hills and passes. The height of the ground controls the camera, sprite positions and tap destinations in both views. Follow the trail along [Briar Ridge](docs/ridge.png) or climb [Frostfang Pass](docs/snow.png).

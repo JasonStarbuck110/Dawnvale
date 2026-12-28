@@ -1,3 +1,7 @@
+# Overworld contours
+
+Run `python3 tests/country.py` for forest collision, bay water, a projection round trip across each raised cell, both directions of every new staircase, blocked faces, and atlas zoom. Pass an existing directory for a map screenshot. Run `python3 tests/play.py path/to/previous/Dawnvale.html` to check save migration, six touch layouts, the projected grotto entrances and combat across tiers.
+
 # High roads and lakes
 
 Run `python3 tests/relief.py` to check height projection, stair and dock access, tap movement in both camera modes, blocked attacks, pathfinding around a cliff, and all four errand gates through reload. Pass an output directory to capture four field screenshots. Run `python3 tests/geography.py` to check the main roads and destinations, then `python3 tests/grotto-and-routes.py` for route timings and cave rescue.

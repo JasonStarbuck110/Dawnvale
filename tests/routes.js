@@ -61,6 +61,10 @@
     }
     return walk(origin,a)&&walk(pt(goal),o)&&walk(o,pt(goal))
   }
+  for(const k of country.stairs){
+    const {U,N}=country,a={x:(k%N+.5)*U,y:(Math.floor(k/N)+1)*U+46}
+    test('plateauApproaches',reachable(a),a)
+  }
   for(const d of dungeons){
     const o=gateStep(d);Object.assign(p,o)
     const hiddenBefore=!isFound(d.id);test('gates are hidden until discovered',d.id===19||hiddenBefore&&nearestGate()!==d,d.name)

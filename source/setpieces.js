@@ -28,7 +28,9 @@ function findSite(rx,ry,regions,seed){
   }
   return null
 }
-const R4=(x0,y0,x1,y1)=>({x0,y0,x1,y1,pieceBlock:true})
+// Overlap adjoining solid slabs. A zero-width seam is otherwise considered
+// a valid place for freePosition to recover a save inside Cloudperch.
+const R4=(x0,y0,x1,y1)=>({x0:x0-.01,y0:y0-.01,x1:x1+.01,y1:y1+.01,pieceBlock:true})
 const defs=[
   {type:'gorge',name:'Hollowrift Gorge',rx:420,ry:820,regions:[2,3,0],seed:41,blocks:(x,y)=>[R4(x-150,y-760,x+150,y-48),R4(x-150,y+48,x+150,y+760)]},
   {type:'falls',name:'Veilfall Pool',rx:480,ry:520,regions:[0,2,5],seed:77,blocks:(x,y)=>[
