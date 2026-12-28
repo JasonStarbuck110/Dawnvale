@@ -199,9 +199,17 @@ function keeperVictory(e){
 }
 function keeperMenu(){
   const {d,run}=delve
-  const body=run.done?'<p>'+d.foes[3]+' has opened the tunnel.</p><b>'+run.xp+' XP</b><p>'+(groundLoot().length?'<small>Walk near the loot here or at the exit.</small><button class="gold" onclick="resume()">Gather loot</button>':'')+'<button onclick="finishKeeper(true)">North exit</button><button onclick="finishKeeper(false)">Grotto</button></p>':
-    '<p>'+d.foes[3]+' · Lv '+d.level+' · '+d.spell+'</p><small>Dodge with the hotbar. Retreating resets the fight and keeps the seal open.</small><p><button class="gold" onclick="resume()">Fight</button><button onclick="finishKeeper(false)">Retreat</button></p>'
-  show(run.done?'Tunnel unlocked':d.name,body+'<button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button>','')
+  const loot=run.done&&groundLoot().length>0
+  const body=run.done?
+    '<p>'+d.foes[3]+' has opened the tunnel.</p><b>'+run.xp+' XP</b>'+
+      (loot?'<p><small>Walk near the loot here or at the exit.</small></p>':''):
+    '<p>'+d.foes[3]+' · Lv '+d.level+' · '+d.spell+'</p><small>Dodge with the hotbar. Retreating resets the fight and keeps the seal open.</small>'
+  const actions=run.done?
+    (loot?'<button class="gold" onclick="resume()">Gather loot</button>':'')+
+      '<button onclick="finishKeeper(true)">North exit</button><button onclick="finishKeeper(false)">Grotto</button>':
+    '<button class="gold" onclick="resume()">Fight</button><button onclick="finishKeeper(false)">Retreat</button>'
+  show(run.done?'Tunnel unlocked':d.name,body+'<div class="reward-actions">'+actions+'</div>'+
+    '<div class="reward-actions secondary"><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></div>','')
 }
 function finishKeeper(north){
   if(delve?.run.cave==null)return

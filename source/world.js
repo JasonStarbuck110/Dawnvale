@@ -131,7 +131,3 @@ function discoverTick(){
 }
 const preDiscoverUpdate=update
 update=function(now,dt){discoverTick();preDiscoverUpdate(now,dt)}
-function syncGates(){
-  for(const d of dungeons)if(d.prop&&d.id!==19)d.prop.img=isFound(d.id)?'gate'+d.id:'hid'+d.id
-}
-setInterval(syncGates,250)

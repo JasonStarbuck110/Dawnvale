@@ -1,3 +1,12 @@
+# River bends and dungeon entrances
+
+- Briarbrook stands above the river. Walk south from the square, descend the stairs, then turn left to reach the sewer arch. Water spills from the cliff into the river.
+- Eighteen dungeon entrances now sit in rock faces. A gangway leads to the wreck of Blackwake Hold in a tidal inlet. Nightspire keeps its castle walls. Existing discoveries and quest requirements carry over.
+- All three rivers wind through pools and narrow crossings. Seven small islands divide the currents. Look for lilies, reeds and white ripples around the rocks.
+- Grotto and dungeon rewards now have separate rows for instructions, actions and settings. On narrow screens, **Gather loot** spans the row above the exits.
+
+[See the new landscapes](docs/riverlands.png) · [See the grotto controls on a phone](docs/keeper-phone.png)
+
 # Sewer water and terrain edges
 
 - The surge in Briarbrook Sewers now spreads across the whole basin, including the gaps beside bridges. Walls, doors and obstacles stay visible. Flood timing and movement rules are unchanged.
