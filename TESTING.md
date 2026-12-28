@@ -1,3 +1,7 @@
+# High roads and lakes
+
+Run `python3 tests/relief.py` to check height projection, stair and dock access, tap movement in both camera modes, blocked attacks, pathfinding around a cliff, and all four errand gates through reload. Pass an output directory to capture four field screenshots. Run `python3 tests/geography.py` to check the main roads and destinations, then `python3 tests/grotto-and-routes.py` for route timings and cave rescue.
+
 # NPC sprites
 
 Run `python3 tests/people.py` to check sprite frames, portrait matching, all road traders, indoor hosts and resident interactions in both cameras. Pass an existing directory to export a labeled sheet of the cast. Run `tests/stories.py`, `tests/quests.py` and `tests/market.py` with Python for the related story, dialogue and shop flows.

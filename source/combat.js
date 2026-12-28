@@ -44,7 +44,7 @@ function beginStrike(now,origin,foe,range){
   }
   const end=point(range)
   end.y-=inside?11:delve?14:46
-  basicFx([],inside?end:view(end))
+  basicFx([],inside?end:view(end,end.y+46))
   return false
 }
 

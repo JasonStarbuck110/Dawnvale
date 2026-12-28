@@ -139,6 +139,8 @@ def check(pw,engine):
         page.wait_for_timeout(400)
         assert js("songs.at(-1)==='gloaming'")
         expect('waters')
+        # Open the four errand paths before touring all dungeon themes.
+        js('p.side.fill(3);relief.sync()')
         # Visit every entrance, then a boss room for each exploration track.
         routes=['dungeon','crypts','stronghold','dungeon','stronghold',
                 'dungeon','dungeon','sanctum','sanctum','crypts',

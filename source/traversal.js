@@ -8,7 +8,7 @@ function resetTravel(){
 function surface(o){
   if(!overWater(o.x,o.y))return 'land'
   if(p.voyage?.boat)return 'boat'
-  const depth=Math.max(-shore(o.x,o.y),110-distanceTo(rivers,o.x,o.y))
+  const depth=Math.max(-relief.depth(o.x,o.y),-shore(o.x,o.y),110-distanceTo(rivers,o.x,o.y))
   return depth<33?'wade':'swim'
 }
 function travelTick(now,dt){

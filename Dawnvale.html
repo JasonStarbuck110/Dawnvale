@@ -1904,7 +1904,7 @@ function shore(x,y){
 function overWater(x,y){
   if(docks.some(([u,v,w,h])=>x>=u&&x<u+w*tileUnit&&y>=v&&y<v+h*tileUnit))return false
   if(crossings.some(([u,v])=>Math.abs(x-u)<160&&Math.abs(y-v)<52))return false
-  return shore(x,y)<0||distanceTo(rivers,x,y)<110
+  return shore(x,y)<0||distanceTo(rivers,x,y)<110||ready&&relief.depth(x,y)<0
 }
 function linePath(lines){
   const result=new Path2D()
@@ -2088,6 +2088,7 @@ function shapeLand(clear,reserve){
     }
   }
   if(grottos.length!==8)throw Error('Missing grotto reservation')
+  relief.build(reserve)
   let count=0
   for(let i=0;i<15000&&count<125;i++){
     const x=Math.round(minor()*(WORLD_W/t-100)),y=Math.round(minor()*(WORLD_H/t-80))
@@ -2452,6 +2453,7 @@ function buildLandscape(){
   for(const {x,y} of expeditionBosses)reserve(x,y,100)
   shapeLand(clear,reserve)
   terrainDetails()
+  relief.plant()
   // Siblings may overlap to make a copse. Once planted, the whole visible
   // extent of the group is reserved so a later ledge can't cut through it.
   let left,right,top,bottom
@@ -2461,12 +2463,13 @@ function buildLandscape(){
   const specimen=(img,x,y,first=false)=>{
     const sprite=art[img]
     const w=sprite.width*tileUnit/2,h=sprite.height*tileUnit
-    if(!clear(x,y-h/2,Math.hypot(w,h/2)+5))return false
+    if(!clear(x,y-h/2,Math.hypot(w,h/2)+5)||relief.occupied(x,y))return false
     left=first?x-w:Math.min(left,x-w)
     right=first?x+w:Math.max(right,x+w)
     top=first?y-h:Math.min(top,y-h)
     bottom=first?y:Math.max(bottom,y)
-    prop(img,x,y,0,0,rand()<.5)
+    const plant=prop(img,x,y,0,0,rand()<.5)
+    relief.solid(plant)
     return true
   }
   const trials=Math.round(WORLD_W*WORLD_H/32000)
@@ -2523,7 +2526,6 @@ function initTerrain(){
   art.guardian=guardianOak(art.autumn)
   art.restoredOak=guardianOak(art.oak)
   buildLandscape()
-  indexLand()
 }
 function closestLine(list,x,y){
   let best=1e8
@@ -2800,7 +2802,8 @@ function tint(a,b,amount){
 const ecotones=swatches.map(a=>swatches.map(b=>Array.from({length:6},
   (_,step)=>a.map((c,i)=>tint(c,b[i],step/10)))))
 const shoreInk=['#2f75be','#399bde','#58cde5','#99f1e1','#fcffcd','#76503d','#b67d45','#d49b52'].map(shade)
-function terrainChunk(i,j){
+function terrainChunk(i,j){return relief.project(i,j,flatChunk)}
+function flatChunk(i,j){
   const key=chunkKey(i,j)
   if(groundCache.has(key))return groundCache.get(key)
   const size=CHUNK*pixelScale,x0=i*size,y0=j*size,rand=randomStream(98013+31*i+2387*j)
@@ -2812,6 +2815,7 @@ function terrainChunk(i,j){
   function near(s){
     return s.minX<(i+1)*CHUNK+165&&s.maxX>i*CHUNK-165&&s.minY<(j+1)*CHUNK+165&&s.maxY>j*CHUNK-165
   }
+  const ponds=relief.lakes.filter(o=>o.l<(i+1)*CHUNK&&o.r>i*CHUNK&&o.t<(j+1)*CHUNK&&o.b>j*CHUNK)
   const streams=streamSegments.filter(near),trails=trailSegments.filter(near),spurs=gateSegments.filter(near)
   const townAreas=districts.map(d=>({l:d.x+16*d.l,r:d.x+16*d.r,t:d.y+16*d.t,b:d.y+16*d.b})).filter(z=>z.r>=x0&&z.l<=x0+size&&z.b>=y0&&z.t<=y0+size)
   const regions=[],junction=new Uint32Array(swatches[0].length)
@@ -2849,6 +2853,7 @@ function terrainChunk(i,j){
       }
     }
     let bank=Math.min(coast?shore(x,y)*pixelScale:500,streams.length?closestLine(streams,x,y)-34:500)
+    for(const o of ponds)bank=Math.min(bank,relief.bank(o,x,y)*pixelScale)
     if(bank<10)bank+=Math.sin(X*.43+Y*.24)*.68+(jitter-1.5)*.52
     const patch=field[n]+(jitter-1.5)*.036
     if(bank<7){
@@ -2920,7 +2925,7 @@ function terrainChunk(i,j){
     }
     if(!bridge){
       // Mooring posts on each exposed end sit above their shadow in the water.
-      for(const x0 of vertical?[x+2,x+w-3]:[x+3])for(const y0 of [y+2,y+h-3]){
+      for(const x0 of vertical?[x+2,x+w-3]:[x+3,x+w-4])for(const y0 of [y+2,y+h-3]){
         box(x0-2,y0+2,5,4,'#30335277')
         box(x0-3,y0-6,6,10,'#52313b');box(x0-2,y0-4,4,7,'#9c5330')
         box(x0-2,y0-5,4,3,'#f4bb6a');box(x0-2,y0-1,4,1,'#e9a857')
@@ -2936,6 +2941,7 @@ function terrainChunk(i,j){
     }
   }
   for(const [u,v,w,h] of docks)planks(Math.round(u*pixelScale),Math.round(v*pixelScale),Math.round(w),Math.round(h),h>w,false)
+  relief.moorings(box,outside)
   for(const [u,v] of crossings)planks(Math.round(u*pixelScale)-50,Math.round(v*pixelScale)-17,100,34,false,true)
   paintSetPieces(g,x0,y0,size)
   groundCache.set(key,tile)
@@ -3005,6 +3011,8 @@ function start(data){
       f.h=Math.ceil(f.h/f.max*foe.max);f.max=foe.max;f.level=foe.level
     }
   }
+  relief.sync()
+  for(const bag of p.ground||[])Object.assign(bag,freePosition(bag))
   Object.assign(p,freePosition(p))
   cover.hidden=true;hud.hidden=false;effects=[];last=0;backFacing=sideFacing=left=false;hurt=0
   spawnEnemies()
@@ -3052,6 +3060,7 @@ function objective(){
   if(p.seek>=0)return dungeons[p.seek].name
   if(p.track>=0){
     let i=p.track
+    if(!p.side[i])return 'Talk to '+towns[4+i][3]+' · '+towns[4+i][2]
     return p.side[i]===1?'Recover the '+errands[i][3]:returnTo(4+i)
   }
   return mainObjective()+(p.q===2&&storyGiver()<0?' · '+p.k+'/4':'')
@@ -3082,6 +3091,8 @@ function nearbyTown(radius=294){return towns.findIndex((t,i)=>i!==3&&dist(at(t),
 function interaction(){
   if(delve)return runInteraction()
   if(inside)return roomInteraction()
+  const barrier=relief.blockedNear()
+  if(barrier)return ['Inspect',barrier.d.id]
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(p,tunnelEnd(g))<93)
   if(tunnel)return ['Tunnel',tunnel]
   if(overWater(p.x,p.y)&&!p.voyage?.boat)return ['Boat']
@@ -3115,6 +3126,7 @@ function interact(){
   const a=interaction()
   if(!a)return
   let [verb,i]=a
+  if(verb==='Inspect')return relief.inspect(i)
   if(verb==='Boat')return launchSkiff()
   if(verb==='Tunnel')return travelTunnel(i,false)
   if(verb==='Explore')return enterCave(i)
@@ -3156,6 +3168,7 @@ function puddleAt(x,y){return terrainPools.some(q=>!q.pit&&Math.abs(x-q.x)<q.w*t
 function terrainClear(a,b,overPits=false){
   const tier=elevationAt(a.x,a.y)
   if(tier!==elevationAt(b.x,b.y))return false
+  if(Math.abs(relief.z(a.x,a.y)-relief.z(b.x,b.y))>100)return false
   // Two points can be on equally high ledges with a lower pass between.
   if(tier){
     const steps=Math.ceil(dist(a,b)/24)
@@ -3239,7 +3252,9 @@ function update(now,dt){
   if(walking){
     if(now>strikeUntil)faceVector(x,y)
     const speed=(onStreet(p)||distanceTo(roads,p.x,p.y)<85?296:247)*(puddleAt(p.x,p.y)?.65:surface(p)==='swim'?.52:surface(p)==='wade'?.71:1)
-    const factor=Math.min(remaining,dt*speed)/Math.hypot(x,y)
+    const length=Math.hypot(x,y)
+    const rise=relief.z(p.x+x*18/length,p.y+y*18/length)-relief.z(p.x,p.y)
+    const factor=Math.min(remaining,dt*speed/Math.hypot(1,rise/18))/length
     const fromX=p.x,fromY=p.y
     walkStep(p,x*factor,y*factor)
     foley.step(p,fromX,fromY,now)
@@ -3393,7 +3408,8 @@ function scenery(item,now){
   let {img,x,y,h,flip}=item
   const width=h*art[img].width/art[img].height
   const building=['cottage','inn','shopfront','lodge','keep','mill','hut','shrine','palace','wall','tower'].includes(img)
-  const occludes=h>60&&p.y<y+2&&p.y>y-h-10&&Math.abs(p.x-x)<width*.46+9
+  const gap=projectedY(x,y)-projectedY(p.x,p.y)
+  const occludes=h>60&&gap>-2&&gap<h+10&&Math.abs(p.x-x)<width*.46+9
   if(occludes)ctx.globalAlpha=.28
   if(!item.inTown&&building){
     ctx.fillStyle='#24413640'
@@ -3470,7 +3486,7 @@ function chestAt(o,now){
 function drawDirection(now){
   let g=goal()
   if(!g||dist(g,p)<148)return
-  let x=g.x-p.x,y=g.y-p.y
+  let x=g.x-p.x,y=projectedY(g.x,g.y)-projectedY(p.x,p.y)
   if(Math.abs(x)<W*.43&&y<front*.78&&y>Math.max(-H*.38,-356)){
     anchor(g)
     if(p.route===-1&&p.seek<0&&(p.track>=0&&p.side[p.track]===1||p.track<0&&p.q===2&&storyGiver()<0&&!trackedExpedition()))alertIcon(g.x,g.y-94,now,'!')
@@ -3486,8 +3502,7 @@ function drawEffects(now){
   effects=effects.filter(e=>e.end>now)
   for(const e of effects){
     const life=1-(e.end-now)/530,t=clamp(life*3.4,0,1)
-    const k=perspective(e.v-p.y)
-    const u=p.x+(e.u-p.x)*k,v=p.y+(e.v-p.y)*k
+    const {x:u,y:v}=view({x:e.u,y:e.v},e.v+32)
     const x=e.x+(u-e.x)*t,y=e.y+(v-e.y)*t-26*Math.sin(t*Math.PI)
     if(t<1&&!e.dot){
       if(p.i===1){
@@ -3530,7 +3545,7 @@ function drawCurrent(now){
       const t=phase+i*7.5
       const u=x+Math.sin(t)*76+Math.cos(t+now/560)*7,v=y+Math.sin(t*3)*28
       const s=Math.sin(t+now/440)
-      if(s<-.6)continue
+      if(s<-.6||!overWater(u,v))continue
       ctx.fillStyle=s>.65?'#96ffff':'#6de4ffc0'
       ctx.fillRect(u-3,v,9+8*s,2.5);ctx.fillRect(u+9+8*s,v-2.5,6,2.5)
       sparkle(u,v,Math.max(0,s)*9,'#f1ffff')
@@ -3566,8 +3581,11 @@ function drawScene(now){
     ctx.strokeStyle='#fffac6';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(target.x,target.y,18+Math.sin(now/120)*3,8,0,0,TAU);ctx.stroke()
   }
   const items=[p,...activeFalls(p,now)],showTown=[]
-  const visible=(x,y)=>y>p.y-groundEnd&&y<p.y+front+535&&Math.abs(x-p.x)*perspective(y-p.y)<W*.5+265
-  nearby(p.x,p.y,(overhead?W*.5:W*1.1)+300,Math.max(groundEnd,front+535),o=>{if(visible(o.x,o.y))items.push(o)})
+  const visible=(x,y)=>{
+    const v=projectedY(x,y)-projectedY(p.x,p.y)
+    return v>-groundEnd&&v<front+535&&Math.abs(x-p.x)*perspective(v)<W*.5+265
+  }
+  nearby(p.x,p.y,(overhead?W*.5:W*1.1)+300,Math.max(groundEnd,front+535)+420,o=>{if(visible(o.x,o.y))items.push(o)})
   for(const trader of traders)if(visible(trader.x,trader.y))items.push(trader)
   for(const citizen of neighbors)if(visible(citizen.x,citizen.y))items.push(citizen)
   towns.forEach(([x,y],i)=>{
@@ -3577,7 +3595,7 @@ function drawScene(now){
   treasures.forEach(([x,y],id)=>{if(id<25&&!p.loot.includes(id)&&visible(x,y))items.push({x,y,treasure:true})})
   for(const bag of groundLoot())if(visible(bag.x,bag.y))items.push(bag)
   for(let e of enemies)if(e.h>0&&visible(e.x,e.y))items.push(e)
-  items.sort((a,b)=>a.y-b.y)
+  items.sort((a,b)=>projectedY(a.x,a.y)-projectedY(b.x,b.y))
   for(let o of items){
     anchor(o)
     if(o.packs)drawDrop(o,now)
@@ -3586,7 +3604,7 @@ function drawScene(now){
     else if(o.treasure)chestAt(o,now)
     else drawCharacter(o,now)
   }
-  drawGates(now);drawCampSigns(now);caveLights(now)
+  drawGates(now);drawCampSigns(now);caveLights(now);relief.sealsAt()
   anchor(p);weather(now,X,Y)
   for(let o of showTown){
     let {x,y,npc:i}=o
@@ -3596,7 +3614,7 @@ function drawScene(now){
     if(keyNPC)alertIcon(x,y-(overhead?124:143),now,waitingAt(i)?'?':'!')
 
   }
-  anchor(p);drawEffects(now);drawPickupFlights(now);drawDirection(now)
+  anchor(p);drawEffects(now);drawPickupFlights(now);drawDirection(now);anchor(p)
   refreshHUD()
 }
 </script>
@@ -3652,24 +3670,23 @@ function inverseY(y){
   if(y<=skyline-focusY)return -groundEnd
   return y/Math.sqrt(1-(y/depth)**2)
 }
+function projectedY(x,y){return y-relief.z(x,y)}
 function worldPoint(x,y){
-  if(overhead){
-    const {dx,dy}=gridOrigin()
-    return {x:clamp((x*canvas.width/innerWidth-dx)/pixelScale,60,WORLD_W-60),
-      y:clamp((y*canvas.height/innerHeight-dy)/pixelScale,60,WORLD_H-60)}
-  }
-  const dy=inverseY(y/zoom-focusY)
-  return {x:clamp(p.x+(x/zoom-W*.5)/perspective(dy),60,WORLD_W-60),y:clamp(p.y+dy,60,WORLD_H-60)}
+  const {dx,dy}=gridOrigin()
+  const v=overhead?(y*canvas.height/innerHeight-dy)/pixelScale:projectedY(p.x,p.y)+inverseY(y/zoom-focusY)
+  const u=overhead?(x*canvas.width/innerWidth-dx)/pixelScale:p.x+(x/zoom-W*.5)/perspective(v-projectedY(p.x,p.y))
+  return {x:clamp(u,60,WORLD_W-60),y:clamp(relief.inverse(u,v),60,WORLD_H-60)}
 }
 function gridOrigin(){
-  return {dx:Math.round(canvas.width/2-p.x*pixelScale),dy:Math.round((focusY-p.y)*pixelScale)}
+  return {dx:Math.round(canvas.width/2-p.x*pixelScale),dy:Math.round((focusY-projectedY(p.x,p.y))*pixelScale)}
 }
 const land=document.createElement('canvas'),flat=land.getContext('2d',{alpha:false})
 let cachedX=-1e5,cachedY=-1e5
 function redrawGround(){
+  const cy=projectedY(p.x,p.y)
   const half=Math.ceil(W*.5/perspective(-groundEnd)),height=Math.ceil(groundEnd+front)
-  if(cachedX<=p.x-half&&cachedX+land.width>p.x+half&&cachedY<=p.y-groundEnd&&cachedY+land.height>p.y+front)return
-  cachedX=Math.floor(p.x-half-150);cachedY=Math.floor(p.y-groundEnd-150)
+  if(cachedX<=p.x-half&&cachedX+land.width>p.x+half&&cachedY<=cy-groundEnd&&cachedY+land.height>cy+front)return
+  cachedX=Math.floor(p.x-half-150);cachedY=Math.floor(cy-groundEnd-150)
   if(land.width!==half*2+302)land.width=half*2+302
   if(land.height!==height+302)land.height=height+302
   flat.imageSmoothingEnabled=false
@@ -3705,7 +3722,7 @@ function drawGround(now){
   ctx.drawImage(art[sky],-u,0,w,h)
   ctx.globalAlpha=1
   redrawGround()
-  const mid=p.x-cachedX,cy=p.y-cachedY
+  const mid=p.x-cachedX,cy=projectedY(p.x,p.y)-cachedY
   // Use exact device-pixel row boundaries to eliminate seams between strips.
   ctx.setTransform(1,0,0,1,0,0)
   let y=Math.ceil(skyline*z),end=Math.ceil(focusY*z),prev=inverseY(y/z-focusY)
@@ -3721,10 +3738,15 @@ function drawGround(now){
   ctx.setTransform(z,0,0,z,0,0)
 }
 function anchor(o){
-  if(overhead)return
-  let v=o.y-p.y,f=perspective(v),z=f*zoom*dpr
+  const lift=relief.z(o.x,o.y)
+  if(overhead){
+    const {dx,dy}=gridOrigin()
+    ctx.setTransform(pixelScale,0,0,pixelScale,dx,dy-Math.round(lift*pixelScale))
+    return
+  }
+  let v=o.y-lift-projectedY(p.x,p.y),f=perspective(v),z=f*zoom*dpr
   const fade=clamp((groundEnd+v)/(depth*.77),0,1)
-  ctx.setTransform(z,0,0,z,canvas.width*.5-p.x*z,(focusY-p.y*f)*zoom*dpr)
+  ctx.setTransform(z,0,0,z,canvas.width*.5-p.x*z,(focusY-(projectedY(p.x,p.y)+lift)*f)*zoom*dpr)
   ctx.globalAlpha=fade
 }
 </script>
@@ -3848,6 +3870,8 @@ function healthHearts(fraction){
 function mapLocation(o){
   const district=currentDistrict(o)
   if(district>=0)return towns[district][2]
+  const pass=relief.label(o)
+  if(pass)return pass
   if(overWater(o.x,o.y))return 'Sapphire Waters'
   return biomes[region(o.x,o.y)]?.[4]||'Briar Meadows'
 }
@@ -3938,6 +3962,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
         g.strokeStyle=color;g.lineWidth=width*unit*.71;g.stroke(path)
       }
     }
+    relief.chart(g)
     routes(riverPath,[['#8d704886',230],['#efda8d',210],['#e5ffff',175],['#4cc8cf',154],['#3398c0',94]])
     // Fine paths branch off the highways and lead to individual gates.
     routes(linePath(gateTrails),[['#774832a1',43],['#ffe6a7',24]])
@@ -3965,7 +3990,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
     for(const [x,y] of copse){
       if(shore(x,y)<225*unit||towns.some(([a,b])=>Math.hypot(x-a,y-b)<380*unit))continue
       g.lineWidth=298*unit
-      if(g.isPointInStroke(riverPath,x*k,y*k)||g.isPointInStroke(roadPath,x*k,y*k))continue
+      if(relief.depth(x,y)<90||g.isPointInStroke(riverPath,x*k,y*k)||g.isPointInStroke(roadPath,x*k,y*k))continue
       const zone=region(x,y)
       const species=['pine','oak','autumn','fir','palm','blossom','obsidian'][zone]||'oak'
       const h=(135+random()*112)*unit,img=art[species]
@@ -6098,6 +6123,7 @@ function drawGates(now){
   }
 }
 function gatePanel(id){
+  if(relief.locked(id))return relief.inspect(id)
   const d=dungeons[id],sealed=id===19&&p.q<4
   const flags=[d.total+' rooms',d.chests+(d.chests===1?' vault':' vaults'),d.sigils+(d.sigils===1?' sigil':' sigils')]
   const enter=id===19&&p.l<60?'<p><b>Requires level 60</b> · Train in the outer dungeons and meet Captain Fern.</p>':sealed?'<p><b>Sealed</b> · Follow Father’s quest and meet Captain Fern in Rosehaven.</p>':
@@ -8544,7 +8570,7 @@ function generateRun(d){
   return {id:d.id,seed,rooms,current:rooms.findIndex(r=>r.tag==='S'),x:160,y:170,kills:0,found:0,keys:0,xp:0,done:false,recent:[]}
 }
 function startRun(id){
-  if(!p||!dungeons[id]||id===19&&(p.q<4||p.l<60))return
+  if(!p||!dungeons[id]||relief.locked(id)||id===19&&(p.q<4||p.l<60))return
   if(!delve&&nearestGate()?.id!==id||delve&&(!delve.run.done||delve.d.id!==id))return
   const d=dungeons[id]
   Object.assign(p,gateStep(d))
@@ -11731,16 +11757,18 @@ function scene(){
 }
 // Spell visuals live in the same coordinate space as the entity they follow.
 // In the scenic camera, far objects are squeezed toward the player.
-function view(pt){
-  if(overhead||delve)return pt
-  const f=perspective(pt.y-p.y);return {x:p.x+(pt.x-p.x)*f,y:p.y+(pt.y-p.y)*f}
+function view(pt,feet=pt.y){
+  if(delve||inside)return pt
+  const dy=projectedY(pt.x,feet)-projectedY(p.x,p.y)
+  const f=perspective(dy)
+  return {x:p.x+(pt.x-p.x)*f,y:p.y+(dy+pt.y-feet)*f}
 }
 function bodyOf(e,c){
   if(c.dg)return view({x:e.x,y:e.y-(e.role===3?24:12)})
   const h=art[e.kind].height*tileUnit*(e.miniboss!=null?1.6:1),lift=e.kind==='bat'||e.kind==='wasp'||e.kind==='wisp'||e.kind==='wraith'||e.kind==='imp'?28:0
-  return view({x:e.x,y:e.y-h*.5-lift})
+  return view({x:e.x,y:e.y-h*.5-lift},e.y)
 }
-function handOf(o,c){return view(c.dg?{x:o.x,y:o.y-14}:{x:o.x,y:o.y-46})}
+function handOf(o,c){return view(c.dg?{x:o.x,y:o.y-14}:{x:o.x,y:o.y-46},o.y)}
 function feetOf(e){return view({x:e.x,y:e.y})}
 const spellColor={fire:'#ffb25a',ice:'#9fe8ff',water:'#8fe6ff',storm:'#d8bcff',arcane:'#c9d4ff',holy:'#fff0a8',blade:'#ffc2b8',steel:'#cfe6ff',earth:'#ead9a8',arrow:'#ffe2a6',nature:'#c8f59a',poison:'#c7f26a',shadow:'#cdb8ff'}
 const later=(()=>{
@@ -12233,7 +12261,7 @@ function beginStrike(now,origin,foe,range){
   }
   const end=point(range)
   end.y-=inside?11:delve?14:46
-  basicFx([],inside?end:view(end))
+  basicFx([],inside?end:view(end,end.y+46))
   return false
 }
 
@@ -13090,6 +13118,534 @@ function syncGates(){
 }
 setInterval(syncGates,250)
 
+// Height field in world units. Each cross section is monotone in projected
+// depth (screen Y = Y - Z), so both cameras and taps can use the same mesh.
+const relief=(()=>{
+  const landforms=[],lakes=[],bins=new Map(),cache=new Map(),steps=[],barriers=[]
+  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+  const T=tileUnit,floor=Math.floor,round=Math.round
+  const seals=[
+    [6,'Saltwind','The harbor bell will calm the tide.','The tide has receded at Saltwind Grotto.'],
+    [4,'Ember','Only the guardian oak can draw back these roots.','The roots have drawn back from Ember Burrows.'],
+    [12,'Glacier','Light the watchtower beacon to melt the ice.','The ice at Glacier Hall has melted.'],
+    [14,'Mirage','The tide key will lower these stones.','The stones at Mirage Tomb have fallen.']
+  ]
+  const passes=[
+    // Name, west end, east end, trail height, rise behind trail, offset of stairs.
+    ['Briar Ridge',5240,10650,6410,10650,106,135,5960],
+    ['Reedbank Bluff',7870,9510,8610,9510,82,0,8310],
+    ['Millstone Rise',10220,8340,11290,8340,99,151,10790],
+    ['Wheatcrest',12860,8340,13950,8340,94,133,13350],
+    ['Rosecut Pass',16710,10830,17800,10830,137,215,17130],
+    ['Blackrock Shelf',20510,7200,21130,7200,121,191],
+    ['Cinder Road',24200,5543,25430,5433,127,119,24930],
+    ['Gullstone',4700,16080,6540,16080,132,182,5380],
+    ['Willow Steps',8920,14910,9750,14910,102,120,9420],
+    ['Amber Cut',4180,1500,6690,1500,130,224,5220],
+    ['Sawmill Bluff',8820,4650,9660,4650,97,152],
+    ['Frostfang Pass',16560,2760,17390,2760,145,237,17030],
+    ['Icewind Ridge',19970,4470,20790,4470,93,142],
+    ['Flint Scar',7700,1270,9000,1270,141,212,8390],
+    ['Snowcrest Pass',18240,1220,19210,1220,108,135],
+    ['Tanglewood',10560,11680,12460,11680,139,211,11280],
+    ['Fernbank Rise',13850,12500,15070,12500,90,0,14500],
+    ['Sunset Bluff',19030,11820,20010,11820,105,96,19490],
+    ['Fallen Star',22540,11060,23760,11060,105,0,23200],
+    ['Tidal Steps',21570,15766,22730,15766,110,118,22100],
+    ['Shell Ridge',24300,15766,25390,15766,111,173,24800],
+    ['Heron Ridge',9000,18090,9820,18090,103,121],
+    ['Rootbound Way',13750,18280,16260,18280,100,110,14920],
+    ['Wyrmback',23000,17410,24360,17410,74,0,23700],
+    ['East Cape',25690,15766,26300,15766,85,0],
+    ['Northwind',22200,1220,22580,1220,60,0],
+    ['Vesper Pass',21800,4470,22620,4470,120,159,22240],
+    ['Mistcut',15200,9830,15780,9830,70,0],
+    ['Silver Pass',24050,3240,24990,3240,128,208,24600],
+    ['The Long Mile',7690,12420,8240,12420,76,88],
+    ['Copper Rise',10390,14910,11480,14910,119,182,11070],
+    ['Saltwind Heights',18320,16680,19530,16680,127,158,18820],
+    ['Lookout Point',2200,6760,3040,6760,78,0,2730]
+  ]
+  // Narrow north-south saddles. These have a gentle far slope and a stone
+  // stair on the near side. The road can drift sideways as it climbs.
+  const saddles=[
+    ['Mill Hill',4500,9100,4500,9850],['Orchard Hill',4500,11690,4500,12220],
+    ['Bell Hill',3900,14480,3900,15200],['The North Road',5820,4760,5820,5580],
+    ['Fox Run',4150,8020,4470,8925],['Winding Stair',7400,10072,7740,9606],
+    ['Sunmill Steps',12090,7000,12090,7550],['Beacon Hill',15810,3590,15810,4440],
+    ['Warden Hill',18600,9220,18600,10020],['Castle Ascent',25800,4020,25800,5260],
+    ['Lantern Steps',14130,8560,14130,9910],['Ashen Stair',27440,6260,27440,7680],
+    ['Quartz Hill',18600,11640,18600,12300],['Coastal Ascent',25560,14310,25560,15420],
+    ['Hollow Hill',19755,8235,19880,7280],['South Fork',6550,10918,6690,11669],
+    ['Bramble Tor',15180,12637,15620,13836],['Fern Hill',11190,13582,11540,14716],
+    ['Old Quarry',7090,2830,7080,3730],['Cairn Stair',2160,3010,2790,2490],
+    ['High Road',11310,4890,11950,5752],['Windlass',26020,10280,26250,11844],
+    ['Lighthouse Hill',6790,16560,6870,17150],['Ember Rise',4990,6915,5680,5855],
+    ['Briar Switchback',9560,9384,10130,8482],['Crown Hill',15940,9926,16510,10707],
+    ['Honey Ridge',14530,9055,14915,9690],['Gloam Stair',26970,8670,26260,9308]
+  ]
+  // Terraced bays above the water, with T-shaped fishing piers.
+  const basins=[
+    ['Willow Lake',5640,11285,525,304],['Mirror Tarn',16610,4030,343,492],
+    ['Petal Lake',17100,11380,440,255],['Glasswater',24450,16310,406,277],
+    ['Alder Pool',4870,3740,330,315],['Heron Mere',10570,15480,345,285],
+    ['Moonwell',25580,7520,363,350],['Fernwater',12710,12360,410,320]
+  ]
+  // Follow the foot of the escarpment, then turn out onto the timber.
+  const shorePaths=[
+    [[5960,10650],[5960,10846],[5890,10891],[5720,10891],[5640,10912],[5640,10958]],
+    [[17030,2760],[17030,2960],[16980,3055],[16870,3110],[16790,3260],[16610,3420],[16610,3510]],
+    [[17130,10830],[17130,11041],[17100,11092]],
+    [[24800,15766],[24800,15955],[24630,15956],[24500,15955],[24450,15972],[24450,16012]],
+    [[4870,3230],[4870,3398]],
+    [[11070,14910],[11070,15096],[10920,15128],[10650,15117],[10570,15163]],
+    [[25580,7025],[25580,7140]],
+    [[12640,11732],[12640,11900],[12710,11940],[12710,12014]]
+  ]
+  const approaches=segments(shorePaths)
+  const stone=[
+    ['#23313c','#4d4340','#75584a','#a57b54','#d8a76a'],
+    ['#5a3431','#915033','#bc7039','#e29b4f','#ffce7a'],
+    ['#502d36','#834338','#b35836','#d98146','#ffbd68'],
+    ['#29325b','#454c7b','#657aa2','#94add3','#d4edff'],
+    ['#663942','#95543e','#be7647','#df9b60','#ffdd90'],
+    ['#4c3147','#764053','#a95759','#cc7a66','#ffb288'],
+    ['#211937','#392851','#553b6e','#775795','#ac82b6'],
+    ['#492d35','#754133','#a65b39','#d88748','#ffbf6c']
+  ]
+  const roadY=(s,x)=>s.y+(x-s.x)*s.slope
+  const roadX=(s,y)=>s.x+(y-s.y)*s.slope
+  const edge=(s,x)=>{
+    const k=Number.isFinite(s.stair)?smooth((Math.abs(x-s.stair)-58)/80):1
+    return roadY(s,x)+k*(Math.sin(x*.016)*12+Math.sin(x*.033)*7)
+  }
+  function add(s,reserve){
+    landforms.push(s)
+    const {l,r,t,b}=s
+    reserve((l+r)/2,(t+b)/2,(r-l)/2+24,(b-t)/2+27)
+    for(let i=floor(l/CHUNK);i<=floor(r/CHUNK);i++)
+      for(let j=floor(t/CHUNK);j<=floor(b/CHUNK);j++){
+        const k=chunkKey(i,j)
+        if(!bins.has(k))bins.set(k,[])
+        bins.get(k).push(s)
+      }
+  }
+  function wall(x0,y0,x1,y1,kind){
+    const block={x0,x1,y0,y1,terrain:true,kind}
+    townBlocks.push(block)
+    return block
+  }
+  function build(reserve){
+    for(const [name,x,y,end,last,h,back,stair] of passes){
+      const s={name,x,y,l:x,r:end,t:Math.min(y,last)-150-2*(h+back),b:Math.max(y,last)+180,
+        slope:(last-y)/(end-x),h,back,stair,run:Math.min(372,(end-x)*.39)}
+      add(s,reserve)
+      // Each strip follows the same irregular lip as the rendered outcrop.
+      for(let a=x+56;a<end-56;){
+        const b=Math.min(a+48,end-56,stair&&a<stair-58?stair-58:Infinity)
+        const yy=edge(s,(a+b)/2)
+        const reach=smooth(Math.min(b-x,end-a)/125)
+        if(back)wall(a-1,yy-95-27*reach,b+1,yy-95+27*reach,'face')
+        if(!stair||b<=stair-58||a>=stair+58)wall(a-1,yy+110-29*reach,b+1,yy+110+29*reach,'drop')
+        a=b
+      }
+      if(stair)steps.push({x:stair,y:edge(s,stair)+110})
+    }
+    for(let [name,x,y,u,v] of saddles){
+      if(y>v){[x,u]=[u,x];[y,v]=[v,y]}
+      const s={name,x,y,t:y,b:v,l:Math.min(x,u)-330,r:Math.max(x,u)+330,
+        slope:(u-x)/(v-y),h:Math.min(149,(v-y)*.208),vertical:true}
+      add(s,reserve)
+      const sy=v-115,cx=roadX(s,sy)
+      steps.push({x:cx,y:sy})
+      for(const side of [-1,1]){
+        const sx=cx+side*142
+        wall(sx-58,sy-35,sx+58,sy+35,'drop')
+      }
+    }
+    gateSegments.push(...approaches)
+    for(const s of approaches){
+      reserve(s.x+s.dx/2,s.y+s.dy/2,Math.abs(s.dx)/2+44,Math.abs(s.dy)/2+44)
+    }
+    for(const [name,x,y,w,h] of basins){
+      const lake={name,x,y,w,h,l:x-w-72,r:x+w+72,t:y-h-72,b:y+h+72}
+      lakes.push(lake)
+      reserve(x,y,w+64,h+64)
+      const a=round(x/T),b=round((y-h-50)/T),len=round((h+60)/T)
+      docks.push([(a-15)*T,b*T,30,len],[(a-41)*T,(b+len-6)*T,82,29])
+      for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){
+        const u=x+w*i*.3,v=y+h*j*.3
+        if(Math.abs(i)*w*.3>210||j>1)riverSparkles.push([u,v,53*i+95*j])
+      }
+      for(const i of [-1,1]){
+        prop('lantern',x+i*64,y-h-43,0)
+        prop('reeds',x+i*w*.79,y+h*.51,0)
+      }
+    }
+    for(const d of dungeons){
+      if([0,5,12,16,19].includes(d.id))continue
+      const {x,y}=d
+      const s={x:x-325,y:y-8,l:x-325,r:x+325,t:y-460,b:y+20,
+        slope:0,h:0,back:145,run:220,alcove:true}
+      add(s,reserve)
+      for(const side of [-1,1]){
+        wall(x+side*182-70,y-136,x+side*182+70,y-71,'face')
+      }
+    }
+    for(const [i,[id]] of seals.entries()){
+      const d=dungeons[id]
+      const block=wall(d.x-114,d.y-9,d.x+114,d.y+132,'seal')
+      barriers.push({d,i,block})
+    }
+  }
+  function section(s,x,y){
+    if(s.vertical){
+      // The crest broadens around diagonal approaches. Limit the rate at
+      // which its outside bank rises to keep taps on the visible surface.
+      const end=roadX(s,s.b-115),other=roadX(s,s.t)
+      const side=Math.max(0,x-Math.max(end,other),Math.min(end,other)-x)
+      const width=153+Math.min(80,Math.abs(end-other)*.18)
+      const broad=smooth(1-(side-90)/width)
+      const narrow=smooth((254-Math.abs(x-end))/149)
+      const k=narrow+(broad-narrow)*smooth((s.b-y-176)/200)
+      return k*s.h*smooth((y-s.t)/(s.h*2.37))*smooth((s.b-y-54)/122)
+    }
+    const k=smooth(Math.min(x-s.l,s.r-x)/s.run)
+    const d=y-edge(s,x)
+    return k*(s.h*smooth((161-d)/88)+s.back*smooth((-63-d)/68))*
+      smooth((y-s.t)/((s.h+s.back)*1.93))
+  }
+  function z(x,y,list=bins.get(cell(x,y))){
+    let highest=0
+    if(list)for(const s of list)if(x>=s.l&&x<=s.r&&y>=s.t&&y<=s.b)
+      highest=Math.max(highest,section(s,x,y))
+    return highest
+  }
+  function inverse(x,v){
+    // No point lifts more than 420 units. Binary search also resolves the
+    // steep scree between a cliff's cap and its foot.
+    let a=v,b=v+420
+    for(let i=0;i<16;i++){
+      const mid=(a+b)/2
+      if(mid-z(x,mid)<v)a=mid
+      else b=mid
+    }
+    return (a+b)/2
+  }
+  function bank(o,x,y){
+    const a=(x-o.x)/o.w,b=(y-o.y)/o.h
+    return (Math.sqrt(a*a+b*b)-1+.045*Math.sin(8*a+4*b)+.026*Math.cos(9*b-6*a))*Math.min(o.w,o.h)
+  }
+  function depth(x,y){
+    for(const o of lakes)if(x>o.l&&x<o.r&&y>o.t&&y<o.b)return bank(o,x,y)
+    return Infinity
+  }
+  // Rasterize a vertical edge at the native pixel scale. Broad bands follow
+  // the exposed bedding, with short overhangs, cracks and hanging vegetation.
+  function rock(X,a,b,put,zone,stairs,side){
+    const [dark,dim,base,mid,light]=stone[zone],grass=regionColors[zone]
+    const len=b-a
+    if(len<3)return
+    if(stairs){
+      const u=round(side/T),rail=Math.abs(u)
+      for(let j=-2;j<len+2;j++){
+        const k=(j+2)%6
+        let c=k===0?dark:k===1?'#ffe598':k<4?'#e3a262':k===4?'#ac6751':'#804342'
+        if(rail>=14)c=rail===17||k===0?dark:rail===15?light:mid
+        else if(rail>=12)c=k===1?light:dim
+        else if(k===2&&(u+17+floor((j+2)/6)*7)%19<5)c='#ffd581'
+        put(a+j,c)
+      }
+      return
+    }
+    const hash=(u,v)=>groundHash(u,v,853)
+    const cut=hash(floor(X/7),1),lip=2+cut%3
+    for(let j=-4;j<len+7;j++){
+      const n=a+j
+      if(j>=len){
+        if(j<len+3)put(n,dark,.45)
+        else put(n,dark,.18)
+        continue
+      }
+      if(j<lip){
+        const k=j+4
+        put(n,k===0?grass[2]:k===1?grass[0]:k===2?grass[1]:j<1?grass[3]:j===1?dim:dark)
+        continue
+      }
+      const line=j+round(1.8*Math.sin(X*.109)+1.3*Math.cos(X*.22))
+      const row=floor(line/15),col=X+(row%2)*13
+      const block=floor(col/26),f=hash(block,row),u=col-block*26
+      const k=line-row*15
+      const seam=1+(f%5),crack=u===seam+floor((15-k)/6)
+      const shade=u<seam+5||u>=23
+      let c=k===14?dim:k===0?light:k<4?mid:k<11?base:dim
+      if(k>0&&k<12){
+        if(shade)c=k<4?base:dim
+        else if(u<12+f%7&&k<7+f%4)c=k<3?light:mid
+        if(crack&&k>6)c=dark
+        if(k===7&&u>9&&u<14&&f%3===0)c=light
+      }
+      if(j<lip+3)c=dim
+      if(j===lip+3)c=base
+      if(j>len-6)c=j>=len-2?dark:dim
+      put(n,c)
+    }
+    // Tufts break up the skyline, with ice in the high passes.
+    const u=X%37,reach=hash(floor(X/37),2)%18
+    if(reach&&u<8){
+      const d=round(Math.min(len*.68,(reach+4)*(1-Math.abs(3-u)*.24)))
+      for(let j=-2;j<d;j++)put(a+j,u===0||u===7||j===d-1?grass[3]:u<3&&j%6<4?grass[2]:j%5<3?grass[0]:grass[1])
+    }
+  }
+  // Project the ground once per visible chunk. Each source column is walked
+  // back to front. The same displacement is used for sprites and picking.
+  function project(i,j,raw){
+    const key=chunkKey(i,j)
+    if(cache.has(key))return cache.get(key)
+    const size=round(CHUNK/T),x0=i*size,v0=j*size
+    const here=bins.get(key),below=bins.get(chunkKey(i,j+1))
+    if(!here&&!below)return raw(i,j)
+    const list=[...new Set([...(here||[]),...(below||[])])]
+    const src=raw(i,j),next=raw(i,j+1)
+    const read=c=>new Uint32Array(c.getContext('2d').getImageData(0,0,size,size).data.buffer)
+    const top=read(src),bottom=read(next)
+    const tile=document.createElement('canvas')
+    tile.width=tile.height=size
+    const g=tile.getContext('2d'),data=g.createImageData(size,size),pixels=new Uint32Array(data.data.buffer)
+    const inks=new Map()
+    for(let dx=0;dx<size;dx++){
+      const X=dx+x0,x=X*T,local=list.filter(s=>x>=s.l&&x<=s.r)
+      const put=(v,c,mix=1)=>{
+        if(v<v0||v>=v0+size)return
+        const n=(v-v0)*size+dx
+        if(!inks.has(c))inks.set(c,shade(c))
+        pixels[n]=mix===1?inks.get(c):tint(pixels[n],inks.get(c),mix)
+      }
+      let row=0
+      for(let dy=0;dy<size+134&&row<size;dy++){
+        const y=(v0+dy)*T,lift=local.length?z(x,y,local):0
+        const end=round(dy-lift/T)
+        if(end<row)continue
+        const c=dy<size?top[dy*size+dx]:bottom[(dy-size)*size+dx]
+        while(row<=end&&row<size)pixels[row++*size+dx]=c
+      }
+      function face(y1,y2,stairs=false,side=0){
+        const a=round((y1-z(x,y1,local))/T),b=round((y2-z(x,y2,local))/T)
+        if(a>v0+size+5||b<v0-8)return
+        let zone=region(x,y1)
+        if(zone<0)zone=7
+        rock(X,a,b,put,zone,stairs,side)
+      }
+      for(const s of local){
+        if(s.vertical){
+          const cy=s.b-115,side=x-roadX(s,cy),r=Math.abs(side)
+          if(r<222){
+            const f=smooth((222-r)/93)
+            face(cy-60*f,cy+61*f,r<58,side)
+          }
+          continue
+        }
+        const yy=edge(s,x),k=smooth(Math.min(x-s.l,s.r-x)/s.run)
+        const fade=smooth(k*4)
+        if(fade<.01)continue
+        if(s.back)face(yy-97-34*fade,yy-97+34*fade)
+        if(s.h){
+          const side=x-s.stair
+          if(Math.abs(side)<58){
+            const center=edge(s,s.stair)
+            face(center+70,center+163,true,side)
+          }else face(yy+117-44*fade,yy+117+44*fade)
+        }
+      }
+    }
+    g.putImageData(data,0,0)
+    cache.set(key,tile)
+    if(cache.size>40)cache.delete(cache.keys().next().value)
+    return tile
+  }
+  // Roots, sea rocks and ice plug the entrance until its town errand
+  // is turned in. A previous trip always preserves the route back.
+  function locked(id){
+    const i=seals.findIndex(s=>s[0]===id)
+    return i>=0&&p.side[i]!==3&&!p.visits[id]&&!p.clears[id]&&p.run?.id!==id
+  }
+  function sync(){
+    let changed=false
+    for(const {d,block} of barriers){
+      const n=townBlocks.indexOf(block)
+      if(locked(d.id)===(n>=0))continue
+      if(n===-1)townBlocks.push(block)
+      else townBlocks.splice(n,1)
+      changed=true
+    }
+    if(changed){
+      obstacles.clear()
+      indexLand()
+    }
+  }
+  function inspect(id){
+    const i=seals.findIndex(row=>row[0]===id)
+    if(!locked(id))return
+    const giver=towns[i+4]
+    const next=p.side[i]===1?errands[i][4]:(p.side[i]===2?'Return to ':'Speak to ')+giver[3]+' in '+giver[2]+'.'
+    show(seals[i][1]+' · Passage blocked','<p>'+seals[i][2]+'</p><p>'+next+'</p><button class="gold" onclick="relief.guide('+i+')">Track errand</button>')
+  }
+  function guide(i){
+    p.track=i;p.route=p.seek=p.expedition.tracking=-1;save();resume()
+  }
+  function blockedNear(){
+    return barriers.find(({d})=>Math.abs(p.x-d.x)<151&&p.y>=d.y&&p.y<d.y+220&&locked(d.id))
+  }
+  function sealsAt(){
+    for(const {d,i} of barriers){
+      if(dist(d,p)>1500||!locked(d.id))continue
+      const img=['rocks','oak','crystal','rocks'][i]
+      anchor(d)
+      for(let n=-1;n<=1;n++)stampImage(img,d.x+n*74,d.y+104+Math.abs(n)*13,i===1?148:i===2?107:77,n>0)
+      if(dist(d,p)<330)signText(d.x,d.y+129,'Blocked · '+towns[i+4][3])
+    }
+  }
+  function label(o){
+    const lake=lakes.find(s=>o.x>s.l&&o.x<s.r&&o.y>s.t&&o.y<s.b)
+    if(lake)return lake.name
+    return bins.get(cell(o.x,o.y))?.find(s=>s.name&&o.x>s.l&&o.x<s.r&&o.y>s.t&&o.y<s.b&&section(s,o.x,o.y)>12)?.name
+  }
+  function moorings(box,outside){
+    for(const {x,y,h} of lakes){
+      const u=round(x/T),v=round((y-h-50)/T)+round((h+60)/T)
+      if(outside(u-100,v-128,200,185))continue
+      const paint=(a,b,c,d,ink)=>box(u+a,v+b,c,d,ink)
+      for(const side of [-1,1]){
+        // Reflections and rope lashings below the outer pair of posts.
+        for(let j=0;j<4;j++){
+          const a=side*37+(j%2)*2
+          paint(a-4,27+j*3,8-j,2,'#174c868c')
+          paint(a-6,28+j*3,5+j,1,'#93edee94')
+        }
+        for(let j=-30;j>-h/T+7;j-=32){
+          const a=side*14
+          paint(a-3,j+1,7,5,'#3335507a')
+          paint(a-3,j-8,7,11,'#532e36')
+          paint(a-2,j-6,5,8,'#975233')
+          paint(a-2,j-7,5,3,'#ffcf7b')
+          paint(a-1,j-6,3,1,'#cd854a')
+          paint(a-3,j-3,7,1,'#ffe59c')
+        }
+      }
+      // Rope coiled next to the right-hand mooring.
+      for(const [a,b,c] of [[21,6,8],[19,7,12],[18,9,14],[18,11,14],[19,13,12],[21,15,8]]){
+        paint(a,b,c,2,'#894730')
+        paint(a+1,b,c-2,1,'#fff0aa')
+      }
+      paint(22,9,6,4,'#b47140')
+      paint(29,15,8,1,'#ffe596')
+      paint(35,16,2,5,'#ffe596')
+    }
+  }
+  function chart(g){
+    for(const s of landforms){
+      if(!s.name)continue
+      g.lineCap='round'
+      for(const [ink,width,off] of [['#704334',332,54],['#d38a50',317,23],['#779441',296,0],['#b2ca59',221,-21]]){
+        g.strokeStyle=ink;g.lineWidth=width
+        g.beginPath()
+        g.moveTo(s.x,s.y+off)
+        if(s.vertical)g.lineTo(roadX(s,s.b),s.b+off)
+        else g.lineTo(s.r,roadY(s,s.r)+off)
+        g.stroke()
+      }
+    }
+    for(const o of lakes){
+      for(const [c,d] of [['#865440',50],['#fdda82',31],['#6de2e0',0],['#3696c7',-65]]){
+        g.fillStyle=c;g.beginPath();g.ellipse(o.x,o.y,o.w+d,o.h+d,0,0,TAU);g.fill()
+      }
+      g.fillStyle='#935c40';g.fillRect(o.x-40,o.y-o.h-34,80,o.h+93);g.fillRect(o.x-145,o.y,290,80)
+    }
+  }
+  // Staggered tree lines on the high side of the road, stone outcrops on
+  // the low side. Small bushes, flowers and pebbles remain walkable.
+  const planted=new Map()
+  function occupied(x,y,r=92){
+    const i=floor(x/CHUNK),j=floor(y/CHUNK)
+    for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)
+      if(planted.get(chunkKey(a,b))?.some(o=>Math.abs(o.x-x)<r&&Math.abs(o.y-y)<r))return true
+    return false
+  }
+  function solid(o){
+    if(['flowers','bush','wheat','reeds','crystal'].includes(o.img))return
+    const width=o.img==='rocks'?o.h*.51:o.img==='peak'?82:o.h*.205
+    wall(o.x-width,o.y-o.h*(o.img==='rocks'?.68:.17)-5,o.x+width,o.y+9,'wood')
+  }
+  function plant(){
+    const rnd=randomStream(2568)
+    function grow(x,y,kind,size,space=76){
+      if(occupied(x,y,space)||depth(x,y)<36||shore(x,y)<140||distanceTo(rivers,x,y)<156||
+         distanceTo(roads,x,y)<74||closestLine(gateSegments,x,y)*T<65)return
+      if(towns.some(t=>Math.abs(t[0]-x)<750&&Math.abs(t[1]-y)<647)||
+        [...outposts,...expeditionBosses,...grottos].some(o=>Math.abs(o.x-x)<200&&Math.abs(o.y-y)<160)||
+        [...errands,...ruins,...treasures].some(([a,b])=>Math.abs(a-x)<139&&Math.abs(b-y)<120)||
+        steps.some(o=>Math.abs(o.x-x)<103&&Math.abs(o.y-y)<195)||
+        setPieces.some(o=>Math.abs(o.x-x)<o.rx+75&&Math.abs(o.y-y)<o.ry+88)||
+        dungeons.some(o=>Math.abs(o.x-x)<144&&Math.abs(o.y-y)<168))return
+      if(terraces.some(([a,b,w,h])=>x>a-70&&x<a+w*T+70&&y>b-56&&y<b+h*T+115)||
+         terrainPools.some(o=>Math.abs(o.x-x)<o.w*T/2+48&&Math.abs(o.y-y)<o.h*T/2+55))return
+      const zone=region(x,y)
+      const img=kind||(woods[zone]||woods[7])[0]
+      const o=prop(img,x,y,size||T*(42+floor(rnd()*16)),0,rnd()<.5)
+      if(!planted.has(cell(x,y)))planted.set(cell(x,y),[])
+      planted.get(cell(x,y)).push(o)
+      solid(o)
+    }
+    for(const s of landforms){
+      if(s.vertical){
+        for(const sign of [-1,1])for(let y=s.t+100;y<s.b-120;y+=84+rnd()*84){
+          const x=roadX(s,y)+sign*(123+rnd()*68)
+          if(rnd()<.31)grow(x,y,'rocks',T*(17+floor(rnd()*14)))
+          else grow(x,y)
+        }
+      }else{
+        for(let x=s.l+62;x<s.r-53;x+=79+rnd()*56){
+          const y=edge(s,x)
+          if(rnd()<.78)grow(x,y-172-rnd()*72)
+          if(rnd()<.47)grow(x,y+205+rnd()*61,'rocks',T*(16+floor(rnd()*16)))
+        }
+      }
+    }
+    for(const o of lakes)for(let j=0;j<33;j++){
+      const a=j*TAU/33
+      if(Math.abs(Math.cos(a))<.39)continue
+      const x=o.x+Math.cos(a)*(o.w+80),y=o.y+Math.sin(a)*(o.h+70)
+      if(j%5===0)grow(x,y,'rocks',T*18)
+      else grow(x,y)
+    }
+    for(const {x,y,id} of dungeons){
+      if(id===19)continue
+      for(const side of [-1,1]){
+        grow(x+side*183,y+21,null,T*58)
+        grow(x+side*221,y+92,'rocks',T*23)
+        grow(x+side*263,y-38)
+        grow(x+side*307,y+54)
+        grow(x+side*166,y+166,null,T*45)
+      }
+    }
+    // Irregular groves follow the trail instead of isolated random props.
+    for(const s of trailSegments){
+      const len=1/Math.sqrt(s.k),ux=s.dx/len,uy=s.dy/len
+      for(let i=150;i<len-115;i+=435+rnd()*350){
+        const side=rnd()<.5?1:-1
+        for(let j=0;j<6;j++){
+          const d=i+(j%3)*83,r=side*(102+floor(j/3)*91+30*rnd())
+          const x=s.x+d*ux-r*uy,y=s.y+d*uy+r*ux
+          if(bins.get(cell(x,y))?.some(b=>x>b.l&&x<b.r&&y>b.t&&y<b.b))continue
+          if(j===2&&rnd()<.64)grow(x,y,'rocks',T*23)
+          else if(rnd()<.81)grow(x,y)
+        }
+      }
+    }
+  }
+  return {moorings,shorePaths,plant,occupied,solid,build,z,inverse,project,depth,bank,lakes,landforms,steps,label,chart,seals,barriers,locked,sync,inspect,guide,blockedNear,sealsAt}
+})()
+
 // ---------------------------------------------------------------------------
 // Landscape set pieces: rope-bridge gorge, waterfall, giant forest, jungle and
 // a village in the sky. Placed deterministically in empty country.
@@ -13190,6 +13746,7 @@ initTerrain=function(){
       prop('well',s.x+60,s.y+90,0);townBlocks.push({x0:s.x+30,x1:s.x+90,y0:s.y+60,y1:s.y+92})
     }
   }
+  indexLand()
 }
 // --- ground painting (chunk space: 1 px = tileUnit world units) -------------
 function paintSetPieces(g,x0,y0,size){
@@ -13286,7 +13843,7 @@ function resetTravel(){
 function surface(o){
   if(!overWater(o.x,o.y))return 'land'
   if(p.voyage?.boat)return 'boat'
-  const depth=Math.max(-shore(o.x,o.y),110-distanceTo(rivers,o.x,o.y))
+  const depth=Math.max(-relief.depth(o.x,o.y),-shore(o.x,o.y),110-distanceTo(rivers,o.x,o.y))
   return depth<33?'wade':'swim'
 }
 function travelTick(now,dt){
@@ -14173,6 +14730,8 @@ function questConversation(i){
     if(p.side[j]===0)button='<button class="gold" onclick="accept('+j+')">Accept errand</button>'
     if(p.side[j]===2){
       p.side[j]=3
+      relief.sync()
+      speech+=' '+relief.seals[j][3]
       if(p.track===j)p.track=-1
       prizes.push({name:job[2],xp:Math.round(xpGoal()*.85),gold:12,sp:1})
     }
@@ -14463,9 +15022,10 @@ function tapDrop(point){
   const bag=groundLoot().find(b=>{
     if(b.potionsOnly&&p.pots>=POTION_CAP)return false
     if(Math.abs(point.x-b.x)>38*u)return false
+    const gap=delve||inside?point.y-b.y:projectedY(point.x,point.y)-projectedY(b.x,b.y)
     return dropSprites(b).some((_,i,list)=>{
       const [dx,dy]=pileOffset(i,list.length)
-      return Math.hypot(point.x-b.x-dx*u,point.y-b.y+(10-dy)*u)<14*u
+      return Math.hypot(point.x-b.x-dx*u,gap+(10-dy)*u)<14*u
     })
   })
   if(!bag)return false
@@ -14514,10 +15074,11 @@ function drawPickupFlights(now){
     const {x,y,start,sprites}=flights[j],t=Math.max(0,(now-start)/480)
     if(t>=1){flights.splice(j,1);continue}
     const a=t*t,lift=23*Math.sin(t*Math.PI)
+    const origin=inside||delve?{x,y}:view({x,y})
     sprites.forEach((sprite,i)=>{
       const [dx,dy]=pileOffset(i,sprites.length)
-      const cx=(x+dx*u)*(1-a)+hero.x*a
-      const cy=(y+(dy-2)*u)*(1-a)+(hero.y-12*u)*a-lift*u
+      const cx=(origin.x+dx*u)*(1-a)+hero.x*a
+      const cy=(origin.y+(dy-2)*u)*(1-a)+(hero.y-12*u)*a-lift*u
       stampImage(sprite,cx,cy,itemSize(sprite)*u*Math.min(1,3*(1-t)))
     })
   }
@@ -16753,16 +17314,20 @@ canvas.onpointerdown=e=>{
   if(tunnel)return headFor(tunnelEnd(tunnel),()=>travelTunnel(tunnel,false))
   const cave=grottos.find(g=>Math.abs(point.x-g.x)<57&&point.y>=g.y-92&&point.y<=g.y+10)
   if(cave)return headFor({x:cave.x,y:cave.y+42},()=>enterCave(cave))
-  const vendor=traders.find(t=>Math.abs(t.x-point.x)<42&&point.y>t.y-95&&point.y<t.y+10)
+  const aimedAt=(o,w,h,foot)=>{
+    const delta=projectedY(point.x,point.y)-projectedY(o.x,o.y)
+    return Math.abs(point.x-o.x)<w&&delta>-h&&delta<foot
+  }
+  const vendor=traders.find(t=>aimedAt(t,42,95,10))
   if(vendor){
     headFor({x:vendor.x,y:vendor.y+47},()=>shop(vendor))
     target.vendor=vendor
     return
   }
-  const camp=outposts.findIndex(c=>Math.abs(c.x-point.x)<114&&point.y>c.y-175&&point.y<c.y+13)
+  const camp=outposts.findIndex(c=>aimedAt(c,114,175,13))
   if(camp>=0)return headFor({x:outposts[camp].x,y:outposts[camp].y+45},()=>campPanel(camp))
-  const gate=dungeons.find(d=>Math.abs(point.x-d.x)<105&&point.y>d.y-154&&point.y<d.y+33)
-  if(gate)return headFor(gateStep(gate),()=>gatePanel(gate.id))
+  const gate=dungeons.find(d=>aimedAt(d,105,154,relief.locked(d.id)?137:33))
+  if(gate)return headFor(relief.locked(gate.id)?{x:gate.x,y:gate.y+156}:gateStep(gate),()=>gatePanel(gate.id))
   const door=doors.find(d=>Math.abs(point.x-d.x)<22*tileUnit&&point.y>d.y-36*tileUnit&&point.y<d.y+7*tileUnit)
   if(door)return visitBuilding(door)
   const guide=signposts.find(o=>Math.abs(point.x-o.x)<32&&point.y>o.y-56&&point.y<o.y+6)

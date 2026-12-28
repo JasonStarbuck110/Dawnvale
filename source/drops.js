@@ -136,9 +136,10 @@ function tapDrop(point){
   const bag=groundLoot().find(b=>{
     if(b.potionsOnly&&p.pots>=POTION_CAP)return false
     if(Math.abs(point.x-b.x)>38*u)return false
+    const gap=delve||inside?point.y-b.y:projectedY(point.x,point.y)-projectedY(b.x,b.y)
     return dropSprites(b).some((_,i,list)=>{
       const [dx,dy]=pileOffset(i,list.length)
-      return Math.hypot(point.x-b.x-dx*u,point.y-b.y+(10-dy)*u)<14*u
+      return Math.hypot(point.x-b.x-dx*u,gap+(10-dy)*u)<14*u
     })
   })
   if(!bag)return false
@@ -187,10 +188,11 @@ function drawPickupFlights(now){
     const {x,y,start,sprites}=flights[j],t=Math.max(0,(now-start)/480)
     if(t>=1){flights.splice(j,1);continue}
     const a=t*t,lift=23*Math.sin(t*Math.PI)
+    const origin=inside||delve?{x,y}:view({x,y})
     sprites.forEach((sprite,i)=>{
       const [dx,dy]=pileOffset(i,sprites.length)
-      const cx=(x+dx*u)*(1-a)+hero.x*a
-      const cy=(y+(dy-2)*u)*(1-a)+(hero.y-12*u)*a-lift*u
+      const cx=(origin.x+dx*u)*(1-a)+hero.x*a
+      const cy=(origin.y+(dy-2)*u)*(1-a)+(hero.y-12*u)*a-lift*u
       stampImage(sprite,cx,cy,itemSize(sprite)*u*Math.min(1,3*(1-t)))
     })
   }
