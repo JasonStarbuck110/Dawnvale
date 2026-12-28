@@ -1722,7 +1722,7 @@ function shore(x,y){
 function overWater(x,y){
   if(docks.some(([u,v,w,h])=>x>=u&&x<u+w*tileUnit&&y>=v&&y<v+h*tileUnit))return false
   if(crossings.some(([u,v])=>Math.abs(x-u)<160&&Math.abs(y-v)<52))return false
-  return shore(x,y)<0||distanceTo(rivers,x,y)<110
+  return shore(x,y)<0||distanceTo(rivers,x,y)<110||ready&&relief.depth(x,y)<0
 }
 function linePath(lines){
   const result=new Path2D()
@@ -1906,6 +1906,7 @@ function shapeLand(clear,reserve){
     }
   }
   if(grottos.length!==8)throw Error('Missing grotto reservation')
+  relief.build(reserve)
   let count=0
   for(let i=0;i<15000&&count<125;i++){
     const x=Math.round(minor()*(WORLD_W/t-100)),y=Math.round(minor()*(WORLD_H/t-80))
@@ -2269,6 +2270,7 @@ function buildLandscape(){
   for(const {x,y} of expeditionBosses)reserve(x,y,100)
   shapeLand(clear,reserve)
   terrainDetails()
+  relief.plant()
   // Siblings may overlap to make a copse. Once planted, the whole visible
   // extent of the group is reserved so a later ledge can't cut through it.
   let left,right,top,bottom
@@ -2278,12 +2280,13 @@ function buildLandscape(){
   const specimen=(img,x,y,first=false)=>{
     const sprite=art[img]
     const w=sprite.width*tileUnit/2,h=sprite.height*tileUnit
-    if(!clear(x,y-h/2,Math.hypot(w,h/2)+5))return false
+    if(!clear(x,y-h/2,Math.hypot(w,h/2)+5)||relief.occupied(x,y))return false
     left=first?x-w:Math.min(left,x-w)
     right=first?x+w:Math.max(right,x+w)
     top=first?y-h:Math.min(top,y-h)
     bottom=first?y:Math.max(bottom,y)
-    prop(img,x,y,0,0,rand()<.5)
+    const plant=prop(img,x,y,0,0,rand()<.5)
+    relief.solid(plant)
     return true
   }
   const trials=Math.round(WORLD_W*WORLD_H/32000)
@@ -2340,7 +2343,6 @@ function initTerrain(){
   art.guardian=guardianOak(art.autumn)
   art.restoredOak=guardianOak(art.oak)
   buildLandscape()
-  indexLand()
 }
 function closestLine(list,x,y){
   let best=1e8
@@ -2617,7 +2619,8 @@ function tint(a,b,amount){
 const ecotones=swatches.map(a=>swatches.map(b=>Array.from({length:6},
   (_,step)=>a.map((c,i)=>tint(c,b[i],step/10)))))
 const shoreInk=['#2f75be','#399bde','#58cde5','#99f1e1','#fcffcd','#76503d','#b67d45','#d49b52'].map(shade)
-function terrainChunk(i,j){
+function terrainChunk(i,j){return relief.project(i,j,flatChunk)}
+function flatChunk(i,j){
   const key=chunkKey(i,j)
   if(groundCache.has(key))return groundCache.get(key)
   const size=CHUNK*pixelScale,x0=i*size,y0=j*size,rand=randomStream(98013+31*i+2387*j)
@@ -2629,6 +2632,7 @@ function terrainChunk(i,j){
   function near(s){
     return s.minX<(i+1)*CHUNK+165&&s.maxX>i*CHUNK-165&&s.minY<(j+1)*CHUNK+165&&s.maxY>j*CHUNK-165
   }
+  const ponds=relief.lakes.filter(o=>o.l<(i+1)*CHUNK&&o.r>i*CHUNK&&o.t<(j+1)*CHUNK&&o.b>j*CHUNK)
   const streams=streamSegments.filter(near),trails=trailSegments.filter(near),spurs=gateSegments.filter(near)
   const townAreas=districts.map(d=>({l:d.x+16*d.l,r:d.x+16*d.r,t:d.y+16*d.t,b:d.y+16*d.b})).filter(z=>z.r>=x0&&z.l<=x0+size&&z.b>=y0&&z.t<=y0+size)
   const regions=[],junction=new Uint32Array(swatches[0].length)
@@ -2666,6 +2670,7 @@ function terrainChunk(i,j){
       }
     }
     let bank=Math.min(coast?shore(x,y)*pixelScale:500,streams.length?closestLine(streams,x,y)-34:500)
+    for(const o of ponds)bank=Math.min(bank,relief.bank(o,x,y)*pixelScale)
     if(bank<10)bank+=Math.sin(X*.43+Y*.24)*.68+(jitter-1.5)*.52
     const patch=field[n]+(jitter-1.5)*.036
     if(bank<7){
@@ -2737,7 +2742,7 @@ function terrainChunk(i,j){
     }
     if(!bridge){
       // Mooring posts on each exposed end sit above their shadow in the water.
-      for(const x0 of vertical?[x+2,x+w-3]:[x+3])for(const y0 of [y+2,y+h-3]){
+      for(const x0 of vertical?[x+2,x+w-3]:[x+3,x+w-4])for(const y0 of [y+2,y+h-3]){
         box(x0-2,y0+2,5,4,'#30335277')
         box(x0-3,y0-6,6,10,'#52313b');box(x0-2,y0-4,4,7,'#9c5330')
         box(x0-2,y0-5,4,3,'#f4bb6a');box(x0-2,y0-1,4,1,'#e9a857')
@@ -2753,6 +2758,7 @@ function terrainChunk(i,j){
     }
   }
   for(const [u,v,w,h] of docks)planks(Math.round(u*pixelScale),Math.round(v*pixelScale),Math.round(w),Math.round(h),h>w,false)
+  relief.moorings(box,outside)
   for(const [u,v] of crossings)planks(Math.round(u*pixelScale)-50,Math.round(v*pixelScale)-17,100,34,false,true)
   groundCache.set(key,tile)
   if(groundCache.size>32)groundCache.delete(groundCache.keys().next().value)
@@ -2821,6 +2827,8 @@ function start(data){
       f.h=Math.ceil(f.h/f.max*foe.max);f.max=foe.max;f.level=foe.level
     }
   }
+  relief.sync()
+  for(const bag of p.ground||[])Object.assign(bag,freePosition(bag))
   Object.assign(p,freePosition(p))
   cover.hidden=true;hud.hidden=false;effects=[];last=0;backFacing=sideFacing=left=false;hurt=0
   spawnEnemies()
@@ -2868,6 +2876,7 @@ function objective(){
   if(p.seek>=0)return dungeons[p.seek].name
   if(p.track>=0){
     let i=p.track
+    if(!p.side[i])return 'Talk to '+towns[4+i][3]+' · '+towns[4+i][2]
     return p.side[i]===1?'Recover the '+errands[i][3]:returnTo(4+i)
   }
   return mainObjective()+(p.q===2&&storyGiver()<0?' · '+p.k+'/4':'')
@@ -2898,6 +2907,8 @@ function nearbyTown(radius=294){return towns.findIndex((t,i)=>i!==3&&dist(at(t),
 function interaction(){
   if(delve)return runInteraction()
   if(inside)return roomInteraction()
+  const barrier=relief.blockedNear()
+  if(barrier)return ['Inspect',barrier.d.id]
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(p,tunnelEnd(g))<93)
   if(tunnel)return ['Tunnel',tunnel]
   if(overWater(p.x,p.y)&&!p.voyage?.boat)return ['Boat']
@@ -2931,6 +2942,7 @@ function interact(){
   const a=interaction()
   if(!a)return
   let [verb,i]=a
+  if(verb==='Inspect')return relief.inspect(i)
   if(verb==='Boat')return launchSkiff()
   if(verb==='Tunnel')return travelTunnel(i,false)
   if(verb==='Explore')return enterCave(i)
@@ -2972,6 +2984,7 @@ function puddleAt(x,y){return terrainPools.some(q=>!q.pit&&Math.abs(x-q.x)<q.w*t
 function terrainClear(a,b,overPits=false){
   const tier=elevationAt(a.x,a.y)
   if(tier!==elevationAt(b.x,b.y))return false
+  if(Math.abs(relief.z(a.x,a.y)-relief.z(b.x,b.y))>100)return false
   // Two points can be on equally high ledges with a lower pass between.
   if(tier){
     const steps=Math.ceil(dist(a,b)/24)
@@ -3054,7 +3067,9 @@ function update(now,dt){
   if(walking){
     if(now>strikeUntil)faceVector(x,y)
     const speed=(onStreet(p)||distanceTo(roads,p.x,p.y)<85?296:247)*(puddleAt(p.x,p.y)?.65:surface(p)==='swim'?.52:surface(p)==='wade'?.71:1)
-    const factor=Math.min(remaining,dt*speed)/Math.hypot(x,y)
+    const length=Math.hypot(x,y)
+    const rise=relief.z(p.x+x*18/length,p.y+y*18/length)-relief.z(p.x,p.y)
+    const factor=Math.min(remaining,dt*speed/Math.hypot(1,rise/18))/length
     const fromX=p.x,fromY=p.y
     walkStep(p,x*factor,y*factor)
     foley.step(p,fromX,fromY,now)
@@ -3207,7 +3222,8 @@ function scenery(item,now){
   let {img,x,y,h,flip}=item
   const width=h*art[img].width/art[img].height
   const building=['cottage','inn','shopfront','lodge','keep','mill','hut','shrine','palace','wall','tower'].includes(img)
-  const occludes=h>60&&p.y<y+2&&p.y>y-h-10&&Math.abs(p.x-x)<width*.46+9
+  const gap=projectedY(x,y)-projectedY(p.x,p.y)
+  const occludes=h>60&&gap>-2&&gap<h+10&&Math.abs(p.x-x)<width*.46+9
   if(occludes)ctx.globalAlpha=.28
   if(!item.inTown&&building){
     ctx.fillStyle='#24413640'
@@ -3283,7 +3299,7 @@ function chestAt(o,now){
 function drawDirection(now){
   let g=goal()
   if(!g||dist(g,p)<148)return
-  let x=g.x-p.x,y=g.y-p.y
+  let x=g.x-p.x,y=projectedY(g.x,g.y)-projectedY(p.x,p.y)
   if(Math.abs(x)<W*.43&&y<front*.78&&y>Math.max(-H*.38,-356)){
     anchor(g)
     if(p.route===-1&&p.seek<0&&(p.track>=0&&p.side[p.track]===1||p.track<0&&p.q===2&&storyGiver()<0&&!trackedExpedition()))alertIcon(g.x,g.y-94,now,'!')
@@ -3299,8 +3315,7 @@ function drawEffects(now){
   effects=effects.filter(e=>e.end>now)
   for(const e of effects){
     const life=1-(e.end-now)/530,t=clamp(life*3.4,0,1)
-    const k=perspective(e.v-p.y)
-    const u=p.x+(e.u-p.x)*k,v=p.y+(e.v-p.y)*k
+    const {x:u,y:v}=view({x:e.u,y:e.v},e.v+32)
     const x=e.x+(u-e.x)*t,y=e.y+(v-e.y)*t-26*Math.sin(t*Math.PI)
     if(t<1&&!e.dot){
       if(p.i===1){
@@ -3343,7 +3358,7 @@ function drawCurrent(now){
       const t=phase+i*7.5
       const u=x+Math.sin(t)*76+Math.cos(t+now/560)*7,v=y+Math.sin(t*3)*28
       const s=Math.sin(t+now/440)
-      if(s<-.6)continue
+      if(s<-.6||!overWater(u,v))continue
       ctx.fillStyle=s>.65?'#96ffff':'#6de4ffc0'
       ctx.fillRect(u-3,v,9+8*s,2.5);ctx.fillRect(u+9+8*s,v-2.5,6,2.5)
       sparkle(u,v,Math.max(0,s)*9,'#f1ffff')
@@ -3379,8 +3394,11 @@ function drawScene(now){
     ctx.strokeStyle='#fffac6';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(target.x,target.y,18+Math.sin(now/120)*3,8,0,0,TAU);ctx.stroke()
   }
   const items=[p,...activeFalls(p,now)],showTown=[]
-  const visible=(x,y)=>y>p.y-groundEnd&&y<p.y+front+535&&Math.abs(x-p.x)*perspective(y-p.y)<W*.5+265
-  nearby(p.x,p.y,(overhead?W*.5:W*1.1)+300,Math.max(groundEnd,front+535),o=>{if(visible(o.x,o.y))items.push(o)})
+  const visible=(x,y)=>{
+    const v=projectedY(x,y)-projectedY(p.x,p.y)
+    return v>-groundEnd&&v<front+535&&Math.abs(x-p.x)*perspective(v)<W*.5+265
+  }
+  nearby(p.x,p.y,(overhead?W*.5:W*1.1)+300,Math.max(groundEnd,front+535)+420,o=>{if(visible(o.x,o.y))items.push(o)})
   for(const trader of traders)if(visible(trader.x,trader.y))items.push(trader)
   for(const citizen of neighbors)if(visible(citizen.x,citizen.y))items.push(citizen)
   towns.forEach(([x,y],i)=>{
@@ -3390,7 +3408,7 @@ function drawScene(now){
   treasures.forEach(([x,y],id)=>{if(id<25&&!p.loot.includes(id)&&visible(x,y))items.push({x,y,treasure:true})})
   for(const bag of groundLoot())if(visible(bag.x,bag.y))items.push(bag)
   for(let e of enemies)if(e.h>0&&visible(e.x,e.y))items.push(e)
-  items.sort((a,b)=>a.y-b.y)
+  items.sort((a,b)=>projectedY(a.x,a.y)-projectedY(b.x,b.y))
   for(let o of items){
     anchor(o)
     if(o.packs)drawDrop(o,now)
@@ -3399,7 +3417,7 @@ function drawScene(now){
     else if(o.treasure)chestAt(o,now)
     else drawCharacter(o,now)
   }
-  drawGates(now);drawCampSigns(now);caveLights(now)
+  drawGates(now);drawCampSigns(now);caveLights(now);relief.sealsAt()
   anchor(p);weather(now,X,Y)
   for(let o of showTown){
     let {x,y,npc:i}=o
@@ -3409,7 +3427,7 @@ function drawScene(now){
     if(keyNPC)alertIcon(x,y-(overhead?124:143),now,waitingAt(i)?'?':'!')
 
   }
-  anchor(p);drawEffects(now);drawPickupFlights(now);drawDirection(now)
+  anchor(p);drawEffects(now);drawPickupFlights(now);drawDirection(now);anchor(p)
   refreshHUD()
 }
 </script>
@@ -3465,24 +3483,23 @@ function inverseY(y){
   if(y<=skyline-focusY)return -groundEnd
   return y/Math.sqrt(1-(y/depth)**2)
 }
+function projectedY(x,y){return y-relief.z(x,y)}
 function worldPoint(x,y){
-  if(overhead){
-    const {dx,dy}=gridOrigin()
-    return {x:clamp((x*canvas.width/innerWidth-dx)/pixelScale,60,WORLD_W-60),
-      y:clamp((y*canvas.height/innerHeight-dy)/pixelScale,60,WORLD_H-60)}
-  }
-  const dy=inverseY(y/zoom-focusY)
-  return {x:clamp(p.x+(x/zoom-W*.5)/perspective(dy),60,WORLD_W-60),y:clamp(p.y+dy,60,WORLD_H-60)}
+  const {dx,dy}=gridOrigin()
+  const v=overhead?(y*canvas.height/innerHeight-dy)/pixelScale:projectedY(p.x,p.y)+inverseY(y/zoom-focusY)
+  const u=overhead?(x*canvas.width/innerWidth-dx)/pixelScale:p.x+(x/zoom-W*.5)/perspective(v-projectedY(p.x,p.y))
+  return {x:clamp(u,60,WORLD_W-60),y:clamp(relief.inverse(u,v),60,WORLD_H-60)}
 }
 function gridOrigin(){
-  return {dx:Math.round(canvas.width/2-p.x*pixelScale),dy:Math.round((focusY-p.y)*pixelScale)}
+  return {dx:Math.round(canvas.width/2-p.x*pixelScale),dy:Math.round((focusY-projectedY(p.x,p.y))*pixelScale)}
 }
 const land=document.createElement('canvas'),flat=land.getContext('2d',{alpha:false})
 let cachedX=-1e5,cachedY=-1e5
 function redrawGround(){
+  const cy=projectedY(p.x,p.y)
   const half=Math.ceil(W*.5/perspective(-groundEnd)),height=Math.ceil(groundEnd+front)
-  if(cachedX<=p.x-half&&cachedX+land.width>p.x+half&&cachedY<=p.y-groundEnd&&cachedY+land.height>p.y+front)return
-  cachedX=Math.floor(p.x-half-150);cachedY=Math.floor(p.y-groundEnd-150)
+  if(cachedX<=p.x-half&&cachedX+land.width>p.x+half&&cachedY<=cy-groundEnd&&cachedY+land.height>cy+front)return
+  cachedX=Math.floor(p.x-half-150);cachedY=Math.floor(cy-groundEnd-150)
   if(land.width!==half*2+302)land.width=half*2+302
   if(land.height!==height+302)land.height=height+302
   flat.imageSmoothingEnabled=false
@@ -3518,7 +3535,7 @@ function drawGround(now){
   ctx.drawImage(art[sky],-u,0,w,h)
   ctx.globalAlpha=1
   redrawGround()
-  const mid=p.x-cachedX,cy=p.y-cachedY
+  const mid=p.x-cachedX,cy=projectedY(p.x,p.y)-cachedY
   // Use exact device-pixel row boundaries to eliminate seams between strips.
   ctx.setTransform(1,0,0,1,0,0)
   let y=Math.ceil(skyline*z),end=Math.ceil(focusY*z),prev=inverseY(y/z-focusY)
@@ -3534,10 +3551,15 @@ function drawGround(now){
   ctx.setTransform(z,0,0,z,0,0)
 }
 function anchor(o){
-  if(overhead)return
-  let v=o.y-p.y,f=perspective(v),z=f*zoom*dpr
+  const lift=relief.z(o.x,o.y)
+  if(overhead){
+    const {dx,dy}=gridOrigin()
+    ctx.setTransform(pixelScale,0,0,pixelScale,dx,dy-Math.round(lift*pixelScale))
+    return
+  }
+  let v=o.y-lift-projectedY(p.x,p.y),f=perspective(v),z=f*zoom*dpr
   const fade=clamp((groundEnd+v)/(depth*.77),0,1)
-  ctx.setTransform(z,0,0,z,canvas.width*.5-p.x*z,(focusY-p.y*f)*zoom*dpr)
+  ctx.setTransform(z,0,0,z,canvas.width*.5-p.x*z,(focusY-(projectedY(p.x,p.y)+lift)*f)*zoom*dpr)
   ctx.globalAlpha=fade
 }
 </script>
@@ -3661,6 +3683,8 @@ function healthHearts(fraction){
 function mapLocation(o){
   const district=currentDistrict(o)
   if(district>=0)return towns[district][2]
+  const pass=relief.label(o)
+  if(pass)return pass
   if(overWater(o.x,o.y))return 'Sapphire Waters'
   return biomes[region(o.x,o.y)]?.[4]||'Briar Meadows'
 }
@@ -3751,6 +3775,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
         g.strokeStyle=color;g.lineWidth=width*unit*.71;g.stroke(path)
       }
     }
+    relief.chart(g)
     routes(riverPath,[['#8d704886',230],['#efda8d',210],['#e5ffff',175],['#4cc8cf',154],['#3398c0',94]])
     // Fine paths branch off the highways and lead to individual gates.
     routes(linePath(gateTrails),[['#774832a1',43],['#ffe6a7',24]])
@@ -3778,7 +3803,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
     for(const [x,y] of copse){
       if(shore(x,y)<225*unit||towns.some(([a,b])=>Math.hypot(x-a,y-b)<380*unit))continue
       g.lineWidth=298*unit
-      if(g.isPointInStroke(riverPath,x*k,y*k)||g.isPointInStroke(roadPath,x*k,y*k))continue
+      if(relief.depth(x,y)<90||g.isPointInStroke(riverPath,x*k,y*k)||g.isPointInStroke(roadPath,x*k,y*k))continue
       const zone=region(x,y)
       const species=['pine','oak','autumn','fir','palm','blossom','obsidian'][zone]||'oak'
       const h=(135+random()*112)*unit,img=art[species]
@@ -5911,6 +5936,7 @@ function drawGates(now){
   }
 }
 function gatePanel(id){
+  if(relief.locked(id))return relief.inspect(id)
   const d=dungeons[id],sealed=id===19&&p.q<4
   const flags=[d.total+' rooms',d.chests+(d.chests===1?' vault':' vaults'),d.sigils+(d.sigils===1?' sigil':' sigils')]
   const enter=id===19&&p.l<60?'<p><b>Requires level 60</b> · Train in the outer dungeons and meet Captain Fern.</p>':sealed?'<p><b>Sealed</b> · Follow Father’s quest and meet Captain Fern in Rosehaven.</p>':
@@ -8351,7 +8377,7 @@ function generateRun(d){
   return {id:d.id,seed,rooms,current:rooms.findIndex(r=>r.tag==='S'),x:160,y:170,kills:0,found:0,keys:0,xp:0,done:false,recent:[]}
 }
 function startRun(id){
-  if(!p||!dungeons[id]||id===19&&(p.q<4||p.l<60))return
+  if(!p||!dungeons[id]||relief.locked(id)||id===19&&(p.q<4||p.l<60))return
   if(!delve&&nearestGate()?.id!==id||delve&&(!delve.run.done||delve.d.id!==id))return
   const d=dungeons[id]
   Object.assign(p,gateStep(d))
@@ -10938,16 +10964,20 @@ canvas.onpointerdown=e=>{
   if(tunnel)return headFor(tunnelEnd(tunnel),()=>travelTunnel(tunnel,false))
   const cave=grottos.find(g=>Math.abs(point.x-g.x)<57&&point.y>=g.y-92&&point.y<=g.y+10)
   if(cave)return headFor({x:cave.x,y:cave.y+42},()=>enterCave(cave))
-  const vendor=traders.find(t=>Math.abs(t.x-point.x)<42&&point.y>t.y-95&&point.y<t.y+10)
+  const aimedAt=(o,w,h,foot)=>{
+    const delta=projectedY(point.x,point.y)-projectedY(o.x,o.y)
+    return Math.abs(point.x-o.x)<w&&delta>-h&&delta<foot
+  }
+  const vendor=traders.find(t=>aimedAt(t,42,95,10))
   if(vendor){
     headFor({x:vendor.x,y:vendor.y+47},()=>shop(vendor))
     target.vendor=vendor
     return
   }
-  const camp=outposts.findIndex(c=>Math.abs(c.x-point.x)<114&&point.y>c.y-175&&point.y<c.y+13)
+  const camp=outposts.findIndex(c=>aimedAt(c,114,175,13))
   if(camp>=0)return headFor({x:outposts[camp].x,y:outposts[camp].y+45},()=>campPanel(camp))
-  const gate=dungeons.find(d=>Math.abs(point.x-d.x)<105&&point.y>d.y-154&&point.y<d.y+33)
-  if(gate)return headFor(gateStep(gate),()=>gatePanel(gate.id))
+  const gate=dungeons.find(d=>aimedAt(d,105,154,relief.locked(d.id)?137:33))
+  if(gate)return headFor(relief.locked(gate.id)?{x:gate.x,y:gate.y+156}:gateStep(gate),()=>gatePanel(gate.id))
   const door=doors.find(d=>Math.abs(point.x-d.x)<22*tileUnit&&point.y>d.y-36*tileUnit&&point.y<d.y+7*tileUnit)
   if(door)return visitBuilding(door)
   const guide=signposts.find(o=>Math.abs(point.x-o.x)<32&&point.y>o.y-56&&point.y<o.y+6)

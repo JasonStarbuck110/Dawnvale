@@ -96,16 +96,18 @@ function scene(){
 }
 // Spell visuals live in the same coordinate space as the entity they follow.
 // In the scenic camera, far objects are squeezed toward the player.
-function view(pt){
-  if(overhead||delve)return pt
-  const f=perspective(pt.y-p.y);return {x:p.x+(pt.x-p.x)*f,y:p.y+(pt.y-p.y)*f}
+function view(pt,feet=pt.y){
+  if(delve||inside)return pt
+  const dy=projectedY(pt.x,feet)-projectedY(p.x,p.y)
+  const f=perspective(dy)
+  return {x:p.x+(pt.x-p.x)*f,y:p.y+(dy+pt.y-feet)*f}
 }
 function bodyOf(e,c){
   if(c.dg)return view({x:e.x,y:e.y-(e.role===3?24:12)})
   const h=art[e.kind].height*tileUnit*(e.miniboss!=null?1.6:1),lift=e.kind==='bat'||e.kind==='wasp'||e.kind==='wisp'||e.kind==='wraith'||e.kind==='imp'?28:0
-  return view({x:e.x,y:e.y-h*.5-lift})
+  return view({x:e.x,y:e.y-h*.5-lift},e.y)
 }
-function handOf(o,c){return view(c.dg?{x:o.x,y:o.y-14}:{x:o.x,y:o.y-46})}
+function handOf(o,c){return view(c.dg?{x:o.x,y:o.y-14}:{x:o.x,y:o.y-46},o.y)}
 function feetOf(e){return view({x:e.x,y:e.y})}
 const spellColor={fire:'#ffb25a',ice:'#9fe8ff',water:'#8fe6ff',storm:'#d8bcff',arcane:'#c9d4ff',holy:'#fff0a8',blade:'#ffc2b8',steel:'#cfe6ff',earth:'#ead9a8',arrow:'#ffe2a6',nature:'#c8f59a',poison:'#c7f26a',shadow:'#cdb8ff'}
 const later=(()=>{

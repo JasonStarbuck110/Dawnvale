@@ -2,6 +2,21 @@
 
 Open **Dawnvale.html** in a current browser. The game is self-contained and works offline. Back up your previous copy before updating. To reuse a local browser save, replace the prior file at the same location (browser file-URL storage can differ by path and browser). The new systems initialize automatically in older saves.
 
+## Exploring the high roads
+
+Leave Briarbrook by the east gate and follow the rising road onto [Briar Ridge](docs/ridge.png). Take the stairs south and follow the lower path west to the lanterns at [Willow Lake](docs/lake.png). Walk to the end of the pier or step into the water to swim. Press **E** or tap **Boat** for a longer crossing.
+
+Use **Menu → Camera view** or **V** to switch between the overhead view and [Scenic](docs/scenic.png). Large trees, rocks and sheer walls block movement. Tap the destination to find a way around them. Look for gaps between trees below ridges and glints near cave mouths.
+
+Choose **Inspect** at a blocked entrance to see who can help. **Track errand** points to the giver, the item or the return trip. Turn in the item to open the way permanently. Heroes who have already entered a dungeon keep access.
+
+| Passage | Who can help | Errand |
+| --- | --- | --- |
+| Saltwind Grotto | Marin in Mossport | The harbor bell |
+| Ember Burrows | Rowan in Emberleaf | An autumn promise |
+| Glacier Hall | Una in Frostwatch | A spark in the snow |
+| Mirage Tomb | Prince Dorian in Tidefall | The sea gate |
+
 ## Music and motion
 
 **First Light** starts on the title screen when your browser allows autoplay. If you see **Play music**, select it to listen before starting the game. Saved mute and zero music volume keep the title quiet until you choose **Unmute** or **Play music**.

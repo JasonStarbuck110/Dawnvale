@@ -85,6 +85,7 @@ with sync_playwright() as pw:
     js("""()=>{
       window.startBoss=id=>{
         begin(1);resume();p.l=60;p.q=4
+        p.side.fill(3);relief.sync()
         p.run=generateRun(dungeons[id])
         p.run.current=p.run.rooms.findIndex(r=>r.tag==='B')
         prepareRoom()

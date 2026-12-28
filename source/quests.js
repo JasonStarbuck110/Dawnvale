@@ -73,6 +73,8 @@ function questConversation(i){
     if(p.side[j]===0)button='<button class="gold" onclick="accept('+j+')">Accept errand</button>'
     if(p.side[j]===2){
       p.side[j]=3
+      relief.sync()
+      speech+=' '+relief.seals[j][3]
       if(p.track===j)p.track=-1
       prizes.push({name:job[2],xp:Math.round(xpGoal()*.85),gold:12,sp:1})
     }

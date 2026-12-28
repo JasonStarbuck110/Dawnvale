@@ -98,6 +98,7 @@ initTerrain=function(){
       prop('well',s.x+60,s.y+90,0);townBlocks.push({x0:s.x+30,x1:s.x+90,y0:s.y+60,y1:s.y+92})
     }
   }
+  indexLand()
 }
 // --- ground painting (chunk space: 1 px = tileUnit world units) -------------
 function paintSetPieces(g,x0,y0,size){

@@ -4,6 +4,17 @@
   const report={},fail=[]
   function test(k,v,id){if(v)report[k]=(report[k]||0)+1;else fail.push([k,id])}
   begin(0);resume()
+  // Verify the closed approach before surveying the fully opened landscape.
+  for(const {d,i} of relief.barriers){
+    const a={x:d.x,y:d.y+160}
+    Object.assign(p,a)
+    test('inspect',interaction()?.[0]==='Inspect',d.name)
+    walkStep(a,0,-120)
+    test('blocked',a.y>=d.y+132&&relief.locked(d.id),d.name)
+    p.side[i]=3
+  }
+  relief.sync()
+  Object.assign(p,at(towns[0]));p.y+=108
   const step=24,w=WORLD_W/step,h=WORLD_H/step
   const cells=new Int32Array(w*h),queue=new Int32Array(w*h)
   for(const b of townBlocks){
@@ -103,7 +114,15 @@
   }
   for(const line of roads.concat(gateTrails))for(let j=1;j<line.length;j++){
     const a=at(line[j-1]),b=at(line[j])
-    test('roads',terrainClear(a,b),[a,b])
+    const traveler={...a}
+    walkStep(traveler,b.x-a.x,b.y-a.y)
+    test('roads',terrainClear(a,b)&&dist(traveler,b)<.01,[a,b])
+    const n=Math.ceil(dist(a,b)/26)
+    for(let k=0;k<=n;k++){
+      if(relief.depth(a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n)<40){
+        test('wet road',false,[a,b]);break
+      }
+    }
   }
   return {report,fail,loot:p.loot,counts:{hills:terraces.length,ranges:rangesOfHills.length,pits:terrainPools.filter(q=>q.pit).length,pools:terrainPools.length},cells:count}
 }

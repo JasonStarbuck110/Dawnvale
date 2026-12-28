@@ -1,3 +1,10 @@
+# High roads and lakes
+
+- Roads now climb 61 hills and passes. The height of the ground controls the camera, sprite positions and tap destinations in both views. Follow the trail along [Briar Ridge](docs/ridge.png) or climb [Frostfang Pass](docs/snow.png).
+- Take one of 52 new stairways to another level. Cliffs, solid tree trunks and boulders channel movement. Eight lakes have timber piers, shallow banks and deeper water for boats.
+- Fifteen dungeon entrances sit beneath new rock faces. [Four passages](Guide.md#exploring-the-high-roads) open after town errands. Existing visits and clears still grant access.
+- Older saves keep their hero and inventory. Heroes and loose items inside a new obstacle move to the nearest open spot.
+
 # The people of Dawnvale
 
 - [Meet the updated cast](docs/cast.png). Simpler faces and larger blocks of color keep characters readable at game size. Look for Elder Mira’s sun staff, Captain Fern’s feather and Rowan’s bow.
