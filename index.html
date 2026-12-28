@@ -2412,6 +2412,7 @@ function buildLandscape(){
     prop('crystal',x+109,y,0);prop('rocks',x-82,y+24,0)
   }
   trailSegments=segments(roads)
+  for(const district of districts)connectTrails(district)
   gateSegments=segments([...gateTrails,...outposts.map(campTrail)])
   streamSegments=segments(rivers)
 
@@ -2804,6 +2805,36 @@ const ecotones=swatches.map(a=>swatches.map(b=>Array.from({length:6},
   (_,step)=>a.map((c,i)=>tint(c,b[i],step/10)))))
 const shoreInk=['#2f75be','#399bde','#58cde5','#99f1e1','#fcffcd','#76503d','#b67d45','#d49b52'].map(shade)
 function terrainChunk(i,j){return relief.project(i,j,flatChunk)}
+// A town gate spans two adjacent 16-pixel street tiles. Follow the
+// road centerline through the opening, including Tidefall's offset quay.
+function connectTrails(d){
+  d.gates=[]
+  for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+    const dir=dx+128*dy,cross=dy?1:128
+    for(const [k,tile] of d.grid){
+      const {u,v}=tile,other=d.grid.get(k+cross)
+      if(!other||d.grid.has(k+dir)||d.grid.has(k+cross+dir))continue
+      if(dx<0&&u>d.l||dx>0&&u<d.r-1||dy<0&&v>d.t||dy>0&&v<d.b-1)continue
+      const x=d.x+16*(u+(dx<0?0:1)),y=d.y+16*(v+(dy<0?0:1))
+      if(closestLine(trailSegments,(x+dx*24)*tileUnit,(y+dy*24)*tileUnit)>2)continue
+      d.gates.push({x,y,dx,dy,style:tile.style})
+      tile.exit=other.exit=dir
+    }
+  }
+}
+function approachDistance(gates,X,Y,d){
+  for(const {x,y,dx,dy} of gates){
+    const a=X+.5-x,b=Y+.5-y,along=dx*a+dy*b
+    if(along< -12||along>=50)continue
+    const cross=Math.abs(dy*a-dx*b)
+    if(cross>24)continue
+    const t=clamp((along-3)/45,0,1)
+    // Interpolate the signed distance, including the trail's rough edge.
+    const gate=cross-15.5
+    d=gate+(d-gate)*t*t*(3-2*t)
+  }
+  return d
+}
 function flatChunk(i,j){
   const key=chunkKey(i,j)
   if(groundCache.has(key))return groundCache.get(key)
@@ -2819,6 +2850,8 @@ function flatChunk(i,j){
   const ponds=relief.lakes.filter(o=>o.l<(i+1)*CHUNK&&o.r>i*CHUNK&&o.t<(j+1)*CHUNK&&o.b>j*CHUNK)
   const streams=streamSegments.filter(near),trails=trailSegments.filter(near),spurs=gateSegments.filter(near)
   const townAreas=districts.map(d=>({l:d.x+16*d.l,r:d.x+16*d.r,t:d.y+16*d.t,b:d.y+16*d.b})).filter(z=>z.r>=x0&&z.l<=x0+size&&z.b>=y0&&z.t<=y0+size)
+  const gates=districts.flatMap(d=>d.gates).filter(o=>
+    o.x>=x0-52&&o.x<x0+size+52&&o.y>=y0-52&&o.y<y0+size+52)
   const regions=[],junction=new Uint32Array(swatches[0].length)
   const field=groundGrain(x0,y0,size),types=new Uint8Array(size*size)
   biomes.forEach(([a,b,r],index)=>{
@@ -2873,7 +2906,8 @@ function flatChunk(i,j){
     let town=false
     for(const rect of townAreas)if(X>=rect.l&&X<rect.r&&Y>=rect.t&&Y<rect.b){town=true;break}
     const d=town?300:Math.min(trails.length?closestLine(trails,x,y)-10-field[n]*4:300,spurs.length?closestLine(spurs,x,y)-9:300)
-    const edge=d>6?d:d+Math.round(1.4*Math.sin(X*.18+Y*.07)+Math.cos(Y*.35))+jitter*.65-1
+    const rough=d>6?d:d+Math.round(1.4*Math.sin(X*.18+Y*.07)+Math.cos(Y*.35))+jitter*.65-1
+    const edge=gates.length?approachDistance(gates,X,Y,rough):rough
     if(edge<1){
       // A footpath fades into the surrounding turf.
       types[n]=edge<-1.2?2:0
@@ -4480,17 +4514,38 @@ function drawDistrict(g,d,outside){
       }
     }
   }
-  // Paved streets have curbs. Leave the ends of dirt lanes open wherever
-  // a country road continues through the gate on the same pixel grid.
-  function joins(u,v,style){
-    if(grid.has(v*128+u))return true
-    if(style!=='lane'||(u>=d.l&&u<d.r&&v>=d.t&&v<d.b))return false
-    return closestLine(trailSegments,(d.x+16*u+8)*tileUnit,(d.y+16*v+8)*tileUnit)<14
-  }
-  for(const [k,{u,v,style}] of grid){
+  // Stop the side curbs at the actual opening, including paved gates.
+  for(const [k,{u,v,style,exit}] of grid){
     const x=16*u,y=16*v
     if(skip(x,y,16,16))continue
-    pave(g,x,y,style,joins(u,v-1,style),joins(u+1,v,style),joins(u,v+1,style),joins(u-1,v,style),k+10000*d.i)
+    const joins=dir=>exit===dir||grid.has(k+dir)
+    pave(g,x,y,style,joins(-128),joins(1),joins(128),joins(-1),k+10000*d.i)
+  }
+  // Let the last few courses of paving break into individual stones
+  // before the trail takes over. Start in the street to cover its tile seam.
+  for(const gate of d.gates){
+    const {dx,dy,style}=gate,x=gate.x-d.x,y=gate.y-d.y
+    if(skip(x-34,y-34,68,68))continue
+    const dirt=style==='lane'
+    const [shadow,base,light]=style==='dark'?['#49395e','#735d8d','#9379ae']:
+      style==='slate'?['#777891','#b1b5c6','#dfe4f0']:['#b78257','#e7bc81','#ffe1a0']
+    const chip=(u,v,w,h)=>{
+      const a=x+u*dx+v*dy-(dx<0?w:dy<0?h:0)
+      const b=y+u*dy+v*dx-(dy<0?w:dx<0?h:0)
+      const width=dx?w:h,height=dy?w:h
+      box(a,b,width,height,shadow);box(a,b,width-1,height-1,base)
+      box(a+1,b,Math.max(1,width-2),1,light)
+    }
+    if(dirt){
+      // Continue the banks without a straight strip of dark earth at the join.
+      for(const side of [-16,15])for(let i=0;i<11;i++){
+        box(x+i*dx+side*dy,y+i*dy+side*dx,1,1,i<5?'#ba884d':'#db9f5b')
+      }
+      for(const [u,v] of [[-3,7],[4,-9],[15,4],[21,1]])box(x+u*dx+v*dy,y+u*dy+v*dx,3,1,'#ffdb91')
+    }else{
+      for(const [u,v,w,h] of [[-1,-14,5,6],[-1,-7,7,8],[-1,2,6,7],[-1,10,4,4],
+          [6,-12,4,4],[8,-5,5,6],[6,6,4,5],[14,-8,4,4],[17,4,3,4],[24,-3,3,3]])chip(u,v,w,h)
+    }
   }
   for(const {kind,u,v,w,h,color} of grounds){
     if(skip(u-4,v-4,w+8,h+8))continue
@@ -13410,32 +13465,64 @@ const country=(()=>{
     for(let j=max(0,floor(y0/P)-1);j<min(H,ceil((y0+size)/P)+1);j++)
       for(let i=max(0,floor(x0/P)-1);i<min(N,ceil((x0+size)/P)+1);i++){
         const k=j*N+i,x=i*P,y=j*P
-        if(!grid[k]||grid[k]===water)continue
+        if(grid[k]!==wood)continue
         const zone=region(x*tileUnit+48,y*tileUnit+48),z=zone<0?7:zone
         const grass=regionColors[z]
-        if(grid[k]===wood){
-          box(x,y+4,P,P-4,grass[3]+'93')
-          if(grid[k-N]===wood)box(x,y,P,4,grass[3]+'93')
-          continue
+        box(x,y+4,P,P-4,grass[3]+'93')
+        if(grid[k-N]===wood)box(x,y,P,4,grass[3]+'93')
+      }
+  }
+  // At native resolution the last 30 pixels of a plateau become the
+  // exposed rock face. Trace the rim in projected pixels so the rear trim
+  // doesn't get crushed by the slope or leave cracks at a turn.
+  function contour(X,v0,size,put){
+    const i=floor(X/P)
+    if(i<0||i>=N)return
+    const u=X-i*P,side=u<P/2?-1:1,r=min(u,P-1-u)
+    const top=k=>grid[k]===ridge&&grid[k+N]===ridge
+    for(let j=max(0,floor((v0-42)/P)-1);j<=min(H-2,floor((v0+size+12)/P));j++){
+      const k=j*N+i
+      if(!top(k))continue
+      const north=!top(k-N),south=!top(k+N),edge=!top(k+side)
+      // Only outline exposed edges. Bevel the outside turns and run the
+      // side masonry into the next lower face on a stepped inside turn.
+      if(!north&&!south&&(!edge||r>=8))continue
+      const zone=region(i*U+48,(j+1)*U),z=zone<0?7:zone
+      const [ink,dim,base,mid,light]=relief.stone[z],grass=regionColors[z]
+      const y=j*P,cut=edge?max(0,6-r):0
+      const row=y+P,lip=row-2-cut
+      const start=north?y+cut:y
+      const end=south?lip:row
+      const bank=[ink,dim,base,mid,grass[3],grass[1],grass[2]]
+      if(north||edge&&r<7){
+        for(let v=start;v<end;v++){
+          const h=north?v-start:99
+          const w=edge?r:99
+          const d=min(w,h,edge&&north?floor((r+v-y-6)*.71):99)
+          if(d>=7)continue
+          let c=bank[d]
+          if(d===2&&(v+X)%9<2)c=light
+          if(d===3&&w<6&&v%7===0)c=base
+          if(d===6&&groundHash(X,v,53)%5===0)c=grass[0]
+          put(v,c)
         }
-        const [ink,dim,base,mid,light]=relief.stone[z]
-        if(grid[k-N]!==ridge){
-          for(const [dy,c] of [[0,ink],[1,mid],[2,light],[3,grass[3]],[4,grass[2]]])box(x,y+dy,P,1,c)
-        }
-        for(const d of [-1,1])if(grid[k+d]!==ridge){
-          const a=d<0?x:x+P-1
-          for(const [dx,c] of [[0,ink],[1,dim],[2,base],[3,mid],[4,grass[3]],[5,grass[2]]])box(a-d*dx,y,1,P,c)
-          for(let n=2;n<P;n+=6)box(a-d,y+n,3,1,light)
-        }
-        if(grid[k+N]!==ridge){
-          const v=y+P-18
-          for(let u=x;u<x+P;u++){
-            const side=stairs.has(k)?u-x-P/2:Infinity
-            // Compensate for the projection when spacing stair treads.
-            relief.rock(u,v,y+P,(b,c,m)=>box(u,b,1,1,m?c+(m>.2?'66':'29'):c),z,abs(side)<13,side*tileUnit*1.38)
+      }
+      if(!south)continue
+      const stair=stairs.has(k+N),offset=u-14.5
+      const foot=row+P-cut
+      if(stair&&abs(offset)<13){
+        relief.rock(X,lip,foot,put,z,true,offset*tileUnit*1.38)
+      }else{
+        relief.rock(X,lip,foot,put,z,false,0)
+        if(edge&&r<6){
+          for(let v=lip-4;v<foot;v++){
+            if(v<lip+1)put(v,r<2?ink:r<4?grass[3]:grass[1])
+            else if(r<2)put(v,ink)
+            else if(r<4)put(v,(v-lip)%9===2?mid:dim)
           }
         }
       }
+    }
   }
   const palette=[
     ['#66b861','#23624c','#379153','#79c758'],['#bdd962','#4c833c','#81af40','#cae95a'],
@@ -13511,7 +13598,7 @@ const country=(()=>{
     const k=index(x,y)
     return stairs.has(k)||stairs.has(k-N)||stairs.has(k-N-1)||stairs.has(k-N+1)
   }
-  return {landing,build,atlas,paint,grid,stairs,heights,bays,lift,depth,at,U,N,
+  return {landing,build,atlas,paint,contour,grid,stairs,heights,bays,lift,depth,at,U,N,
     tier:(x,y)=>at(x,y)===ridge?1:0}
 })()
 
@@ -13762,13 +13849,38 @@ const relief=(()=>{
     const len=b-a
     if(len<3)return
     if(stairs){
-      const u=round(side/T),rail=Math.abs(u)
-      for(let j=-2;j<len+2;j++){
-        const k=(j+2)%6
-        let c=k===0?dark:k===1?'#ffe598':k<4?'#e3a262':k===4?'#ac6751':'#804342'
-        if(rail>=14)c=rail===17||k===0?dark:rail===15?light:mid
-        else if(rail>=12)c=k===1?light:dim
-        else if(k===2&&(u+17+floor((j+2)/6)*7)%19<5)c='#ffd581'
+      // Fit complete risers between two thresholds, even on short shelves.
+      // Outside the rails the terrain remains visible through the worn apron.
+      const u=round(side/T),r=Math.abs(u),steps=Math.max(2,round(len/6))
+      // Small worn flagstones and a contact shadow at both landings.
+      for(const sign of [-1,1]){
+        const edge=sign<0?a-3:b+2
+        for(let j=1;j<=8;j++){
+          const v=edge+sign*j
+          const chip=groundHash(X,v,44)
+          if(r+j>20)break
+          if(j<3||chip%11>=j-1)put(v,j<3?dim:base,j<2?.46:.23)
+          if(j>5&&chip%6===0)put(v,light,.6)
+          const joint=r<5?0:1
+          const depth=joint?4:6
+          if(r===5||r>12||j>depth||j===depth&&[4,6,12].includes(r))continue
+          put(v,j===depth?(sign>0?dim:light):j===1?(sign>0?light:dim):mid,.89)
+        }
+      }
+      for(let j=-3;j<len+3;j++){
+        const step=floor(j*steps/len),k=j-Math.ceil(step*len/steps)
+        const last=Math.ceil((step+1)*len/steps)-j
+        const end=j<0||j>=len
+        let c=k===0?'#ffe59c':last===1?dark:last===2?'#a05d42':'#e2a25f'
+        if(k===1&&(u+21+step*7)%17<6)c='#ffcf7d'
+        if(r>=14)c=r>=17||last===1?dark:r===15?light:mid
+        else if(r>=12)c=k===0?mid:dim
+        if(end){
+          const v=j<0?j+3:j-len
+          c=v===0?light:v===1?mid:dim
+          if(r>=16)c=dark
+          if(r>=14&&v===1)c=base
+        }
         put(a+j,c)
       }
       return
@@ -13828,6 +13940,7 @@ const relief=(()=>{
     tile.width=tile.height=size
     const g=tile.getContext('2d'),data=g.createImageData(size,size),pixels=new Uint32Array(data.data.buffer)
     const inks=new Map()
+    const plateaus=country.heights.has(key)
     for(let dx=0;dx<size;dx++){
       const X=dx+x0,x=X*T,local=list.filter(s=>x>=s.l&&x<=s.r)
       const put=(v,c,mix=1)=>{
@@ -13844,9 +13957,10 @@ const relief=(()=>{
         const c=dy<size?top[dy*size+dx]:bottom[(dy-size)*size+dx]
         while(row<=end&&row<size)pixels[row++*size+dx]=c
       }
+      if(plateaus)country.contour(X,v0,size,put)
       function face(y1,y2,stairs=false,side=0){
         const a=round((y1-z(x,y1,local))/T),b=round((y2-z(x,y2,local))/T)
-        if(a>v0+size+5||b<v0-8)return
+        if(a>v0+size+11||b<v0-11)return
         let zone=region(x,y1)
         if(zone<0)zone=7
         rock(X,a,b,put,zone,stairs,side)
@@ -15952,6 +16066,7 @@ function drawSpikeLane(g,traps,clock){
   }
 }
 
+const platformDoors={N:[130,0,60,51],S:[129,198,62,26],E:[298,90,22,61],W:[0,90,22,61]}
 // Paint the playable footprint against open water or a chasm. Use the same
 // pads that carved the collision boxes, so corners and ledges line up.
 function paintPlatform(original,d,room,colors){
@@ -16122,9 +16237,8 @@ function paintPlatform(original,d,room,colors){
     }
   }
   g.restore()
-  const stairs={N:[130,0,60,51],S:[129,198,62,26],E:[298,90,22,61],W:[0,90,22,61]}
   for(const dir of dirs){
-    const box=stairs[dir]
+    const box=platformDoors[dir]
     g.drawImage(original,...box,...box)
   }
   return canvas
@@ -16192,8 +16306,22 @@ const dungeonTraits=(()=>{
     const random=randomStream(room.seed+5301),sites=[],cells=[]
     const doors=roomDirections(room).map(dir=>doorSpots[dir])
     const terrain=new Path2D()
-    terrain.rect(16,44,288,164)
-    for(const b of room.blocks)terrain.rect(b.x+b.w,b.y,-b.w,b.h)
+    // Open-water layouts reach the edges of the canvas. Only the stair
+    // landings break the surface there. Stone rooms have a masonry border.
+    const openSea=d.theme==='sewer'&&room.platform
+    if(openSea){
+      terrain.rect(0,0,320,224)
+      for(const dir of roomDirections(room)){
+        const [x,y,w,h]=platformDoors[dir]
+        terrain.rect(x+w,y,-w,h)
+      }
+    }else terrain.rect(16,44,288,164)
+    // The surge spans the basin, including pits and the voids between
+    // platforms. Keep the walk mask for the other dungeon hazards.
+    for(const b of room.blocks){
+      if(d.theme==='sewer'&&['void','pit','pool'].includes(b.type))continue
+      terrain.rect(b.x+b.w,b.y,-b.w,b.h)
+    }
     const blocks=roomBoxes(room)
     for(let y=58;y<=194;y+=8)for(let x=34;x<=286;x+=8){
       if(blocks.some(b=>x>b.x0-6&&x<b.x1+6&&y>b.y0-6&&y<b.y1+6))continue
@@ -16466,17 +16594,21 @@ const dungeonTraits=(()=>{
     rect(x-w,y-h,1,2*h,c);rect(x+w,y-h,1,2*h,c)
   }
   function flood(s){
-    const t=s.clock,fire=s.feature.key==='demon',y=tide(s)
+    const t=s.clock,fire=s.feature.key==='demon',openSea=!fire&&s.room.platform
+    const left=openSea?0:16,right=320-left,bottom=openSea?224:208
+    // Carry the last ripples beyond the open-water frame as the tide drains.
+    const level=tide(s),y=openSea&&level>202?202+Math.round((level-202)*3):level
     const glowColor=fire?'#ffb72d':'#a7ffef',mid=fire?'#ff6024':'#43d4d7'
-    rect(16,y,288,210-y,fire?'#ca291ad9':'#087cbcb8')
-    for(let x=16;x<304;x+=4){
+    if(y>=bottom+2)return
+    rect(left,y,right-left,Math.max(0,bottom-y),fire?'#ca291ad9':'#087cbcb8')
+    for(let x=left;x<right;x+=4){
       const a=Math.sin(t*4+x*.1),v=y+Math.round(a*2)
       rect(x,v,4,5,mid);rect(x,v,4,1,glowColor)
       if(a>.6)rect(x,v-1,3,1,cream)
     }
     for(let j=0;j<66;j++){
-      const x=18+(j*41+Math.floor(t*12))%280,v=y+6+(j*67)%105
-      if(v>205)continue
+      const x=left+2+(j*41+Math.floor(t*12))%(right-left-8),v=y+6+(j*67)%105
+      if(v>bottom-3)continue
       rect(x,v,5+j%7,2,mid);rect(x+1,v,3,1,glowColor)
       if(fire&&j%3===0)rect(x,v-((t*10+j)%13),2,2,gold)
     }

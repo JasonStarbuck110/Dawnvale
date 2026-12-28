@@ -2230,6 +2230,7 @@ function buildLandscape(){
     prop('crystal',x+109,y,0);prop('rocks',x-82,y+24,0)
   }
   trailSegments=segments(roads)
+  for(const district of districts)connectTrails(district)
   gateSegments=segments([...gateTrails,...outposts.map(campTrail)])
   streamSegments=segments(rivers)
 
@@ -2621,6 +2622,36 @@ const ecotones=swatches.map(a=>swatches.map(b=>Array.from({length:6},
   (_,step)=>a.map((c,i)=>tint(c,b[i],step/10)))))
 const shoreInk=['#2f75be','#399bde','#58cde5','#99f1e1','#fcffcd','#76503d','#b67d45','#d49b52'].map(shade)
 function terrainChunk(i,j){return relief.project(i,j,flatChunk)}
+// A town gate spans two adjacent 16-pixel street tiles. Follow the
+// road centerline through the opening, including Tidefall's offset quay.
+function connectTrails(d){
+  d.gates=[]
+  for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+    const dir=dx+128*dy,cross=dy?1:128
+    for(const [k,tile] of d.grid){
+      const {u,v}=tile,other=d.grid.get(k+cross)
+      if(!other||d.grid.has(k+dir)||d.grid.has(k+cross+dir))continue
+      if(dx<0&&u>d.l||dx>0&&u<d.r-1||dy<0&&v>d.t||dy>0&&v<d.b-1)continue
+      const x=d.x+16*(u+(dx<0?0:1)),y=d.y+16*(v+(dy<0?0:1))
+      if(closestLine(trailSegments,(x+dx*24)*tileUnit,(y+dy*24)*tileUnit)>2)continue
+      d.gates.push({x,y,dx,dy,style:tile.style})
+      tile.exit=other.exit=dir
+    }
+  }
+}
+function approachDistance(gates,X,Y,d){
+  for(const {x,y,dx,dy} of gates){
+    const a=X+.5-x,b=Y+.5-y,along=dx*a+dy*b
+    if(along< -12||along>=50)continue
+    const cross=Math.abs(dy*a-dx*b)
+    if(cross>24)continue
+    const t=clamp((along-3)/45,0,1)
+    // Interpolate the signed distance, including the trail's rough edge.
+    const gate=cross-15.5
+    d=gate+(d-gate)*t*t*(3-2*t)
+  }
+  return d
+}
 function flatChunk(i,j){
   const key=chunkKey(i,j)
   if(groundCache.has(key))return groundCache.get(key)
@@ -2636,6 +2667,8 @@ function flatChunk(i,j){
   const ponds=relief.lakes.filter(o=>o.l<(i+1)*CHUNK&&o.r>i*CHUNK&&o.t<(j+1)*CHUNK&&o.b>j*CHUNK)
   const streams=streamSegments.filter(near),trails=trailSegments.filter(near),spurs=gateSegments.filter(near)
   const townAreas=districts.map(d=>({l:d.x+16*d.l,r:d.x+16*d.r,t:d.y+16*d.t,b:d.y+16*d.b})).filter(z=>z.r>=x0&&z.l<=x0+size&&z.b>=y0&&z.t<=y0+size)
+  const gates=districts.flatMap(d=>d.gates).filter(o=>
+    o.x>=x0-52&&o.x<x0+size+52&&o.y>=y0-52&&o.y<y0+size+52)
   const regions=[],junction=new Uint32Array(swatches[0].length)
   const field=groundGrain(x0,y0,size),types=new Uint8Array(size*size)
   biomes.forEach(([a,b,r],index)=>{
@@ -2690,7 +2723,8 @@ function flatChunk(i,j){
     let town=false
     for(const rect of townAreas)if(X>=rect.l&&X<rect.r&&Y>=rect.t&&Y<rect.b){town=true;break}
     const d=town?300:Math.min(trails.length?closestLine(trails,x,y)-10-field[n]*4:300,spurs.length?closestLine(spurs,x,y)-9:300)
-    const edge=d>6?d:d+Math.round(1.4*Math.sin(X*.18+Y*.07)+Math.cos(Y*.35))+jitter*.65-1
+    const rough=d>6?d:d+Math.round(1.4*Math.sin(X*.18+Y*.07)+Math.cos(Y*.35))+jitter*.65-1
+    const edge=gates.length?approachDistance(gates,X,Y,rough):rough
     if(edge<1){
       // A footpath fades into the surrounding turf.
       types[n]=edge<-1.2?2:0
@@ -4293,17 +4327,38 @@ function drawDistrict(g,d,outside){
       }
     }
   }
-  // Paved streets have curbs. Leave the ends of dirt lanes open wherever
-  // a country road continues through the gate on the same pixel grid.
-  function joins(u,v,style){
-    if(grid.has(v*128+u))return true
-    if(style!=='lane'||(u>=d.l&&u<d.r&&v>=d.t&&v<d.b))return false
-    return closestLine(trailSegments,(d.x+16*u+8)*tileUnit,(d.y+16*v+8)*tileUnit)<14
-  }
-  for(const [k,{u,v,style}] of grid){
+  // Stop the side curbs at the actual opening, including paved gates.
+  for(const [k,{u,v,style,exit}] of grid){
     const x=16*u,y=16*v
     if(skip(x,y,16,16))continue
-    pave(g,x,y,style,joins(u,v-1,style),joins(u+1,v,style),joins(u,v+1,style),joins(u-1,v,style),k+10000*d.i)
+    const joins=dir=>exit===dir||grid.has(k+dir)
+    pave(g,x,y,style,joins(-128),joins(1),joins(128),joins(-1),k+10000*d.i)
+  }
+  // Let the last few courses of paving break into individual stones
+  // before the trail takes over. Start in the street to cover its tile seam.
+  for(const gate of d.gates){
+    const {dx,dy,style}=gate,x=gate.x-d.x,y=gate.y-d.y
+    if(skip(x-34,y-34,68,68))continue
+    const dirt=style==='lane'
+    const [shadow,base,light]=style==='dark'?['#49395e','#735d8d','#9379ae']:
+      style==='slate'?['#777891','#b1b5c6','#dfe4f0']:['#b78257','#e7bc81','#ffe1a0']
+    const chip=(u,v,w,h)=>{
+      const a=x+u*dx+v*dy-(dx<0?w:dy<0?h:0)
+      const b=y+u*dy+v*dx-(dy<0?w:dx<0?h:0)
+      const width=dx?w:h,height=dy?w:h
+      box(a,b,width,height,shadow);box(a,b,width-1,height-1,base)
+      box(a+1,b,Math.max(1,width-2),1,light)
+    }
+    if(dirt){
+      // Continue the banks without a straight strip of dark earth at the join.
+      for(const side of [-16,15])for(let i=0;i<11;i++){
+        box(x+i*dx+side*dy,y+i*dy+side*dx,1,1,i<5?'#ba884d':'#db9f5b')
+      }
+      for(const [u,v] of [[-3,7],[4,-9],[15,4],[21,1]])box(x+u*dx+v*dy,y+u*dy+v*dx,3,1,'#ffdb91')
+    }else{
+      for(const [u,v,w,h] of [[-1,-14,5,6],[-1,-7,7,8],[-1,2,6,7],[-1,10,4,4],
+          [6,-12,4,4],[8,-5,5,6],[6,6,4,5],[14,-8,4,4],[17,4,3,4],[24,-3,3,3]])chip(u,v,w,h)
+    }
   }
   for(const {kind,u,v,w,h,color} of grounds){
     if(skip(u-4,v-4,w+8,h+8))continue

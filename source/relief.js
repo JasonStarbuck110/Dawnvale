@@ -245,13 +245,38 @@ const relief=(()=>{
     const len=b-a
     if(len<3)return
     if(stairs){
-      const u=round(side/T),rail=Math.abs(u)
-      for(let j=-2;j<len+2;j++){
-        const k=(j+2)%6
-        let c=k===0?dark:k===1?'#ffe598':k<4?'#e3a262':k===4?'#ac6751':'#804342'
-        if(rail>=14)c=rail===17||k===0?dark:rail===15?light:mid
-        else if(rail>=12)c=k===1?light:dim
-        else if(k===2&&(u+17+floor((j+2)/6)*7)%19<5)c='#ffd581'
+      // Fit complete risers between two thresholds, even on short shelves.
+      // Outside the rails the terrain remains visible through the worn apron.
+      const u=round(side/T),r=Math.abs(u),steps=Math.max(2,round(len/6))
+      // Small worn flagstones and a contact shadow at both landings.
+      for(const sign of [-1,1]){
+        const edge=sign<0?a-3:b+2
+        for(let j=1;j<=8;j++){
+          const v=edge+sign*j
+          const chip=groundHash(X,v,44)
+          if(r+j>20)break
+          if(j<3||chip%11>=j-1)put(v,j<3?dim:base,j<2?.46:.23)
+          if(j>5&&chip%6===0)put(v,light,.6)
+          const joint=r<5?0:1
+          const depth=joint?4:6
+          if(r===5||r>12||j>depth||j===depth&&[4,6,12].includes(r))continue
+          put(v,j===depth?(sign>0?dim:light):j===1?(sign>0?light:dim):mid,.89)
+        }
+      }
+      for(let j=-3;j<len+3;j++){
+        const step=floor(j*steps/len),k=j-Math.ceil(step*len/steps)
+        const last=Math.ceil((step+1)*len/steps)-j
+        const end=j<0||j>=len
+        let c=k===0?'#ffe59c':last===1?dark:last===2?'#a05d42':'#e2a25f'
+        if(k===1&&(u+21+step*7)%17<6)c='#ffcf7d'
+        if(r>=14)c=r>=17||last===1?dark:r===15?light:mid
+        else if(r>=12)c=k===0?mid:dim
+        if(end){
+          const v=j<0?j+3:j-len
+          c=v===0?light:v===1?mid:dim
+          if(r>=16)c=dark
+          if(r>=14&&v===1)c=base
+        }
         put(a+j,c)
       }
       return
@@ -311,6 +336,7 @@ const relief=(()=>{
     tile.width=tile.height=size
     const g=tile.getContext('2d'),data=g.createImageData(size,size),pixels=new Uint32Array(data.data.buffer)
     const inks=new Map()
+    const plateaus=country.heights.has(key)
     for(let dx=0;dx<size;dx++){
       const X=dx+x0,x=X*T,local=list.filter(s=>x>=s.l&&x<=s.r)
       const put=(v,c,mix=1)=>{
@@ -327,9 +353,10 @@ const relief=(()=>{
         const c=dy<size?top[dy*size+dx]:bottom[(dy-size)*size+dx]
         while(row<=end&&row<size)pixels[row++*size+dx]=c
       }
+      if(plateaus)country.contour(X,v0,size,put)
       function face(y1,y2,stairs=false,side=0){
         const a=round((y1-z(x,y1,local))/T),b=round((y2-z(x,y2,local))/T)
-        if(a>v0+size+5||b<v0-8)return
+        if(a>v0+size+11||b<v0-11)return
         let zone=region(x,y1)
         if(zone<0)zone=7
         rock(X,a,b,put,zone,stairs,side)

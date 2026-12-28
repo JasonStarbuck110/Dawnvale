@@ -1,3 +1,4 @@
+const platformDoors={N:[130,0,60,51],S:[129,198,62,26],E:[298,90,22,61],W:[0,90,22,61]}
 // Paint the playable footprint against open water or a chasm. Use the same
 // pads that carved the collision boxes, so corners and ledges line up.
 function paintPlatform(original,d,room,colors){
@@ -168,9 +169,8 @@ function paintPlatform(original,d,room,colors){
     }
   }
   g.restore()
-  const stairs={N:[130,0,60,51],S:[129,198,62,26],E:[298,90,22,61],W:[0,90,22,61]}
   for(const dir of dirs){
-    const box=stairs[dir]
+    const box=platformDoors[dir]
     g.drawImage(original,...box,...box)
   }
   return canvas

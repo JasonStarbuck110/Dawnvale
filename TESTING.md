@@ -1,3 +1,7 @@
+# Sewer water and terrain edges
+
+Run `python3 tests/terrain_art.py` to check the flood and drain cycle in four sewer layouts, collision over gaps, cliff corners, stair rendering across tile boundaries and all 19 town exits. Pass an existing output directory to save `surge.png`, `corners.png` and `exits.png` for visual inspection.
+
 # Overworld contours
 
 Run `python3 tests/country.py` for forest collision, bay water, a projection round trip across each raised cell, both directions of every new staircase, blocked faces, and atlas zoom. Pass an existing directory for a map screenshot. Run `python3 tests/play.py path/to/previous/Dawnvale.html` to check save migration, six touch layouts, the projected grotto entrances and combat across tiers.

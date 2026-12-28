@@ -272,32 +272,64 @@ const country=(()=>{
     for(let j=max(0,floor(y0/P)-1);j<min(H,ceil((y0+size)/P)+1);j++)
       for(let i=max(0,floor(x0/P)-1);i<min(N,ceil((x0+size)/P)+1);i++){
         const k=j*N+i,x=i*P,y=j*P
-        if(!grid[k]||grid[k]===water)continue
+        if(grid[k]!==wood)continue
         const zone=region(x*tileUnit+48,y*tileUnit+48),z=zone<0?7:zone
         const grass=regionColors[z]
-        if(grid[k]===wood){
-          box(x,y+4,P,P-4,grass[3]+'93')
-          if(grid[k-N]===wood)box(x,y,P,4,grass[3]+'93')
-          continue
+        box(x,y+4,P,P-4,grass[3]+'93')
+        if(grid[k-N]===wood)box(x,y,P,4,grass[3]+'93')
+      }
+  }
+  // At native resolution the last 30 pixels of a plateau become the
+  // exposed rock face. Trace the rim in projected pixels so the rear trim
+  // doesn't get crushed by the slope or leave cracks at a turn.
+  function contour(X,v0,size,put){
+    const i=floor(X/P)
+    if(i<0||i>=N)return
+    const u=X-i*P,side=u<P/2?-1:1,r=min(u,P-1-u)
+    const top=k=>grid[k]===ridge&&grid[k+N]===ridge
+    for(let j=max(0,floor((v0-42)/P)-1);j<=min(H-2,floor((v0+size+12)/P));j++){
+      const k=j*N+i
+      if(!top(k))continue
+      const north=!top(k-N),south=!top(k+N),edge=!top(k+side)
+      // Only outline exposed edges. Bevel the outside turns and run the
+      // side masonry into the next lower face on a stepped inside turn.
+      if(!north&&!south&&(!edge||r>=8))continue
+      const zone=region(i*U+48,(j+1)*U),z=zone<0?7:zone
+      const [ink,dim,base,mid,light]=relief.stone[z],grass=regionColors[z]
+      const y=j*P,cut=edge?max(0,6-r):0
+      const row=y+P,lip=row-2-cut
+      const start=north?y+cut:y
+      const end=south?lip:row
+      const bank=[ink,dim,base,mid,grass[3],grass[1],grass[2]]
+      if(north||edge&&r<7){
+        for(let v=start;v<end;v++){
+          const h=north?v-start:99
+          const w=edge?r:99
+          const d=min(w,h,edge&&north?floor((r+v-y-6)*.71):99)
+          if(d>=7)continue
+          let c=bank[d]
+          if(d===2&&(v+X)%9<2)c=light
+          if(d===3&&w<6&&v%7===0)c=base
+          if(d===6&&groundHash(X,v,53)%5===0)c=grass[0]
+          put(v,c)
         }
-        const [ink,dim,base,mid,light]=relief.stone[z]
-        if(grid[k-N]!==ridge){
-          for(const [dy,c] of [[0,ink],[1,mid],[2,light],[3,grass[3]],[4,grass[2]]])box(x,y+dy,P,1,c)
-        }
-        for(const d of [-1,1])if(grid[k+d]!==ridge){
-          const a=d<0?x:x+P-1
-          for(const [dx,c] of [[0,ink],[1,dim],[2,base],[3,mid],[4,grass[3]],[5,grass[2]]])box(a-d*dx,y,1,P,c)
-          for(let n=2;n<P;n+=6)box(a-d,y+n,3,1,light)
-        }
-        if(grid[k+N]!==ridge){
-          const v=y+P-18
-          for(let u=x;u<x+P;u++){
-            const side=stairs.has(k)?u-x-P/2:Infinity
-            // Compensate for the projection when spacing stair treads.
-            relief.rock(u,v,y+P,(b,c,m)=>box(u,b,1,1,m?c+(m>.2?'66':'29'):c),z,abs(side)<13,side*tileUnit*1.38)
+      }
+      if(!south)continue
+      const stair=stairs.has(k+N),offset=u-14.5
+      const foot=row+P-cut
+      if(stair&&abs(offset)<13){
+        relief.rock(X,lip,foot,put,z,true,offset*tileUnit*1.38)
+      }else{
+        relief.rock(X,lip,foot,put,z,false,0)
+        if(edge&&r<6){
+          for(let v=lip-4;v<foot;v++){
+            if(v<lip+1)put(v,r<2?ink:r<4?grass[3]:grass[1])
+            else if(r<2)put(v,ink)
+            else if(r<4)put(v,(v-lip)%9===2?mid:dim)
           }
         }
       }
+    }
   }
   const palette=[
     ['#66b861','#23624c','#379153','#79c758'],['#bdd962','#4c833c','#81af40','#cae95a'],
@@ -373,6 +405,6 @@ const country=(()=>{
     const k=index(x,y)
     return stairs.has(k)||stairs.has(k-N)||stairs.has(k-N-1)||stairs.has(k-N+1)
   }
-  return {landing,build,atlas,paint,grid,stairs,heights,bays,lift,depth,at,U,N,
+  return {landing,build,atlas,paint,contour,grid,stairs,heights,bays,lift,depth,at,U,N,
     tier:(x,y)=>at(x,y)===ridge?1:0}
 })()

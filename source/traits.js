@@ -48,8 +48,22 @@ const dungeonTraits=(()=>{
     const random=randomStream(room.seed+5301),sites=[],cells=[]
     const doors=roomDirections(room).map(dir=>doorSpots[dir])
     const terrain=new Path2D()
-    terrain.rect(16,44,288,164)
-    for(const b of room.blocks)terrain.rect(b.x+b.w,b.y,-b.w,b.h)
+    // Open-water layouts reach the edges of the canvas. Only the stair
+    // landings break the surface there. Stone rooms have a masonry border.
+    const openSea=d.theme==='sewer'&&room.platform
+    if(openSea){
+      terrain.rect(0,0,320,224)
+      for(const dir of roomDirections(room)){
+        const [x,y,w,h]=platformDoors[dir]
+        terrain.rect(x+w,y,-w,h)
+      }
+    }else terrain.rect(16,44,288,164)
+    // The surge spans the basin, including pits and the voids between
+    // platforms. Keep the walk mask for the other dungeon hazards.
+    for(const b of room.blocks){
+      if(d.theme==='sewer'&&['void','pit','pool'].includes(b.type))continue
+      terrain.rect(b.x+b.w,b.y,-b.w,b.h)
+    }
     const blocks=roomBoxes(room)
     for(let y=58;y<=194;y+=8)for(let x=34;x<=286;x+=8){
       if(blocks.some(b=>x>b.x0-6&&x<b.x1+6&&y>b.y0-6&&y<b.y1+6))continue
@@ -322,17 +336,21 @@ const dungeonTraits=(()=>{
     rect(x-w,y-h,1,2*h,c);rect(x+w,y-h,1,2*h,c)
   }
   function flood(s){
-    const t=s.clock,fire=s.feature.key==='demon',y=tide(s)
+    const t=s.clock,fire=s.feature.key==='demon',openSea=!fire&&s.room.platform
+    const left=openSea?0:16,right=320-left,bottom=openSea?224:208
+    // Carry the last ripples beyond the open-water frame as the tide drains.
+    const level=tide(s),y=openSea&&level>202?202+Math.round((level-202)*3):level
     const glowColor=fire?'#ffb72d':'#a7ffef',mid=fire?'#ff6024':'#43d4d7'
-    rect(16,y,288,210-y,fire?'#ca291ad9':'#087cbcb8')
-    for(let x=16;x<304;x+=4){
+    if(y>=bottom+2)return
+    rect(left,y,right-left,Math.max(0,bottom-y),fire?'#ca291ad9':'#087cbcb8')
+    for(let x=left;x<right;x+=4){
       const a=Math.sin(t*4+x*.1),v=y+Math.round(a*2)
       rect(x,v,4,5,mid);rect(x,v,4,1,glowColor)
       if(a>.6)rect(x,v-1,3,1,cream)
     }
     for(let j=0;j<66;j++){
-      const x=18+(j*41+Math.floor(t*12))%280,v=y+6+(j*67)%105
-      if(v>205)continue
+      const x=left+2+(j*41+Math.floor(t*12))%(right-left-8),v=y+6+(j*67)%105
+      if(v>bottom-3)continue
       rect(x,v,5+j%7,2,mid);rect(x+1,v,3,1,glowColor)
       if(fire&&j%3===0)rect(x,v-((t*10+j)%13),2,2,gold)
     }
