@@ -1260,6 +1260,17 @@ body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
   .market .ware{font-size:clamp(12px,2.3vw,17px)}
 }
 </style>
+<style>
+#panel .reward-actions{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:10px;margin:15px auto 0;max-width:490px}
+#panel .reward-actions.secondary{max-width:322px;padding-top:12px;border-top:1px solid #e9bf7859}
+#panel .reward-actions button{min-width:0;margin:0;padding:9px 4px;min-height:44px;white-space:nowrap}
+@media(max-width:540px){
+  #panel .reward-actions{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));max-width:360px}
+  #panel .reward-actions button:first-child:nth-last-child(3){grid-column:1/-1}
+  #panel .reward-actions button{font-size:clamp(16px,4.5vw,18px)}
+  #panel .reward-actions.secondary{max-width:360px}
+}
+</style>
 <style>#titleScene{pointer-events:none;image-rendering:pixelated}
 #playMusic{position:absolute;left:var(--l);top:var(--t);display:flex;align-items:center;gap:8px;height:46px;padding:6px 12px;font-size:18px}
 #playMusic svg{width:21px;height:21px;color:var(--gold);shape-rendering:crispEdges}
@@ -1453,12 +1464,6 @@ const roads=[
   [[11620,17420],[13650,18280],[16530,18280],[18180,16680]],
   [[20910,16680],[22620,17410],[24410,17410],[25560,15766]],
   [[25560,15766],[27110,15766],[27720,14860],[27320,13570],[26370,12660]]
-]
-const rivers=[
-  [[9600,0],[9090,2580],[10050,4080],[10050,5130],[8310,7080],[9000,8880],[9000,10140],[8100,11820],[8636,12210],[8636,12630],[10110,14070],[10110,15630],[8520,17520],[8970,19200]],
-  [[21900,0],[21210,1800],[21120,5220],[21510,6480],[21510,7860],[22590,9990],[21630,12570],[21630,13950],[19740,15300],[19950,19200]],
-  // Keep these two quay reaches close to the piers in Briarbrook and Mossport.
-  [[0,8280],[1950,8640],[3240,9290],[3998,9900],[3998,11420],[2890,12200],[2890,12770],[2690,13560],[3430,14400],[3430,16750],[2450,17610],[1650,19100],[1650,19200]]
 ]
 const crossings=[
   [10050,4650],[9000,9510],[10110,14910],[21140,4470],[21510,7200],[21630,13380],
@@ -1904,7 +1909,7 @@ function shore(x,y){
 function overWater(x,y){
   if(docks.some(([u,v,w,h])=>x>=u&&x<u+w*tileUnit&&y>=v&&y<v+h*tileUnit))return false
   if(crossings.some(([u,v])=>Math.abs(x-u)<160&&Math.abs(y-v)<52))return false
-  return shore(x,y)<0||distanceTo(rivers,x,y)<110||ready&&relief.depth(x,y)<0
+  return shore(x,y)<0||waterways.bank(x,y)<0||ready&&relief.depth(x,y)<0
 }
 function linePath(lines){
   const result=new Path2D()
@@ -1914,7 +1919,7 @@ function linePath(lines){
   }
   return result
 }
-const riverPath=linePath(rivers),roadPath=linePath(roads)
+const roadPath=linePath(roads)
 const cells=new Map(),groundCache=new Map(),CHUNK=640
 // Include both coordinates even when a camera shows negative shore cells.
 const chunkKey=(i,j)=>i+','+j
@@ -2414,7 +2419,6 @@ function buildLandscape(){
   trailSegments=segments(roads)
   for(const district of districts)connectTrails(district)
   gateSegments=segments([...gateTrails,...outposts.map(campTrail)])
-  streamSegments=segments(rivers)
 
   const rand=randomStream(75219),bins=new Map()
   const bin=(x,y)=>{
@@ -2422,7 +2426,7 @@ function buildLandscape(){
     if(!bins.has(id)){
       const ox=Math.floor(x/CHUNK)*CHUNK,oy=Math.floor(y/CHUNK)*CHUNK
       const near=s=>s.minX<ox+CHUNK+405&&s.maxX>ox-405&&s.minY<oy+CHUNK+405&&s.maxY>oy-405
-      bins.set(id,{reserved:[],roads:trailSegments.filter(near),paths:gateSegments.filter(near),water:streamSegments.filter(near)})
+      bins.set(id,{reserved:[],roads:trailSegments.filter(near),paths:gateSegments.filter(near),links:waterways.reaches.filter(near),bars:[]})
     }
     return bins.get(id)
   }
@@ -2443,10 +2447,10 @@ function buildLandscape(){
   for(const [x,y] of crossings)reserve(x,y,172,70)
   for(const s of setPieces)reserve(s.x,s.y,s.rx,s.ry)
   for(const {x,y} of dungeons)reserve(x,y-35,175,173)
-  function clear(x,y,r){
+  function clear(x,y,r,marine=false){
     if(shore(x,y)<r+28)return false
     const b=bin(x,y)
-    if(closestLine(b.water,x,y)<(r+136)*pixelScale||
+    if((!marine&&waterways.bank(x,y,b)<r+28)||
        closestLine(b.roads,x,y)<(r+55)*pixelScale||
        closestLine(b.paths,x,y)<(r+39)*pixelScale)return false
     for(const a of b.reserved)if(Math.abs(a.x-x)<a.w+r&&Math.abs(a.y-y)<a.h+r)return false
@@ -2500,18 +2504,9 @@ function buildLandscape(){
     for(let j=1;j<n;j++)specimen(name,x+48*j,y+rand()*44-22)
     reserveGroup()
   }
-  for(const line of rivers)for(let j=1;j<line.length;j++){
-    const [x,y]=line[j-1],[u,v]=line[j],length=Math.hypot(x-u,y-v)
-    for(let d=20;d<length;d+=116+rand()*214){
-      const side=rand()<.5?-101:101
-      const a=x+((u-x)*d-(v-y)*side)/length,b=y+((v-y)*d+(u-x)*side)/length
-      const bank=bin(a,b)
-      if(shore(a,b)>60&&closestLine(bank.water,a,b)>80*pixelScale&&closestLine(bank.roads,a,b)>120*pixelScale&&
-        !bank.reserved.some(r=>Math.abs(r.x-a)<r.w+20&&Math.abs(r.y-b)<r.h+20))prop('reeds',a,b,0)
-    }
-  }
+  waterways.dress()
 }
-let trailSegments,streamSegments,gateSegments
+let trailSegments,gateSegments
 function segments(lines){
   const result=[]
   for(const pts of lines)for(let j=1;j<pts.length;j++){
@@ -2848,7 +2843,7 @@ function flatChunk(i,j){
     return s.minX<(i+1)*CHUNK+165&&s.maxX>i*CHUNK-165&&s.minY<(j+1)*CHUNK+165&&s.maxY>j*CHUNK-165
   }
   const ponds=relief.lakes.filter(o=>o.l<(i+1)*CHUNK&&o.r>i*CHUNK&&o.t<(j+1)*CHUNK&&o.b>j*CHUNK)
-  const streams=streamSegments.filter(near),trails=trailSegments.filter(near),spurs=gateSegments.filter(near)
+  const streams=waterways.bins.get(key),trails=trailSegments.filter(near),spurs=gateSegments.filter(near)
   const townAreas=districts.map(d=>({l:d.x+16*d.l,r:d.x+16*d.r,t:d.y+16*d.t,b:d.y+16*d.b})).filter(z=>z.r>=x0&&z.l<=x0+size&&z.b>=y0&&z.t<=y0+size)
   const gates=districts.flatMap(d=>d.gates).filter(o=>
     o.x>=x0-52&&o.x<x0+size+52&&o.y>=y0-52&&o.y<y0+size+52)
@@ -2887,7 +2882,7 @@ function flatChunk(i,j){
         shades=junction
       }
     }
-    let bank=Math.min(coast?shore(x,y)*pixelScale:500,streams.length?closestLine(streams,x,y)-34:500)
+    let bank=Math.min(coast?shore(x,y)*pixelScale:500,streams?waterways.bank(x,y,streams)*pixelScale:500)
     if(bay)bank=Math.min(bank,country.depth(x,y)*pixelScale)
     for(const o of ponds)bank=Math.min(bank,relief.bank(o,x,y)*pixelScale)
     if(bank<10)bank+=Math.sin(X*.43+Y*.24)*.68+(jitter-1.5)*.52
@@ -2928,12 +2923,12 @@ function flatChunk(i,j){
   g.translate(-x0,-y0)
   function box(u,v,w,h,c){g.fillStyle=c;g.fillRect(u,v,w,h)}
   function outside(x,y,w,h){return x>x0+size||y>y0+size||x+w<x0||y+h<y0}
+  waterways.paint(streams,box)
   paintBasins(box,outside)
   paintHeights(box,outside)
   country.paint(box,x0,y0,size)
   treeBeds(x0,y0,size,box)
   for(const district of districts)drawDistrict(g,district,outside)
-  paintGateTrails(g,outside)
   function planks(x,y,w,h,vertical,bridge){
     if(outside(x-7,y-9,w+14,h+20))return
     box(x+1,y+3,w,h+5,'#20224165')
@@ -2979,6 +2974,7 @@ function flatChunk(i,j){
   }
   for(const [u,v,w,h] of docks)planks(Math.round(u*pixelScale),Math.round(v*pixelScale),Math.round(w),Math.round(h),h>w,false)
   relief.moorings(box,outside)
+  relief.blackwake(box,outside,g)
   for(const [u,v] of crossings)planks(Math.round(u*pixelScale)-50,Math.round(v*pixelScale)-17,100,34,false,true)
   paintSetPieces(g,x0,y0,size)
   groundCache.set(key,tile)
@@ -3562,30 +3558,25 @@ function drawEffects(now){
     }
   }
 }
-// Space the glints along the current, including the long straight stretches.
+// Glints follow the local tangent of each reach. Lake glints bob in place.
 const riverSparkles=[]
-for(const line of rivers){
-  for(let i=1;i<line.length;i++){
-    const [x,y]=line[i-1],[u,v]=line[i],n=Math.ceil(Math.hypot(u-x,v-y)/91)
-    for(let j=0;j<n;j++){
-      const a=x+(u-x)*j/n,b=y+(v-y)*j/n
-      if(!overWater(a,b))continue
-      riverSparkles.push([a,b,riverSparkles.length*57.23])
-    }
-  }
-}
 function drawCurrent(now){
-  for(const [x,y,phase] of riverSparkles){
+  waterways.rapids(now)
+  for(const [x,y,phase,a=0,b=0] of riverSparkles){
     if(Math.abs(x-p.x)>W/2+135||y<p.y-groundEnd-50||y>p.y+front+46)continue
     anchor({x,y})
     for(let i=0;i<3;i++){
       const t=phase+i*7.5
-      const u=x+Math.sin(t)*76+Math.cos(t+now/560)*7,v=y+Math.sin(t*3)*28
+      const flow=((now/36+t*94)%94)-47
+      const u=x+Math.sin(t)*76+Math.cos(t+now/560)*7+a*flow,v=y+Math.sin(t*3)*28+b*flow
       const s=Math.sin(t+now/440)
       if(s<-.6||!overWater(u,v))continue
+      const alpha=ctx.globalAlpha
+      if(a||b)ctx.globalAlpha=alpha*Math.min(1,(47-Math.abs(flow))/12)
       ctx.fillStyle=s>.65?'#96ffff':'#6de4ffc0'
       ctx.fillRect(u-3,v,9+8*s,2.5);ctx.fillRect(u+9+8*s,v-2.5,6,2.5)
       sparkle(u,v,Math.max(0,s)*9,'#f1ffff')
+      ctx.globalAlpha=alpha
     }
   }
 }
@@ -3613,6 +3604,7 @@ function drawScene(now){
   $('locality').hidden=false
   drawGround(now)
   drawCurrent(now)
+  relief.portcullises()
   if(target){
     anchor(target)
     ctx.strokeStyle='#fffac6';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(target.x,target.y,18+Math.sin(now/120)*3,8,0,0,TAU);ctx.stroke()
@@ -3967,7 +3959,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
       }
     }
     relief.chart(g)
-    routes(riverPath,[['#8d704886',230],['#efda8d',210],['#e5ffff',175],['#4cc8cf',154],['#3398c0',94]])
+    waterways.chart(g)
     // Fine paths branch off the highways and lead to individual gates.
     routes(linePath(gateTrails),[['#774832a1',43],['#ffe6a7',24]])
     routes(roadPath,[['#59472abd',86],['#af724d',68],['#ffd888',50],['#ffefbc',27]])
@@ -6093,18 +6085,11 @@ function foeSprite(d,role){
   if(!spriteCache.has(key))spriteCache.set(key,(d.id<10?depthSpriteA:depthSpriteB)(d.id,role))
   return spriteCache.get(key)
 }
-// Spurs branch off the main roads. The two north-facing approaches bend
-// around the perimeter so the last few steps always meet a south-facing door.
-const gateJunctions=[
-  [4500,11551],[7286,10178],[15991,9996],[12090,6901],[8068,3939],
-  [13191,5339],[1297,14394],[13665,16252],[12479,3278],[8730,14910],
-  [18600,9160],[15537,13576],[17860,1841],[19666,4106],[26500,15766],
-  [20164,13279],[22391,17312],[26574,9032],[23227,6552]
-]
-const gateTrails=[]
+// Only the short approach below the town appears on the street map.
+// Other ruins still require local discovery.
+const gateTrails=[[[4300,11486],[4300,11525],[4354,11539],[4430,11532],[4500,11498]]]
 // Keep save, loot and artwork IDs stable while moving the two entrances.
 ;[gateCoords[3],gateCoords[17]]=[gateCoords[17],gateCoords[3]]
-;[gateJunctions[3],gateJunctions[17]]=[gateJunctions[17],gateJunctions[3]]
 const homeRange=(x,y)=>Math.hypot(x-towns[0][0],y-towns[0][1])
 const frontier=gateCoords.map(([x,y],id)=>({id,r:homeRange(x,y)})).sort((a,b)=>a.r-b.r)
 frontier.forEach(({id},i)=>dungeons[id].level=[1,4,7,10,13,16,19,22,25,28,31,34,37,40,43,46,49,52,56,60][i])
@@ -6124,39 +6109,12 @@ function setupGates(){
     Object.assign(d,{x,y,spell,pattern,tint,total:plan.replaceAll('.','').length,
       sigils:plan.split('R').length-1,chests:plan.split('T').length-1})
     if(d.id===19){art.gate19=art.keep;continue}
-    const junction=gateJunctions[d.id]
-    const line=[[x,y+25],[x,y+91]]
-    if(d.id===5||d.id===16)line.push([x-172,y+91],[x-172,y-151])
-    line.push(junction)
     art['gate'+d.id]=dungeonGate(d)
-    const gate=prop('gate'+d.id,x,y,0)
-    gate.inTown=true;d.prop=gate
     townBlocks.push({x0:x-110,x1:x+110,y0:y-108,y1:y+8})
   }
 }
 function nearGate(x,y){
   return dungeons.some(d=>Math.abs(d.x-x)<195&&y>d.y-216&&y<d.y+154)
-}
-function paintGateTrails(g,outside){
-  for(const d of dungeons){
-    continue
-    const x=Math.round(d.x*pixelScale),y=Math.round(d.y*pixelScale)
-    if(outside(x-57,y-45,114,95))continue
-    // The landing and worn stepping stones share the terrain pixel grid.
-    const box=(u,v,w,h,c)=>{g.fillStyle=c;g.fillRect(x+u,y+v,w,h)}
-    const rand=randomStream(5624+d.id)
-    for(let i=0;i<4;i++)box(-37-i,-18+i,74+i*2,23,'#2c213635')
-    for(let i=0;i<3;i++){
-      box(-19-i*2,2+i*4,38+i*4,5,'#513944')
-      box(-18-i*2,2+i*4,36+i*4,3,'#b68462')
-      box(-18-i*2,2+i*4,36+i*4,1,'#ffe1a1')
-    }
-    for(let j=0;j<4;j++)for(let i=0;i<3;i++){
-      if(j>1&&rand()<.25)continue
-      const u=-14+i*10+Math.floor(rand()*4),v=17+5*j+Math.floor(rand()*2)
-      box(u,v,7,3,'#62414163');box(u+1,v-1,6,2,'#fde2aea0')
-    }
-  }
 }
 function gateStep(d){return {x:d.x,y:d.y+46}}
 function nearestGate(){
@@ -9304,8 +9262,8 @@ function victoryPanel(finale){
   const {d,run}=delve
   const text=finale?'<p>The curse over Nightspire lifts. In Briarbrook, Father watches the first sunlight reach the well.</p>'+(storyReady(2)?'<p>Return to Captain Fern in Rosehaven for your reward.</p>':''):''
   show(finale?'The dawn returns':'Dungeon cleared','<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+' defeated</b><br><small>'+d.name+' · Clear '+p.clears[d.id]+'</small></div></div>'+text+
-    '<p>Walk near the spoils to collect them. Any unclaimed loot will wait outside the gate.</p><small>'+run.kills+' foes · '+run.xp+' XP · '+run.found+'/'+d.chests+' vaults opened</small>'+
-    '<p><button class="gold" onclick="resume()">Gather loot</button><button onclick="leaveRun()">Return outside</button><button onclick="relicBag()">Relics</button></p>','')
+    '<p>Walk near the spoils to collect them. Any unclaimed loot will wait outside the gate.</p><small>'+run.kills+(run.kills===1?' foe':' foes')+' · '+run.xp+' XP · '+run.found+'/'+d.chests+' vaults opened</small>'+
+    '<div class="reward-actions"><button class="gold" onclick="resume()">Gather loot</button><button onclick="leaveRun()">Return outside</button><button onclick="relicBag()">Relics</button></div>','')
 }
 function runPause(){
   if(delve?.run.cave!=null)return keeperMenu()
@@ -10617,7 +10575,7 @@ function setupOutposts(){
         const u=(a-x)/length,v=(b-y)/length,home={x:x+k*u,y:y+k*v}
         if([...towns.map(at),...traders].some(t=>dist(home,t)<1100))continue
         if(outposts.some(o=>dist(o,home)<410)||dungeons.some(o=>dist(o,home)<375))continue
-        if(distanceTo(rivers,home.x,home.y)<455||shore(home.x,home.y)<340)continue
+        if(waterways.clearance(home.x,home.y)<345||shore(home.x,home.y)<340)continue
         options.push({...home,home,u,v})
       }
     }
@@ -13186,10 +13144,6 @@ function discoverTick(){
 }
 const preDiscoverUpdate=update
 update=function(now,dt){discoverTick();preDiscoverUpdate(now,dt)}
-function syncGates(){
-  for(const d of dungeons)if(d.prop&&d.id!==19)d.prop.img=isFound(d.id)?'gate'+d.id:'hid'+d.id
-}
-setInterval(syncGates,250)
 
 // The survey grid is shared by the ground, elevation, collision and the atlas.
 // The outlines below are in hundreds of world units, ordered from back to
@@ -13293,14 +13247,16 @@ const country=(()=>{
       if(!grid[k])continue
       const x=(k%N+.5)*U,y=(floor(k/N)+.5)*U
       if(grid[k]===water&&shore(x,y)<95)continue
-      if(!clear(x,y,grid[k]===water?105:78))grid[k]=0
+      // Let rivers empty into the bay without an intervening strip of sand.
+      const marine=grid[k]===water
+      if(!clear(x,y,marine?105:78,marine))grid[k]=0
     }
     // A sheltered river mouth may join a bay. Leave bridge approaches,
     // camps and roads intact while removing offshore pinholes.
     for(let k=0;k<grid.length;k++){
       const x=(k%N+.5)*U,y=(floor(k/N)+.5)*U
       if(!grid[k]&&shore(x,y)<140&&dirs.filter(d=>grid[k+d]===water).length>=3&&
-        distanceTo(roads,x,y)>250&&distanceTo(rivers,x,y)>170)grid[k]=water
+        distanceTo(roads,x,y)>250)grid[k]=water
     }
     // Remove slivers where protected areas slice through a contour.
     for(let k=0;k<grid.length;k++){
@@ -13704,7 +13660,11 @@ const relief=(()=>{
   }
   function rear(s,x){
     const y=roadY(s,x)
-    if(s.alcove)return y
+    if(s.alcove){
+      const u=x-s.gate.x
+      if(s.stair)return y-bevel(u,282,502,51)+bevel(u,525,785,44)
+      return y-bevel(Math.abs(u),122,306,39)
+    }
     if(s.name==='Briar Ridge')return y-65-bevel(x,5430,6030,134)-bevel(x,6080,6720,54)
     const width=s.r-s.l
     const offset=width>1280?bevel(x,s.l+width*.34,s.l+width*.81,86):0
@@ -13721,7 +13681,7 @@ const relief=(()=>{
   function add(s,reserve){
     landforms.push(s)
     const {l,r,t,b}=s
-    reserve((l+r)/2,(t+b)/2,(r-l)/2+24,(b-t)/2+27)
+    reserve?.((l+r)/2,(t+b)/2,(r-l)/2+24,(b-t)/2+27)
     for(let i=floor(l/CHUNK);i<=floor(r/CHUNK);i++)
       for(let j=floor(t/CHUNK);j<=floor(b/CHUNK);j++){
         const k=chunkKey(i,j)
@@ -13784,14 +13744,32 @@ const relief=(()=>{
         prop('reeds',x+i*w*.79,y+h*.51,0)
       }
     }
+    // The south bank carries Briarbrook from the square to the stairs.
+    // The quays and the bottom of the outfall stay at river level.
     for(const d of dungeons){
-      if([0,5,12,16,19].includes(d.id))continue
-      const {x,y}=d
-      const s={x:x-325,y:y-8,l:x-325,r:x+325,t:y-460,b:y+20,
-        slope:0,h:0,back:145,run:220,alcove:true}
-      add(s,reserve)
-      for(const side of [-1,1]){
-        wall(x+side*182-70,y-136,x+side*182+70,y-71,'face')
+      if(d.id===19)continue // Nightspire has its own curtain wall.
+      if(d.id===16){
+        // Use a real dock so the gangway stays walkable above the tidal inlet.
+        docks.push([(round(d.x/T)-14)*T,round(d.y/T)*T,28,36])
+        continue
+      }
+      const {x,y}=d,town=d.id===0
+      const s={x,y:y+52,l:x-325,r:x+325,t:y-460,b:y+82,
+        slope:0,h:0,back:112,run:178,alcove:true,gate:d}
+      if(town)Object.assign(s,{l:4100,r:5160,t:9870,back:96,run:92,stair:4500,name:'Briarbrook'})
+      if(d.id===5)s.l=x-249
+      if(d.id===12)s.r=x+266
+      add(s,town?null:reserve)
+      if(town){
+        reserve(4560,11320,460,192)
+        steps.push({x:s.stair,y:rear(s,s.stair)-97})
+      }
+      // Match each section of the lip, leaving the street open.
+      for(let a=s.l+54;a<s.r-54;){
+        const b=Math.min(s.r-54,a+24,a<s.stair-58?s.stair-58:Infinity)
+        const mid=(a+b)/2,cy=rear(s,mid)-97
+        if(!s.stair||Math.abs(mid-s.stair)>=58)wall(a-1,cy-33,b+1,cy+33,'face')
+        a=b
       }
     }
     for(const [i,[id]] of seals.entries()){
@@ -13811,6 +13789,10 @@ const relief=(()=>{
       const narrow=smooth((254-Math.abs(x-end))/149)
       const k=narrow+(broad-narrow)*smooth((s.b-y-176)/200)
       return k*s.h*smooth((y-s.t)/(s.h*2.37))*smooth((s.b-y-54)/122)
+    }
+    if(s.alcove&&s.stair){
+      const k=smooth((x-s.l)/s.run)*smooth((s.r-x)/275)
+      return k*s.back*smooth((y-s.t)/248)*smooth((rear(s,x)-63-y)/68)
     }
     const k=smooth(Math.min(x-s.l,s.r-x)/s.run)
     const d=y-edge(s,x)
@@ -13979,7 +13961,8 @@ const relief=(()=>{
         if(fade<.01)continue
         if(s.back){
           const cliff=rear(s,x)-97
-          face(cliff-34*fade,cliff+34*fade,ascent(s,x),x-5744)
+          if(s.alcove&&Math.abs(x-s.stair)<58)face(cliff-34,cliff+34,true,x-s.stair)
+          else face(cliff-34*fade,cliff+34*fade,ascent(s,x),x-5744)
         }
         if(s.h){
           const side=x-s.stair
@@ -13991,9 +13974,93 @@ const relief=(()=>{
       }
     }
     g.putImageData(data,0,0)
+    // Imprint the masonry on the projected rock, before any actors or trees.
+    for(const s of list)if(s.gate)portal(g,s.gate,x0,v0,size)
     cache.set(key,tile)
     if(cache.size>40)cache.delete(cache.keys().next().value)
     return tile
+  }
+  // Both gate jambs extend into the retaining wall. Relative coordinates
+  // are native pixels measured from the sill, also used for tap targeting.
+  function portal(g,d,x0,v0,size){
+    const x=round(d.x/T)-x0,y=round(projectedY(d.x,d.y)/T)-v0
+    if(x<-74||x>size+74||y<-22||y>size+70)return
+    const palette=stone[region(d.x,d.y)]||stone[7]
+    const slate=['#2b2339','#4b425c','#736786','#aba1a2','#eddaab']
+    const foundation=d.id===0?slate:palette
+    const [ink,shade,base,mid,light]=foundation
+    const box=(u,v,w,h,c)=>{g.fillStyle=c;g.fillRect(x+u,y+v,w,h)}
+    const masonry=[0,1,2,3,9,10,11,12,13,14,15,17].includes(d.id)
+    for(const side of [-1,1]){
+      const block=(u,v,w,h,c)=>box(side<0?-u-w:u,v,w,h,c)
+      for(let i=0;i<3;i++){
+        const h=(masonry?32:20)-i*7
+        const u=23+i*9
+        block(u,-h+1,12,h+2,'#23192f66')
+        if(!masonry)continue
+        block(u,-h,10,h,ink)
+        for(let j=0;j<h-1;j+=6){
+          block(u+1,-h+j+1,8,5,shade)
+          block(u+1,-h+j+1,7,4,base)
+          block(u+1,-h+j+1,7,1,mid)
+        }
+        block(u-1,-h-2,12,4,ink);block(u,-h-1,10,2,mid);block(u,-h-1,10,1,light)
+      }
+      // Rubble and chipped footing fade into the grass, snow or sand.
+      for(let i=0;i<16;i++){
+        const seed=groundHash(i,side,d.id+55),u=16+seed%39,v=(seed>>8)%10
+        const w=2+seed%5
+        block(u,v,w,2,ink+'66')
+        block(u,v-1,w-1,1,i%3?mid:light)
+      }
+    }
+    for(let j=0;j<3;j++){
+      const w=14+j*2
+      box(-w,j*3,w*2,4,ink)
+      box(1-w,j*3,w*2-2,2,base)
+      box(1-w,j*3,w*2-2,1,light)
+      box(4-w+j*9,j*3,1,2,shade)
+    }
+    for(let j=0;j<3;j++)for(let i=-1;i<=1;i++){
+      const seed=groundHash(i,j,d.id)
+      if((seed%4)<j)continue
+      const a=i*10-4+seed%3,b=11+j*4+seed%2
+      box(a,b,8,3,ink+'66');box(a,b-1,7,2,light+'be')
+    }
+    g.drawImage(art['gate'+d.id],x-40,y-64)
+  }
+  // The wreck is half-buried at the end of a scoured tidal channel.
+  function blackwake(box,outside,g){
+    const d=dungeons[16],u=round(d.x/T),v=round(d.y/T)
+    if(outside(u-61,v-64,122,72))return
+    for(const side of [-1,1]){
+      for(let j=0;j<3;j++){
+        const x=u+side*(39+5*j),y=v+1-j*7
+        box(x-6,y,14,2,'#9effef');box(x-2,y-11,5,12,'#4e2d36')
+        box(x-1,y-10,2,10,'#b6693e');box(x-2,y-11,5,2,'#fcd287')
+        box(x-3,y-7,7,1,'#ffcf82')
+      }
+    }
+    g.drawImage(art.gate16,u-40,v-64)
+  }
+  function portcullises(){
+    for(const d of dungeons){
+      if(isFound(d.id)||Math.abs(d.x-p.x)>W+140||Math.abs(d.y-p.y)>groundEnd+front+420)continue
+      anchor(d)
+      const rect=(x,y,w,h,c)=>{
+        ctx.fillStyle=c
+        ctx.fillRect(d.x+x*T,d.y+y*T,w*T,h*T)
+      }
+      rect(-9,-18,18,13,'#17142b')
+      for(let i=-7;i<=7;i+=4){
+        rect(i,-20,3,15,'#24233b')
+        rect(i,-20,1,14,'#80869b')
+      }
+      rect(-10,-12,20,4,'#252438')
+      rect(-9,-12,18,1,'#a1a1af')
+      rect(-3,-13,6,6,'#6c3931');rect(-2,-13,4,4,'#ffcc68')
+      rect(-1,-12,2,2,'#6c3931')
+    }
   }
   // Roots, sea rocks and ice plug the entrance until its town errand
   // is turned in. A previous trip always preserves the route back.
@@ -14099,14 +14166,14 @@ const relief=(()=>{
   function plant(){
     const rnd=randomStream(2568)
     function grow(x,y,kind,size,space=76){
-      if(country.at(x,y)||country.landing(x,y)||occupied(x,y,space)||depth(x,y)<36||shore(x,y)<140||distanceTo(rivers,x,y)<156||
+      if(country.at(x,y)||country.landing(x,y)||occupied(x,y,space)||depth(x,y)<36||shore(x,y)<140||waterways.bank(x,y)<46||
          distanceTo(roads,x,y)<100||closestLine(gateSegments,x,y)*T<65)return
       if(towns.some(t=>Math.abs(t[0]-x)<750&&Math.abs(t[1]-y)<647)||
         [...outposts,...expeditionBosses,...grottos].some(o=>Math.abs(o.x-x)<200&&Math.abs(o.y-y)<160)||
         [...errands,...ruins,...treasures].some(([a,b])=>Math.abs(a-x)<139&&Math.abs(b-y)<120)||
-        steps.some(o=>Math.abs(o.x-x)<103&&Math.abs(o.y-y)<195)||
+        steps.some(o=>Math.abs(o.x-x)<140&&Math.abs(o.y-y)<195)||
         setPieces.some(o=>Math.abs(o.x-x)<o.rx+75&&Math.abs(o.y-y)<o.ry+88)||
-        dungeons.some(o=>Math.abs(o.x-x)<144&&Math.abs(o.y-y)<168))return
+        dungeons.some(o=>Math.abs(o.x-x)<173&&Math.abs(o.y-y)<168))return
       if(terraces.some(([a,b,w,h])=>x>a-70&&x<a+w*T+70&&y>b-56&&y<b+h*T+115)||
          terrainPools.some(o=>Math.abs(o.x-x)<o.w*T/2+48&&Math.abs(o.y-y)<o.h*T/2+55))return
       const zone=region(x,y)
@@ -14117,6 +14184,7 @@ const relief=(()=>{
       solid(o)
     }
     for(const s of landforms){
+      if(s.alcove&&s.stair)continue
       if(s.vertical){
         for(const sign of [-1,1])for(let y=s.t+100;y<s.b-120;y+=84+rnd()*84){
           const x=roadX(s,y)+sign*(123+rnd()*68)
@@ -14164,7 +14232,230 @@ const relief=(()=>{
       }
     }
   }
-  return {stone,rock,moorings,shorePaths,plant,occupied,solid,build,z,inverse,project,depth,bank,lakes,landforms,steps,label,chart,seals,barriers,locked,sync,inspect,guide,blockedNear,sealsAt}
+  return {stone,rock,blackwake,portcullises,moorings,shorePaths,plant,occupied,solid,build,z,inverse,project,depth,bank,lakes,landforms,steps,label,chart,seals,barriers,locked,sync,inspect,guide,blockedNear,sealsAt}
+})()
+
+// Knots are [world x, world y, channel radius]. Narrow necks coincide with
+// bridge abutments. Keep the quay side of each town close to its old pilings.
+const waterways=(()=>{
+  const courses=[
+    [[9600,0,179],[9390,700,94],[9349,1270,101],[9140,2060,156],[9150,2560,118],
+     [9590,3090,87],[9740,3630,163],[10035,4150,116],[10050,4650,109],[10010,5130,83],
+     [9480,5520,140],[9100,6140,89],[8300,7000,154],[8610,7710,108],[8690,8290,193],
+     [9000,8900,91],[9000,9510,106],[9010,10030,116],[8580,10500,173],[8540,10960,91],
+     [8090,11670,151],[8560,12100,95],[8636,12420,99],[8700,12780,111],[9290,13140,175],
+     [9660,13820,95],[10060,14190,115],[10110,14910,109],[10010,15580,93],[9540,16230,197],
+     [8990,16590,117],[8530,17490,145],[8673,18090,104],[9010,18800,185],[8970,19200,236]],
+    [[21900,0,168],[21580,560,121],[21432,1220,101],[21160,1840,139],[21290,2470,97],
+     [21005,3240,183],[21210,3830,129],[21140,4470,105],[21180,5180,91],[21460,5710,151],
+     [21370,6270,121],[21510,7200,99],[21490,7880,126],[21900,8510,97],[21965,9140,186],
+     [22540,9880,128],[22275,10560,101],[22192,11060,98],[22070,11640,149],[21610,12500,90],
+     [21630,13380,104],[21580,13920,109],[20810,14240,174],[20410,14870,89],[19820,15360,147],
+     [19675,15900,135],[19814,16680,102],[19760,17340,123],[20030,17900,178],[19860,18500,94],[19950,19200,220]],
+    [[0,8280,200],[630,8540,142],[1370,8470,100],[2010,8660,182],[2510,9090,99],
+     [3260,9270,139],[3880,9700,118],[3998,10140,99],[3998,10650,110],[3990,11090,117],
+     [3940,11400,151],[3700,11690,103],[3270,11810,154],[2940,12120,98],[2890,12360,103],
+     [2910,12750,85],[2680,13430,175],[2880,13990,136],[3420,14510,104],[3430,15200,107],
+     [3425,15630,108],[3430,16080,110],[3430,16480,110],[3270,16940,186],[2700,17210,125],
+     [2310,17800,96],[1780,18200,159],[1650,19200,223]],
+    // Outfall below the western sluice and the inlet around Blackwake Hold.
+    [[4210,11455,13],[4177,11485,17],[4130,11490,24],[4055,11525,39],[3960,11528,64]],
+    [[22548,17695,65],[22451,17700,112],[22333,17744,87],[22293,17849,63],[22360,18025,138]]
+  ]
+  // In wider pools the flow splits around a low grassy bar.
+  const islands=[[8684,8280,51,111],[9565,16215,59,82],[21005,3230,52,96],
+                 [21973,9130,53,112],[2010,8650,94,42],[2680,13420,42,83],[3270,16940,62,60]]
+  const bins=new Map(),reaches=[],T=tileUnit
+  const {round,floor,sqrt,min,max,abs,sin,cos}=Math
+  function spline(a,b,c,d,t){
+    return b+.5*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(3*(b-c)+d-a)))
+  }
+  function bucket(key){
+    if(!bins.has(key))bins.set(key,{links:[],bars:[],details:[]})
+    return bins.get(key)
+  }
+  function index(x,y,w,h,field,obj){
+    for(let i=floor((x-w)/CHUNK);i<=floor((x+w)/CHUNK);i++)
+      for(let j=floor((y-h)/CHUNK);j<=floor((y+h)/CHUNK);j++)
+        bucket(chunkKey(i,j))[field].push(obj)
+  }
+  for(const [id,knots] of courses.entries()){
+    const line=[knots[0]]
+    for(let i=1;i<knots.length;i++){
+      const a=knots[max(i-2,0)],b=knots[i-1],c=knots[i],d=knots[min(i+1,knots.length-1)]
+      const n=Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/74)
+      for(let j=1;j<=n;j++)line.push(b.map((v,k)=>spline(a[k],v,c[k],d[k],j/n)))
+    }
+    const chain=segments([line])
+    chain.forEach((s,i)=>{
+      const radius=line[i][2],delta=line[i+1][2]-radius
+      const reach=max(radius,radius+delta)+55
+      Object.assign(s,{radius,delta,id})
+      index(s.x+s.dx/2,s.y+s.dy/2,abs(s.dx)/2+reach,abs(s.dy)/2+reach,'links',s)
+    })
+    reaches.push(...chain)
+  }
+  // The submerged shelf extends farther along an island's long axis.
+  // Keep it in neighboring chunks until even the deepest bed wins.
+  for(const o of islands){
+    const scale=1+240/min(o[2],o[3])
+    index(o[0],o[1],o[2]*scale,o[3]*scale,'bars',o)
+  }
+
+  // Signed shore distance in world units. The same value drives water
+  // contact, wading depth, planting clearance and the cached terrain.
+  function bank(x,y,list=bins.get(cell(x,y))){
+    if(!list)return Infinity
+    let best=Infinity
+    for(const s of list.links){
+      const u=x-s.x,v=y-s.y,t=clamp((u*s.dx+v*s.dy)*s.k,0,1)
+      const dx=u-t*s.dx,dy=v-t*s.dy
+      best=min(best,sqrt(dx*dx+dy*dy)-s.radius-s.delta*t)
+    }
+    if(best>49)return best
+    for(const [a,b,w,h] of list.bars){
+      const u=(x-a)/w,v=(y-b)/h
+      best=max(best,(1-sqrt(u*u+v*v))*min(w,h))
+    }
+    // Irregular shelves and tiny scallops on both banks.
+    return best+sin(x*.031+y*.017)*5+sin(y*.038-x*.009)*4+cos(x*.014-y*.012)*6
+  }
+  // Chunks contain just enough river for rasterizing the shore. Large
+  // placement queries (trees, traders, etc.) also need more distant reaches.
+  function clearance(x,y){
+    return bank(x,y,{links:reaches,bars:[]})
+  }
+  function chart(g){
+    for(const [extra,ink] of [[31,'#916547'],[19,'#fede98'],[4,'#d6fff5'],[-7,'#4cc8cf'],[-46,'#3398c0']]){
+      g.strokeStyle=ink
+      for(const s of reaches){
+        g.lineWidth=max(2,2*(s.radius+s.delta*.5+extra))
+        g.beginPath();g.moveTo(s.x,s.y);g.lineTo(s.x+s.dx,s.y+s.dy);g.stroke()
+      }
+    }
+    for(const [x,y,w,h] of islands){
+      g.beginPath();g.ellipse(x,y,w,h,0,0,TAU);g.fillStyle='#8ade76'
+      g.strokeStyle='#ffe295';g.lineWidth=16;g.stroke();g.fill()
+    }
+  }
+  // Seed small groups along the water's edge. Sample the actual shoreline
+  // so the plants stay in the shallows even around tight bends.
+  const ripples=[]
+  function dress(){
+    const rand=randomStream(6845)
+    function add(kind,x,y){
+      const u=round(x/T),v=round(y/T)
+      const seed=groundHash(u,v,741)
+      index(u*T,v*T,90,80,'details',{kind,u,v,seed})
+    }
+    for(const s of reaches){
+      const f=sqrt(s.k),a=s.dx*f,b=s.dy*f
+      const {x,y,radius:r}=s
+      if(s.id===3){
+        ripples.push({x,y,a,b})
+        continue
+      }
+      if(s.id===4||shore(x,y)<70)continue
+      if(bank(x,y)<-23)riverSparkles.push([x,y,rand()*TAU,a,b])
+      if(rand()<.36)continue
+      const side=rand()<.5?1:-1
+      const u=x-b*side*r,v=y+a*side*r
+      const d=bank(u,v)
+      if(abs(d)>39||distanceTo(roads,u,v)<110||docks.some(([l,t,w,h])=>
+        u>l-70&&u<l+w*T+70&&v>t-80&&v<t+h*T+65))continue
+      const zone=region(u,v),roll=rand()
+      const stone=zone===3||zone===6||zone===4
+      const kind=roll<(stone?.52:.24)?'rocks':roll<.61?'reed':roll<.88?'pads':'gravel'
+      const offset=d+(kind==='pads'?42:kind==='rocks'?26:kind==='reed'?7:-9)
+      const px=u+side*b*offset,py=v-side*a*offset
+      if(kind==='reed'){
+        prop('reeds',px,py,43+floor(rand()*23),0,side<0)
+        if(rand()<.42)prop('reeds',px+a*32,py+b*32,37,0,side>0)
+      }else if(kind==='pads'){
+        if(!stone&&bank(px,py)<-22)add(kind,px,py)
+      }else add(kind,px,py)
+      // Occasional midstream stones split the current into white ripples.
+      if(kind==='rocks'&&r>115&&rand()<.58){
+        const rx=x-b*side*52,ry=y+a*side*52
+        if(bank(rx,ry)<-42){
+          add('rocks',rx,ry)
+          ripples.push({x:rx,y:ry,a,b})
+        }
+      }
+    }
+    for(const [a,b] of islands){
+      const z=region(a,b)
+      prop(z===3?'fir':z===6?'haunted':z===4?'palm':'bush',a,b,z===3||z===6||z===4?95:54)
+      prop('reeds',a+22,b+34,47)
+      add('rocks',a-39,b+6)
+    }
+  }
+  function paint(list,box){
+    if(!list)return
+    for(const {kind,u,v,seed} of list.details){
+      const rand=randomStream(seed),snow=region(u*T,v*T)===3
+      const dot=(x,y,w,h,c)=>box(u+x,v+y,w,h,c)
+      function oval(x,y,w,h,c){
+        for(let j=-h;j<=h;j++){
+          const m=round(w*sqrt(1-(j/(h+.19))**2))
+          dot(x-m,y+j,m*2+1,1,c)
+        }
+      }
+      if(kind==='pads'){
+        for(let n=0;n<5;n++){
+          const x=n?floor(rand()*23)-11:0,y=n?floor(rand()*15)-7:0
+          const r=n?2+floor(rand()*3):5
+          if(bank((u+x)*T,(v+y)*T)>-12)continue
+          oval(x,y+1,r,2,'#206282')
+          oval(x,y,r,2,'#1c8769');oval(x-1,y-1,r-1,1,'#6ccd59')
+          dot(x-r+1,y-2,r-1,1,'#ceec70')
+          dot(x,y,r,1,'#258e8b')
+          if(!n&&seed%3){
+            dot(x-2,y-4,5,3,'#dc4c75');dot(x-3,y-5,2,2,'#ff9faa')
+            dot(x+1,y-5,2,2,'#ffd8d4');dot(x-1,y-6,2,3,'#fff1df');dot(x-1,y-3,2,1,'#ffd56e')
+          }
+        }
+      }else if(kind==='rocks'){
+        for(let n=0;n<3;n++){
+          const x=n?floor(rand()*23)-11:0,y=n?floor(rand()*12)-4:0
+          const w=n?2+floor(rand()*3):5+seed%5
+          const wet=bank((u+x)*T,(v+y)*T)<-5
+          const h=round(w*.58)
+          oval(x,y+1,w+1,2,wet?'#1e699e':'#24564f6a')
+          oval(x,y-h+1,w,h,'#334663')
+          oval(x,y-h,w-1,h-1,'#577783')
+          oval(x-1,y-h-1,w-2,max(0,h-2),snow?'#d6efff':'#8ea99d')
+          dot(x-w+2,y-h*2+1,w,1,snow?'#ffffff':'#dae3be')
+          if(wet){
+            dot(x-w-2,y,3,1,'#e8ffff');dot(x+w-1,y,4,1,'#bcfaff')
+            dot(x-2,y+2,w,1,'#73dfea')
+          }
+        }
+      }else{
+        for(let n=0;n<14;n++){
+          const x=floor(rand()*30)-15,y=floor(rand()*15)-7,w=1+floor(rand()*3)
+          const d=bank((u+x)*T,(v+y)*T)
+          if(abs(d)>23)continue
+          dot(x,y,w+1,2,d<0?'#368ea9':'#967253')
+          dot(x,y,w,1,d<0?'#8adfd6':'#ffe9a6')
+        }
+      }
+    }
+  }
+  function rapids(now){
+    for(const o of ripples){
+      if(abs(o.x-p.x)>W||abs(o.y-p.y)>groundEnd+front)continue
+      anchor(o)
+      for(let i=0;i<5;i++){
+        const t=(now/1250+i*.2)%1,side=(i%2?1:-1)*(18+t*17)
+        const x=o.x+o.a*t*52-o.b*side,y=o.y+o.b*t*52+o.a*side
+        if(!overWater(x,y))continue
+        ctx.fillStyle=t<.5?'#d6fff6':'#8fe8ef'
+        ctx.fillRect(x,y,12-t*9,T)
+      }
+    }
+  }
+  return {bank,chart,dress,paint,rapids,bins,clearance,reaches,islands}
 })()
 
 // ---------------------------------------------------------------------------
@@ -14175,7 +14466,7 @@ const setPieces=[]
 function sampleOk(x,y){
   if(x<900||y<900||x>WORLD_W-900||y>WORLD_H-900)return false
   if(region(x,y)<0||overWater(x,y)||shore(x,y)<420)return false
-  if(distanceTo(roads,x,y)<260||distanceTo(rivers,x,y)<420)return false
+  if(distanceTo(roads,x,y)<260||waterways.clearance(x,y)<310)return false
   if(towns.some(t=>Math.hypot(x-t[0],y-t[1])<1500))return false
   if(gateCoords.some(g=>Math.hypot(x-g[0],y-g[1])<750))return false
   if(outposts.some(o=>Math.hypot(x-o.x,y-o.y)<650))return false
@@ -14366,7 +14657,7 @@ function resetTravel(){
 function surface(o){
   if(!overWater(o.x,o.y))return 'land'
   if(p.voyage?.boat)return 'boat'
-  const depth=Math.max(-relief.depth(o.x,o.y),-shore(o.x,o.y),110-distanceTo(rivers,o.x,o.y))
+  const depth=Math.max(-relief.depth(o.x,o.y),-shore(o.x,o.y),-waterways.bank(o.x,o.y))
   return depth<33?'wade':'swim'
 }
 function travelTick(now,dt){
@@ -14728,9 +15019,17 @@ function keeperVictory(e){
 }
 function keeperMenu(){
   const {d,run}=delve
-  const body=run.done?'<p>'+d.foes[3]+' has opened the tunnel.</p><b>'+run.xp+' XP</b><p>'+(groundLoot().length?'<small>Walk near the loot here or at the exit.</small><button class="gold" onclick="resume()">Gather loot</button>':'')+'<button onclick="finishKeeper(true)">North exit</button><button onclick="finishKeeper(false)">Grotto</button></p>':
-    '<p>'+d.foes[3]+' · Lv '+d.level+' · '+d.spell+'</p><small>Dodge with the hotbar. Retreating resets the fight and keeps the seal open.</small><p><button class="gold" onclick="resume()">Fight</button><button onclick="finishKeeper(false)">Retreat</button></p>'
-  show(run.done?'Tunnel unlocked':d.name,body+'<button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button>','')
+  const loot=run.done&&groundLoot().length>0
+  const body=run.done?
+    '<p>'+d.foes[3]+' has opened the tunnel.</p><b>'+run.xp+' XP</b>'+
+      (loot?'<p><small>Walk near the loot here or at the exit.</small></p>':''):
+    '<p>'+d.foes[3]+' · Lv '+d.level+' · '+d.spell+'</p><small>Dodge with the hotbar. Retreating resets the fight and keeps the seal open.</small>'
+  const actions=run.done?
+    (loot?'<button class="gold" onclick="resume()">Gather loot</button>':'')+
+      '<button onclick="finishKeeper(true)">North exit</button><button onclick="finishKeeper(false)">Grotto</button>':
+    '<button class="gold" onclick="resume()">Fight</button><button onclick="finishKeeper(false)">Retreat</button>'
+  show(run.done?'Tunnel unlocked':d.name,body+'<div class="reward-actions">'+actions+'</div>'+
+    '<div class="reward-actions secondary"><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></div>','')
 }
 function finishKeeper(north){
   if(delve?.run.cave==null)return

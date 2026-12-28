@@ -1,3 +1,9 @@
+# Rivers, entrances and reward controls
+
+- Run `python3 tests/rivers.py` to compare the riverbanks across terrain boundaries and check roads, bridges, piers, islands, the sewer outfall and water travel. Pass an output directory for six landscape screenshots.
+- Run `python3 tests/entrances.py` for the south stair, tap navigation, sewer discovery, dungeon entry and reload in both camera modes. It also checks the terrain at each new doorway and the landing and interaction prompt at all 20 dungeons.
+- Run `python3 tests/rewards.py` to check keeper and boss dialogs with and without loot on seven screen sizes. Pass an existing directory for screenshots.
+
 # Sewer water and terrain edges
 
 Run `python3 tests/terrain_art.py` to check the flood and drain cycle in four sewer layouts, collision over gaps, cliff corners, stair rendering across tile boundaries and all 19 town exits. Pass an existing output directory to save `surge.png`, `corners.png` and `exits.png` for visual inspection.

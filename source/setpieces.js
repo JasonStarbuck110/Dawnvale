@@ -6,7 +6,7 @@ const setPieces=[]
 function sampleOk(x,y){
   if(x<900||y<900||x>WORLD_W-900||y>WORLD_H-900)return false
   if(region(x,y)<0||overWater(x,y)||shore(x,y)<420)return false
-  if(distanceTo(roads,x,y)<260||distanceTo(rivers,x,y)<420)return false
+  if(distanceTo(roads,x,y)<260||waterways.clearance(x,y)<310)return false
   if(towns.some(t=>Math.hypot(x-t[0],y-t[1])<1500))return false
   if(gateCoords.some(g=>Math.hypot(x-g[0],y-g[1])<750))return false
   if(outposts.some(o=>Math.hypot(x-o.x,y-o.y)<650))return false

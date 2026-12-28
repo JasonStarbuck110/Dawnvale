@@ -76,8 +76,6 @@ sub("({slime:0,wolf:1,bat:2,golem:3})[enemy.kind]??3","({slime:0,wolf:1,bat:2,go
 sub("kind:['slime','wolf','wolf','slime','bat','golem','golem'][i]","kind:['goblin','boar','spider','yeti','wraith','treant','icegolem'][i]")
 
 # ---- hidden dungeons ----------------------------------------------------------
-sub("    gateTrails.push(line)\n    art['gate'+d.id]=dungeonGate(d)\n    const gate=prop('gate'+d.id,x,y,0)\n    gate.inTown=true\n","    art['gate'+d.id]=dungeonGate(d)\n    const gate=prop('gate'+d.id,x,y,0)\n    gate.inTown=true;d.prop=gate\n")
-sub("    if(d.id===19)continue\n    const x=Math.round(d.x*pixelScale)","    continue\n    const x=Math.round(d.x*pixelScale)")
 sub("  return dungeons.find(d=>Math.abs(p.x-d.x)<92&&p.y>=d.y&&p.y<d.y+128)","  return dungeons.find(d=>Math.abs(p.x-d.x)<92&&p.y>=d.y&&p.y<d.y+128&&isFound(d.id))")
 sub("    anchor(d)\n    const mark=art['gate'+d.id].height*tileUnit","    anchor(d)\n    if(!isFound(d.id)){hiddenHint(d,now);continue}\n    const mark=art['gate'+d.id].height*tileUnit")
 sub("  if(p.seek>=0)return dungeons[p.seek]\n","  if(p.seek>=0)return isFound(p.seek)?dungeons[p.seek]:rumorPoint(p.seek)\n")

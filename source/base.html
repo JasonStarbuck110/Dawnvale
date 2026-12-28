@@ -1136,6 +1136,17 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
 }
 </style>
 <style>/* Market styles */</style>
+<style>
+#panel .reward-actions{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:10px;margin:15px auto 0;max-width:490px}
+#panel .reward-actions.secondary{max-width:322px;padding-top:12px;border-top:1px solid #e9bf7859}
+#panel .reward-actions button{min-width:0;margin:0;padding:9px 4px;min-height:44px;white-space:nowrap}
+@media(max-width:540px){
+  #panel .reward-actions{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));max-width:360px}
+  #panel .reward-actions button:first-child:nth-last-child(3){grid-column:1/-1}
+  #panel .reward-actions button{font-size:clamp(16px,4.5vw,18px)}
+  #panel .reward-actions.secondary{max-width:360px}
+}
+</style>
 </head>
 <body>
 <canvas id="world" aria-label="Dawnvale overworld"></canvas>
@@ -1271,12 +1282,6 @@ const roads=[
   [[11620,17420],[13650,18280],[16530,18280],[18180,16680]],
   [[20910,16680],[22620,17410],[24410,17410],[25560,15766]],
   [[25560,15766],[27110,15766],[27720,14860],[27320,13570],[26370,12660]]
-]
-const rivers=[
-  [[9600,0],[9090,2580],[10050,4080],[10050,5130],[8310,7080],[9000,8880],[9000,10140],[8100,11820],[8636,12210],[8636,12630],[10110,14070],[10110,15630],[8520,17520],[8970,19200]],
-  [[21900,0],[21210,1800],[21120,5220],[21510,6480],[21510,7860],[22590,9990],[21630,12570],[21630,13950],[19740,15300],[19950,19200]],
-  // Keep these two quay reaches close to the piers in Briarbrook and Mossport.
-  [[0,8280],[1950,8640],[3240,9290],[3998,9900],[3998,11420],[2890,12200],[2890,12770],[2690,13560],[3430,14400],[3430,16750],[2450,17610],[1650,19100],[1650,19200]]
 ]
 const crossings=[
   [10050,4650],[9000,9510],[10110,14910],[21140,4470],[21510,7200],[21630,13380],
@@ -1722,7 +1727,7 @@ function shore(x,y){
 function overWater(x,y){
   if(docks.some(([u,v,w,h])=>x>=u&&x<u+w*tileUnit&&y>=v&&y<v+h*tileUnit))return false
   if(crossings.some(([u,v])=>Math.abs(x-u)<160&&Math.abs(y-v)<52))return false
-  return shore(x,y)<0||distanceTo(rivers,x,y)<110||ready&&relief.depth(x,y)<0
+  return shore(x,y)<0||waterways.bank(x,y)<0||ready&&relief.depth(x,y)<0
 }
 function linePath(lines){
   const result=new Path2D()
@@ -1732,7 +1737,7 @@ function linePath(lines){
   }
   return result
 }
-const riverPath=linePath(rivers),roadPath=linePath(roads)
+const roadPath=linePath(roads)
 const cells=new Map(),groundCache=new Map(),CHUNK=640
 // Include both coordinates even when a camera shows negative shore cells.
 const chunkKey=(i,j)=>i+','+j
@@ -2232,7 +2237,6 @@ function buildLandscape(){
   trailSegments=segments(roads)
   for(const district of districts)connectTrails(district)
   gateSegments=segments([...gateTrails,...outposts.map(campTrail)])
-  streamSegments=segments(rivers)
 
   const rand=randomStream(75219),bins=new Map()
   const bin=(x,y)=>{
@@ -2240,7 +2244,7 @@ function buildLandscape(){
     if(!bins.has(id)){
       const ox=Math.floor(x/CHUNK)*CHUNK,oy=Math.floor(y/CHUNK)*CHUNK
       const near=s=>s.minX<ox+CHUNK+405&&s.maxX>ox-405&&s.minY<oy+CHUNK+405&&s.maxY>oy-405
-      bins.set(id,{reserved:[],roads:trailSegments.filter(near),paths:gateSegments.filter(near),water:streamSegments.filter(near)})
+      bins.set(id,{reserved:[],roads:trailSegments.filter(near),paths:gateSegments.filter(near),links:waterways.reaches.filter(near),bars:[]})
     }
     return bins.get(id)
   }
@@ -2260,10 +2264,10 @@ function buildLandscape(){
   for(const [x,y] of errands)reserve(x,y,145,100)
   for(const [x,y] of crossings)reserve(x,y,172,70)
   for(const {x,y} of dungeons)reserve(x,y-35,175,173)
-  function clear(x,y,r){
+  function clear(x,y,r,marine=false){
     if(shore(x,y)<r+28)return false
     const b=bin(x,y)
-    if(closestLine(b.water,x,y)<(r+136)*pixelScale||
+    if((!marine&&waterways.bank(x,y,b)<r+28)||
        closestLine(b.roads,x,y)<(r+55)*pixelScale||
        closestLine(b.paths,x,y)<(r+39)*pixelScale)return false
     for(const a of b.reserved)if(Math.abs(a.x-x)<a.w+r&&Math.abs(a.y-y)<a.h+r)return false
@@ -2317,18 +2321,9 @@ function buildLandscape(){
     for(let j=1;j<n;j++)specimen(name,x+48*j,y+rand()*44-22)
     reserveGroup()
   }
-  for(const line of rivers)for(let j=1;j<line.length;j++){
-    const [x,y]=line[j-1],[u,v]=line[j],length=Math.hypot(x-u,y-v)
-    for(let d=20;d<length;d+=116+rand()*214){
-      const side=rand()<.5?-101:101
-      const a=x+((u-x)*d-(v-y)*side)/length,b=y+((v-y)*d+(u-x)*side)/length
-      const bank=bin(a,b)
-      if(shore(a,b)>60&&closestLine(bank.water,a,b)>80*pixelScale&&closestLine(bank.roads,a,b)>120*pixelScale&&
-        !bank.reserved.some(r=>Math.abs(r.x-a)<r.w+20&&Math.abs(r.y-b)<r.h+20))prop('reeds',a,b,0)
-    }
-  }
+  waterways.dress()
 }
-let trailSegments,streamSegments,gateSegments
+let trailSegments,gateSegments
 function segments(lines){
   const result=[]
   for(const pts of lines)for(let j=1;j<pts.length;j++){
@@ -2665,7 +2660,7 @@ function flatChunk(i,j){
     return s.minX<(i+1)*CHUNK+165&&s.maxX>i*CHUNK-165&&s.minY<(j+1)*CHUNK+165&&s.maxY>j*CHUNK-165
   }
   const ponds=relief.lakes.filter(o=>o.l<(i+1)*CHUNK&&o.r>i*CHUNK&&o.t<(j+1)*CHUNK&&o.b>j*CHUNK)
-  const streams=streamSegments.filter(near),trails=trailSegments.filter(near),spurs=gateSegments.filter(near)
+  const streams=waterways.bins.get(key),trails=trailSegments.filter(near),spurs=gateSegments.filter(near)
   const townAreas=districts.map(d=>({l:d.x+16*d.l,r:d.x+16*d.r,t:d.y+16*d.t,b:d.y+16*d.b})).filter(z=>z.r>=x0&&z.l<=x0+size&&z.b>=y0&&z.t<=y0+size)
   const gates=districts.flatMap(d=>d.gates).filter(o=>
     o.x>=x0-52&&o.x<x0+size+52&&o.y>=y0-52&&o.y<y0+size+52)
@@ -2704,7 +2699,7 @@ function flatChunk(i,j){
         shades=junction
       }
     }
-    let bank=Math.min(coast?shore(x,y)*pixelScale:500,streams.length?closestLine(streams,x,y)-34:500)
+    let bank=Math.min(coast?shore(x,y)*pixelScale:500,streams?waterways.bank(x,y,streams)*pixelScale:500)
     if(bay)bank=Math.min(bank,country.depth(x,y)*pixelScale)
     for(const o of ponds)bank=Math.min(bank,relief.bank(o,x,y)*pixelScale)
     if(bank<10)bank+=Math.sin(X*.43+Y*.24)*.68+(jitter-1.5)*.52
@@ -2745,12 +2740,12 @@ function flatChunk(i,j){
   g.translate(-x0,-y0)
   function box(u,v,w,h,c){g.fillStyle=c;g.fillRect(u,v,w,h)}
   function outside(x,y,w,h){return x>x0+size||y>y0+size||x+w<x0||y+h<y0}
+  waterways.paint(streams,box)
   paintBasins(box,outside)
   paintHeights(box,outside)
   country.paint(box,x0,y0,size)
   treeBeds(x0,y0,size,box)
   for(const district of districts)drawDistrict(g,district,outside)
-  paintGateTrails(g,outside)
   function planks(x,y,w,h,vertical,bridge){
     if(outside(x-7,y-9,w+14,h+20))return
     box(x+1,y+3,w,h+5,'#20224165')
@@ -2796,6 +2791,7 @@ function flatChunk(i,j){
   }
   for(const [u,v,w,h] of docks)planks(Math.round(u*pixelScale),Math.round(v*pixelScale),Math.round(w),Math.round(h),h>w,false)
   relief.moorings(box,outside)
+  relief.blackwake(box,outside,g)
   for(const [u,v] of crossings)planks(Math.round(u*pixelScale)-50,Math.round(v*pixelScale)-17,100,34,false,true)
   groundCache.set(key,tile)
   if(groundCache.size>32)groundCache.delete(groundCache.keys().next().value)
@@ -3375,30 +3371,25 @@ function drawEffects(now){
     }
   }
 }
-// Space the glints along the current, including the long straight stretches.
+// Glints follow the local tangent of each reach. Lake glints bob in place.
 const riverSparkles=[]
-for(const line of rivers){
-  for(let i=1;i<line.length;i++){
-    const [x,y]=line[i-1],[u,v]=line[i],n=Math.ceil(Math.hypot(u-x,v-y)/91)
-    for(let j=0;j<n;j++){
-      const a=x+(u-x)*j/n,b=y+(v-y)*j/n
-      if(!overWater(a,b))continue
-      riverSparkles.push([a,b,riverSparkles.length*57.23])
-    }
-  }
-}
 function drawCurrent(now){
-  for(const [x,y,phase] of riverSparkles){
+  waterways.rapids(now)
+  for(const [x,y,phase,a=0,b=0] of riverSparkles){
     if(Math.abs(x-p.x)>W/2+135||y<p.y-groundEnd-50||y>p.y+front+46)continue
     anchor({x,y})
     for(let i=0;i<3;i++){
       const t=phase+i*7.5
-      const u=x+Math.sin(t)*76+Math.cos(t+now/560)*7,v=y+Math.sin(t*3)*28
+      const flow=((now/36+t*94)%94)-47
+      const u=x+Math.sin(t)*76+Math.cos(t+now/560)*7+a*flow,v=y+Math.sin(t*3)*28+b*flow
       const s=Math.sin(t+now/440)
       if(s<-.6||!overWater(u,v))continue
+      const alpha=ctx.globalAlpha
+      if(a||b)ctx.globalAlpha=alpha*Math.min(1,(47-Math.abs(flow))/12)
       ctx.fillStyle=s>.65?'#96ffff':'#6de4ffc0'
       ctx.fillRect(u-3,v,9+8*s,2.5);ctx.fillRect(u+9+8*s,v-2.5,6,2.5)
       sparkle(u,v,Math.max(0,s)*9,'#f1ffff')
+      ctx.globalAlpha=alpha
     }
   }
 }
@@ -3426,6 +3417,7 @@ function drawScene(now){
   $('locality').hidden=false
   drawGround(now)
   drawCurrent(now)
+  relief.portcullises()
   if(target){
     anchor(target)
     ctx.strokeStyle='#fffac6';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(target.x,target.y,18+Math.sin(now/120)*3,8,0,0,TAU);ctx.stroke()
@@ -3780,7 +3772,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
       }
     }
     relief.chart(g)
-    routes(riverPath,[['#8d704886',230],['#efda8d',210],['#e5ffff',175],['#4cc8cf',154],['#3398c0',94]])
+    waterways.chart(g)
     // Fine paths branch off the highways and lead to individual gates.
     routes(linePath(gateTrails),[['#774832a1',43],['#ffe6a7',24]])
     routes(roadPath,[['#59472abd',86],['#af724d',68],['#ffd888',50],['#ffefbc',27]])
@@ -5906,18 +5898,11 @@ function foeSprite(d,role){
   if(!spriteCache.has(key))spriteCache.set(key,(d.id<10?depthSpriteA:depthSpriteB)(d.id,role))
   return spriteCache.get(key)
 }
-// Spurs branch off the main roads. The two north-facing approaches bend
-// around the perimeter so the last few steps always meet a south-facing door.
-const gateJunctions=[
-  [4500,11551],[7286,10178],[15991,9996],[12090,6901],[8068,3939],
-  [13191,5339],[1297,14394],[13665,16252],[12479,3278],[8730,14910],
-  [18600,9160],[15537,13576],[17860,1841],[19666,4106],[26500,15766],
-  [20164,13279],[22391,17312],[26574,9032],[23227,6552]
-]
-const gateTrails=[]
+// Only the short approach below the town appears on the street map.
+// Other ruins still require local discovery.
+const gateTrails=[[[4300,11486],[4300,11525],[4354,11539],[4430,11532],[4500,11498]]]
 // Keep save, loot and artwork IDs stable while moving the two entrances.
 ;[gateCoords[3],gateCoords[17]]=[gateCoords[17],gateCoords[3]]
-;[gateJunctions[3],gateJunctions[17]]=[gateJunctions[17],gateJunctions[3]]
 const homeRange=(x,y)=>Math.hypot(x-towns[0][0],y-towns[0][1])
 const frontier=gateCoords.map(([x,y],id)=>({id,r:homeRange(x,y)})).sort((a,b)=>a.r-b.r)
 frontier.forEach(({id},i)=>dungeons[id].level=[1,4,7,10,13,16,19,22,25,28,31,34,37,40,43,46,49,52,56,60][i])
@@ -5937,40 +5922,12 @@ function setupGates(){
     Object.assign(d,{x,y,spell,pattern,tint,total:plan.replaceAll('.','').length,
       sigils:plan.split('R').length-1,chests:plan.split('T').length-1})
     if(d.id===19){art.gate19=art.keep;continue}
-    const junction=gateJunctions[d.id]
-    const line=[[x,y+25],[x,y+91]]
-    if(d.id===5||d.id===16)line.push([x-172,y+91],[x-172,y-151])
-    line.push(junction)
-    gateTrails.push(line)
     art['gate'+d.id]=dungeonGate(d)
-    const gate=prop('gate'+d.id,x,y,0)
-    gate.inTown=true
     townBlocks.push({x0:x-110,x1:x+110,y0:y-108,y1:y+8})
   }
 }
 function nearGate(x,y){
   return dungeons.some(d=>Math.abs(d.x-x)<195&&y>d.y-216&&y<d.y+154)
-}
-function paintGateTrails(g,outside){
-  for(const d of dungeons){
-    if(d.id===19)continue
-    const x=Math.round(d.x*pixelScale),y=Math.round(d.y*pixelScale)
-    if(outside(x-57,y-45,114,95))continue
-    // The landing and worn stepping stones share the terrain pixel grid.
-    const box=(u,v,w,h,c)=>{g.fillStyle=c;g.fillRect(x+u,y+v,w,h)}
-    const rand=randomStream(5624+d.id)
-    for(let i=0;i<4;i++)box(-37-i,-18+i,74+i*2,23,'#2c213635')
-    for(let i=0;i<3;i++){
-      box(-19-i*2,2+i*4,38+i*4,5,'#513944')
-      box(-18-i*2,2+i*4,36+i*4,3,'#b68462')
-      box(-18-i*2,2+i*4,36+i*4,1,'#ffe1a1')
-    }
-    for(let j=0;j<4;j++)for(let i=0;i<3;i++){
-      if(j>1&&rand()<.25)continue
-      const u=-14+i*10+Math.floor(rand()*4),v=17+5*j+Math.floor(rand()*2)
-      box(u,v,7,3,'#62414163');box(u+1,v-1,6,2,'#fde2aea0')
-    }
-  }
 }
 function gateStep(d){return {x:d.x,y:d.y+46}}
 function nearestGate(){
@@ -9110,8 +9067,8 @@ function victoryPanel(finale){
   const {d,run}=delve
   const text=finale?'<p>The curse over Nightspire lifts. In Briarbrook, Father watches the first sunlight reach the well.</p>'+(storyReady(2)?'<p>Return to Captain Fern in Rosehaven for your reward.</p>':''):''
   show(finale?'The dawn returns':'Dungeon cleared','<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+' defeated</b><br><small>'+d.name+' · Clear '+p.clears[d.id]+'</small></div></div>'+text+
-    '<p>Walk near the spoils to collect them. Any unclaimed loot will wait outside the gate.</p><small>'+run.kills+' foes · '+run.xp+' XP · '+run.found+'/'+d.chests+' vaults opened</small>'+
-    '<p><button class="gold" onclick="resume()">Gather loot</button><button onclick="leaveRun()">Return outside</button><button onclick="relicBag()">Relics</button></p>','')
+    '<p>Walk near the spoils to collect them. Any unclaimed loot will wait outside the gate.</p><small>'+run.kills+(run.kills===1?' foe':' foes')+' · '+run.xp+' XP · '+run.found+'/'+d.chests+' vaults opened</small>'+
+    '<div class="reward-actions"><button class="gold" onclick="resume()">Gather loot</button><button onclick="leaveRun()">Return outside</button><button onclick="relicBag()">Relics</button></div>','')
 }
 function runPause(){
   if(delve?.run.cave!=null)return keeperMenu()
@@ -10229,7 +10186,7 @@ function setupOutposts(){
         const u=(a-x)/length,v=(b-y)/length,home={x:x+k*u,y:y+k*v}
         if([...towns.map(at),...traders].some(t=>dist(home,t)<1100))continue
         if(outposts.some(o=>dist(o,home)<410)||dungeons.some(o=>dist(o,home)<375))continue
-        if(distanceTo(rivers,home.x,home.y)<455||shore(home.x,home.y)<340)continue
+        if(waterways.clearance(home.x,home.y)<345||shore(home.x,home.y)<340)continue
         options.push({...home,home,u,v})
       }
     }

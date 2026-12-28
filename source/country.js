@@ -100,14 +100,16 @@ const country=(()=>{
       if(!grid[k])continue
       const x=(k%N+.5)*U,y=(floor(k/N)+.5)*U
       if(grid[k]===water&&shore(x,y)<95)continue
-      if(!clear(x,y,grid[k]===water?105:78))grid[k]=0
+      // Let rivers empty into the bay without an intervening strip of sand.
+      const marine=grid[k]===water
+      if(!clear(x,y,marine?105:78,marine))grid[k]=0
     }
     // A sheltered river mouth may join a bay. Leave bridge approaches,
     // camps and roads intact while removing offshore pinholes.
     for(let k=0;k<grid.length;k++){
       const x=(k%N+.5)*U,y=(floor(k/N)+.5)*U
       if(!grid[k]&&shore(x,y)<140&&dirs.filter(d=>grid[k+d]===water).length>=3&&
-        distanceTo(roads,x,y)>250&&distanceTo(rivers,x,y)>170)grid[k]=water
+        distanceTo(roads,x,y)>250)grid[k]=water
     }
     // Remove slivers where protected areas slice through a contour.
     for(let k=0;k<grid.length;k++){

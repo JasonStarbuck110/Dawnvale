@@ -8,6 +8,10 @@ Open **Map** to see the [land around each town](docs/atlas.png). Zoom in and dra
 
 East of Briarbrook, take the first stone steps north from the main road. At the top, follow the bend east toward [Lantern Grotto](docs/grotto.png). Back at the crossroads, continue east for the descending stairs to Willow Lake.
 
+## Finding the sewers
+
+Follow the road south from Briarbrook’s square. At the foot of the stairs, turn left toward the river. The short path curves back to the [arched doorway under the town](docs/riverlands.png). Walk up to the door to discover Briarbrook Sewers. When you leave, follow the path back to the stairs to climb into town.
+
 ## Exploring the high roads
 
 Leave Briarbrook by the east gate and follow the rising road onto [Briar Ridge](docs/ridge.png). Take the stairs south and follow the lower path west to the lanterns at [Willow Lake](docs/lake.png). Walk to the end of the pier or step into the water to swim. Press **E** or tap **Boat** for a longer crossing.
