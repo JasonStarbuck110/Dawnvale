@@ -1,3 +1,11 @@
+# Sewer water and terrain edges
+
+- The surge in Briarbrook Sewers now spreads across the whole basin, including the gaps beside bridges. Walls, doors and obstacles stay visible. Flood timing and movement rules are unchanged.
+- Grass rims meet the rock at bends and ledge ends. Steps now fit the cliff height, with worn landings that extend onto the ground at both ends.
+- All 19 town exits taper into the connecting trails. Paved streets break up into smaller stones as they meet the dirt.
+
+[Compare the same locations before and after the fixes](docs/terrain-fixes.png)
+
 # Forests, highlands and bays
 
 - [The world map](docs/atlas.png) now shows Dawnvale’s wooded clearings, plateaus, and inlets. The map uses the same contours as the playable world. Dungeon discovery stays local.
