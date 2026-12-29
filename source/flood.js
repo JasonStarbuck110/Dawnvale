@@ -2,10 +2,10 @@
 // Depth is measured in art pixels. The shoreline, wading and ripples all sample
 // the same field. The underlying path and pond survive the flood unchanged.
 const flood=(()=>{
-  const dam={x:4886,y:13049,high:1},bank={x:4754,y:12988}
+  const dam={x:4896,y:12941,high:1},bank={x:4778,y:12885}
   const pools=[
-    {x:4660,y:13094,w:314,h:142},
-    {x:1700,y:12872,w:124,h:100}
+    {x:4360,y:13330,w:712,h:416,shore:bank},
+    {x:1630,y:13060,w:448,h:364,shore:{x:1910,y:12488}}
   ]
   const T=tileUnit
   let release=null,hook
@@ -50,13 +50,13 @@ const flood=(()=>{
     }))
     return hook
   }
-  const nearDam=()=>!p.passage&&dist(p,dam)<180
+  const nearDam=()=>!p.passage&&dist(p,dam)<180&&!deep(p.x,p.y)
   const canPull=()=>nearDam()&&p.q&&p.bag.ironHook==='rigged'&&!inside&&!delve&&!downed
   function inspect(){
     if(!nearDam())return
     const action=canPull()?'<button class="gold" onclick="flood.pull()">Pull with the hook</button>':
       '<button class="gold" onclick="passages.guide()">Track requirement</button>'
-    show('Beaver dam','<p>Last night’s rain filled the pond. Sticks and wet leaves have sealed its outlet, flooding both roads to Mossport.</p>'+
+    show('Beaver dam','<p>Last night’s rain filled the pond. Sticks and wet leaves have sealed its outlet, flooding both roads to Mossport. The crossing is too wide to swim and the current is too strong for a boat.</p>'+
       '<div class="gate-card">'+spriteTag(icon())+'<div><b>'+toolName()+'</b><br><small>'+
       (canPull()?'The rope is secure. One good pull should free the jam.':!p.q?'Ask Father in Briarbrook about the flooded road.':hint())+'</small></div></div><p>'+action+'</p>')
   }
@@ -67,7 +67,7 @@ const flood=(()=>{
       else headFor(bank,inspect)
       return true
     }
-    if(wet(o.x,o.y)&&nearDam()&&dist(o,dam)<170){inspect();return true}
+    if(wet(o.x,o.y)){headFor(o);return true}
     return false
   }
   function pull(){
@@ -99,24 +99,36 @@ const flood=(()=>{
     const {w,h}=q
     q.field=new Int16Array(w*h)
     const west=q===pools[1]
-    // Overlapping hollows follow the old pond, the two banks of the
-    // trail and a narrow overflow channel beyond the lodge.
-    const hollows=west?[[0,0,43,20,18],[-30,-12,19,18,10],[26,12,24,14,9]]:
-      [[-52,-1,88,34,27],[-85,14,47,31,16],[-20,-6,51,37,25],
-       [25,3,55,34,23],[37,24,39,17,13],[52,-10,20,14,16],
-       [78,-11,29,9,8],[98,-7,20,8,6]]
-    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-      const u=i-w/2,v=j-h/2
-      const a=u+Math.sin(v*.23+u*.08)*2.2+Math.sin(v*.45)*1.1
-      const b=v+Math.sin(u*.15+v*.13)*2.1+Math.cos(u*.37)*1.2
-      let d=-90
-      for(const [x,y,rx,ry,z] of hollows){
-        const r=Math.hypot((a-x)/rx,(b-y)/ry)
-        d=Math.max(d,(1-r)*Math.min(rx,ry)*.9+z*.10)
+    // The main flood runs from the wooded west bank to the foot of the
+    // escarpment. The narrower western inlet bends with the old ford.
+    // Calculate water height at each shore, not distance to the trees.
+    // Otherwise swimmers can recover their breath along a submerged trunk.
+    for(let i=0;i<w;i++){
+      const x=q.x+(i-w/2)*T
+      const bend=22*Math.sin(x/103)+13*Math.sin(x/49)+5*Math.cos(x/16)
+      const north=west?12587+bend:12850+bend+84*Math.exp(-(((x-4800)/147)**2))-98*Math.exp(-(((x-3890)/145)**2))
+      const south=west?13559+bend:13845+bend+42*Math.sin(x/241)
+      for(let j=0;j<h;j++){
+        const y=q.y+(j-h/2)*T,kind=country.at(x,y)
+        if(kind===2){q.field[j*w+i]=-1000;continue}
+        const wave=23*Math.sin(y/87)+9*Math.sin(y/25)+4*Math.cos(y/9)
+        const left=west?1470-(y-12500)*.58+wave:3180+(y-12800)*.53+wave
+        const right=west?2190-(y-12500)*.56+wave:5460+wave
+        const ripple=5*Math.sin(x/17+y/20)+3*Math.cos(y/6-x/11)+2*Math.sin(x/5+y/8)
+        let d=Math.min(x-left,right-x,y-north,south-y)+ripple
+        if(!west){
+          // A narrow spillway leads back to the dam between two grassy banks.
+          const outlet=12948+18*Math.sin((x-4910)/52)
+          const width=28+Math.max(0,Math.abs(x-dam.x)-32)*.26
+          const neck=Math.min(x-4750,width-Math.abs(y-outlet),
+            65-Math.hypot(Math.max(0,x-5010),(y-outlet)*.6))
+          const headland=12854+215*Math.exp(-(((x-4965)/142)**2))
+          d=Math.min(d,y-headland+ripple)
+          d=Math.max(d,neck+ripple*.45)
+          d=Math.max(d,54-Math.hypot((x-4820)*.7,y-12975))
+        }
+        q.field[j*w+i]=Math.round(10*(d/T+(groundHash(i,j,57)%13-6)*.09))
       }
-      // Keep the two mature trees on little tongues of grass.
-      if(!west)d=Math.min(d,Math.hypot(a-13,b-36)-11,Math.hypot(a-73,b+32)-12,Math.hypot(a-87,b+16)-8,Math.hypot(a-66,b-23)-16)
-      q.field[j*w+i]=Math.round(10*(d+(groundHash(i,j,57)%13-6)*.09))
     }
     q.canvas=document.createElement('canvas')
     q.canvas.width=w;q.canvas.height=h
@@ -127,9 +139,39 @@ const flood=(()=>{
     return q.field[j*q.w+i]/10
   }
   function wet(x,y){
-    if(!p||p.passage)return false
+    return !!p&&!p.passage&&height(x,y)>0
+  }
+  function height(x,y){
     const q=basin(x,y)
-    return !!q&&depth(q,x,y)>0
+    return q?depth(q,x,y):-1000
+  }
+  function deep(x,y){
+    return !p.passage&&height(x,y)>=10
+  }
+  // Keep the woodland walls and their crowns. Hide individual props under
+  // the water and take their matching footprints out of the movement index.
+  const drowned=[]
+  function submerged(o){
+    if(p.passage&&!release||!basin(o.x,o.y)||country.at(o.x,o.y))return false
+    return height(o.x,o.y)>(release?.level??0)||(dist(o,dam)<85&&(!release||release.level<125))
+  }
+  function syncBanks(){
+    if(p.passage){
+      townBlocks.push(...drowned)
+      drowned.length=0
+      return
+    }
+    for(let i=townBlocks.length-1;i>=0;i--){
+      const b=townBlocks[i]
+      if(b.plant&&submerged(b.plant)){
+        drowned.push(b)
+        townBlocks.splice(i,1)
+      }
+    }
+  }
+  function chart(g){
+    if(p.passage)return
+    for(const q of pools)g.drawImage(water(q,0),q.x-q.w*T/2,q.y-q.h*T/2,q.w*T,q.h*T)
   }
   function water(q,level){
     prepare(q)
@@ -143,15 +185,15 @@ const flood=(()=>{
       const d=q.field[i]/10-level
       if(d<-2)continue
       const x=i%q.w,y=Math.floor(i/q.w)
-      const r=groundHash(x>>2,y>>1,76)%13
+      const r=groundHash(x>>2,y>>1,76)%23
       // Green shallows turn to blue beyond the submerged wheel ruts.
-      const k=d<-1?0:d<0?1:d<1?2:d<3?3:d<6?4:d<10?5:d<18?6:7
+      const k=d<-1?0:d<0?1:d<1?2:d<3?3:d<6?4:d<10?5:d<25?6:7
       const a=q.x+T*(x-q.w/2),b=q.y+T*(y-q.h/2)
-      const road=west?2050-(b-12360)*790/1150:4500+(b-12360)*.4
+      const road=west?2050-(b-12360)*790/1150:4500+Math.min(b-12360,800)*.4
       const gap=Math.abs(a-road)+(r-6)*.85
       const color=palette[k>3&&r===1?k-1:k]
       // Let the two broken ends of the track show through the shallows.
-      const alpha=gap<54&&k>2?Math.min(255,97+d*8+(gap>42?24:0)):255
+      const alpha=gap<54&&k>2&&d<20?Math.min(255,97+d*8+(gap>42?24:0)):255
       data[i]=(color&0xffffff)|(alpha<<24)
     }
     g.putImageData(im,0,0)
@@ -170,10 +212,10 @@ const flood=(()=>{
         ctx.drawImage(layer,0,j,q.w,1,x,v,q.w*T,T+1)
       }
     }
-    for(let i=0;i<96;i++){
+    for(let i=0;i<q.w*q.h/360;i++){
       const t=(now/1900+i*.381)%1
       const a=x+T*(groundHash(i,3,17)%(q.w-14)+t*9),b=y+T*(groundHash(i,2,76)%q.h)
-      if(depth(q,a,b)<level+3)continue
+      if(Math.abs(a-p.x)>W||Math.abs(b-p.y)>Math.max(groundEnd,front)+80||depth(q,a,b)<level+3)continue
       anchor({x:a,y:b})
       const w=Math.round(5*Math.sin(t*Math.PI))
       ctx.fillStyle=i%3?'#7ae8f3':'#eafffc'
@@ -254,12 +296,13 @@ const flood=(()=>{
     const t=release?clamp((now-release.start)/2250,0,1):0
     ctx.save()
     for(const q of pools){
-      if(Math.abs(q.x-p.x)>W*1.2+570||Math.abs(q.y-p.y)>Math.max(groundEnd,front)+350)continue
-      const level=Math.floor(39*clamp((t-.16)/.84,0,1))
+      if(Math.abs(q.x-p.x)>W*1.2+q.w*T/2||Math.abs(q.y-p.y)>Math.max(groundEnd,front)+q.h*T/2)continue
+      const level=Math.floor(174*clamp((t-.16)/.84,0,1)**1.4)
+      if(release)release.level=level
       drawPool(q,level,now)
-      if(q===pools[0]&&t<.87)drawDam(t,now)
+      if(q===pools[0]&&t<.55)drawDam(t,now)
     }
     ctx.restore()
   }
-  return {dam,step,load,icon,hint,toolName,pending,nearDam,inspect,tap,pull,basin,wet,draining,draw}
+  return {dam,step,load,icon,hint,toolName,pending,nearDam,inspect,tap,pull,basin,wet,deep,submerged,syncBanks,chart,draining,draw}
 })()

@@ -1,12 +1,17 @@
 // Direct movement can deliberately cross an exposed south lip. Pathfinding
 // and dodging always treat the same edges as walls.
+const swimSpeed=247*.52,breathSeconds=4
 let edgeHold=null,landing=null
+function dashStep(o,dx,dy){
+  walkStep(o,dx,dy)
+  return !flood.wet(o.x,o.y)
+}
 function resetTravel(){
   edgeHold=landing=null
   if(p)p.voyage=null
 }
 function surface(o){
-  if(flood.wet(o.x,o.y))return 'wade'
+  if(flood.wet(o.x,o.y))return flood.deep(o.x,o.y)?'swim':'wade'
   if(!overWater(o.x,o.y))return 'land'
   if(p.voyage?.boat)return 'boat'
   const depth=Math.max(-relief.depth(o.x,o.y),-shore(o.x,o.y),-waterways.bank(o.x,o.y))
@@ -19,24 +24,35 @@ function travelTick(now,dt){
     p.bank={x:p.x,y:p.y}
     return
   }
+  const pool=flood.wet(p.x,p.y)&&flood.basin(p.x,p.y)
+  if(pool&&!p.voyage?.flood){
+    // A save made on the old, smaller shoreline may now start in water.
+    if(!p.bank||passages.locked(p.bank)||overWater(p.bank.x,p.bank.y)||dist(p.bank,p)>920)
+      p.bank={...pool.shore}
+    p.voyage={remaining:Math.min(breathSeconds,p.voyage?.remaining??breathSeconds),boat:false,flood:true}
+    note('Floodwater · Too rough for a boat')
+  }
   if(!p.voyage){
     // Older saves can resume in open water without a recorded shore.
-    p.voyage={remaining:4,boat:!p.bank}
+    p.voyage={remaining:breathSeconds,boat:!p.bank}
     if(p.bank)note(mobile.matches?'Swim or tap Boat for a long crossing':'Swim or press E to launch your boat')
   }
   if(mode==='swim'&&!p.voyage.boat){
     p.voyage.remaining-=dt
     if(p.voyage.remaining<=0){
-      const bank=p.bank
-      if(!bank||passages.locked(bank)||overWater(bank.x,bank.y)){p.voyage.boat=true;return}
+      let bank=p.bank
+      if(!bank||passages.locked(bank)||overWater(bank.x,bank.y)){
+        if(!pool){p.voyage.boat=true;return}
+        bank=pool.shore
+      }
       Object.assign(p,freePosition(bank));resetTravel();resetTouch()
-      note('Out of breath · Back on the bank');save()
+      note(pool?'Out of breath · Open the beaver dam':'Out of breath · Back on the bank');save()
     }
-  }else p.voyage.remaining=4
+  }else p.voyage.remaining=breathSeconds
 }
 function launchSkiff(){
   if(inside||delve||flood.wet(p.x,p.y)||!overWater(p.x,p.y))return
-  p.voyage={boat:true,remaining:4}
+  p.voyage={boat:true,remaining:breathSeconds}
   save();note('Boat launched · Land to disembark')
 }
 function tryLedge(now,dt,dx,dy){
@@ -88,7 +104,7 @@ function travelHero(now,x,y,height,bob){
     }
   }else drawHeroMotion(x,y+bob-(mode==='boat'?19:0),height,now,true,mode!=='boat')
   if(mode==='swim'||edgeHold){
-    const danger=!!edgeHold,ratio=clamp(danger?edgeHold.t/.4:(p.voyage?.remaining??4)/4,0,1)
+    const danger=!!edgeHold,ratio=clamp(danger?edgeHold.t/.4:(p.voyage?.remaining??breathSeconds)/breathSeconds,0,1)
     const y0=y-height-18
     ctx.fillStyle='#1e1930';ctx.fillRect(x-51,y0,102,13)
     ctx.fillStyle=danger||ratio<.3?'#ff8255':'#63e8ff';ctx.fillRect(x-48,y0+3,96*ratio,7)

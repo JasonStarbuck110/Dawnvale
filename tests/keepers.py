@@ -9,7 +9,8 @@ with sync_playwright() as pw:
  t.route('http://local.test/**',lambda r:r.fulfill(path=Path(__file__).resolve().parents[1]/'Dawnvale.html',content_type='text/html'))
  t.goto('http://local.test/');t.wait_for_function('ready')
  print(t.evaluate("""()=>{
- begin(0);resume()
+ // Exercise every region's tunnels and ordinary boating with the roads open.
+ begin(0);p.passage=7;passages.load();resume()
  const check=(ok,msg)=>{if(!ok)throw Error(msg)}
  for(const g of grottos){
   p.x=g.x;p.y=g.y+42;enterCave(g);inside.lit=[true,true];inside.y=75;useRoom();resume()

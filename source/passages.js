@@ -17,14 +17,14 @@ const passages=(()=>{
   // One focal point per overland crossing, including the side trails.
   // The third coordinate is the destination district. Bridges use crossings.
   const sites=[
-    [4800,13110,1],[1701,12868,1],[4141,7772,2],
+    [4460,13632,1],[1376,13344,1],[4141,7772,2],
     [15456,9830,4],[15843,12287,4],[15744,14125,4],[16132,15355,4],[16994,17830,4],
     [14115,4836,5],[11517,4010,5],[23576,9412,7],[25920,9600,7]
   ]
   const row=y=>clamp(Math.floor(y/U),0,H-1)
   const column=x=>clamp(Math.floor(x/U),0,N-1)
   const zone=o=>zones[row(o.y)*N+column(o.x)]
-  const locked=o=>!!o&&zone(o)>p.passage
+  const locked=o=>!!o&&zone(o)>p.passage&&!flood.wet(o.x,o.y)
   const level=(x,y,base=trailLevel(x,y))=>Math.min(base,caps[zone({x,y})])
   const town=i=>towns[order[i]][2]
   const roadName=()=>town(p.passage+1)
@@ -42,7 +42,10 @@ const passages=(()=>{
         const bend=144*Math.sin(x/550)+86*Math.sin(x/320)
         let z
         if(x<west){
-          z=y<7640+bend?2:y>12960+bend?1:0
+          // Follow the far shore between the forests. The two flooded
+          // crossings use swim time instead of district collision.
+          const south=x>=3264&&x<5664?13632:x>=1248&&x<2016?13344:12960+bend
+          z=y<7640+bend?2:y>south?1:0
         }else if(x>east){
           z=y<9650+bend?7:6
         }else if(y<cut(3790,5690,x-11000,6200)+bend){
@@ -64,7 +67,8 @@ const passages=(()=>{
       const wet=waterways.bank(x,y)<10||shore(x,y)<0||relief.depth(x,y)<0
       const road=distanceTo(roads,x,y)<76
       const span=wet&&crossings.find(([u,v])=>Math.abs(x-u)<122&&Math.abs(y-v)<105)
-      const o={x,y,low,high,wet,road,span,seed:rand(),block}
+      const ford=high===1&&(x>3264&&x<5664&&y===13632||x>1248&&x<2016&&y===13344)
+      const o={x,y,low,high,wet,road,span,ford,seed:rand(),block}
       edges.push(o)
       const k=cell(x,y)
       if(!bins.has(k))bins.set(k,[])
@@ -99,14 +103,16 @@ const passages=(()=>{
   function near(o,r=143){
     let best
     nearbyEdges(o,r,e=>{
+      if(e.ford)return
       const d=dist(o,e)
       if(d<r){best=e;r=d}
     })
     return best
   }
   function sync(){
+    flood.syncBanks()
     for(let i=townBlocks.length-1;i>=0;i--)if(townBlocks[i].kind==='passage')townBlocks.splice(i,1)
-    for(const e of edges)if(active(e))townBlocks.push(e.block)
+    for(const e of edges)if(active(e)&&!e.ford)townBlocks.push(e.block)
     obstacles.clear();indexLand()
     groundCache.clear();relief.invalidate();cachedX=-1e5
     target=null
@@ -239,14 +245,9 @@ const passages=(()=>{
         const [a,b]=site,u=a-x,v=b-y
         const place=(img,i,j,h)=>add(img,u+i,v+j,h)
         if(high===1){
-          // Reeds fringe the spillway. The water and dam use the same shore mask.
-          if(a===4800){
-            place('reeds',-291,97,45);place('reeds',-269,105,38)
-            place('reeds',92,-4,46);place('reeds',130,-80,39)
-            place('reeds',-96,-116,48);place('reeds',-117,-121,34)
-          }else{
-            place('reeds',-77,-29,37);place('reeds',91,48,39)
-          }
+          const reeds=a>3000?[[4660,12885],[4679,12896],[4985,12903],[5071,12953],[4323,12831],[4348,12839]]:
+            [[1785,12586],[1759,12592],[1916,12604]]
+          for(const [i,j] of reeds)place('reeds',i-a,j-b,38+rand()*13)
         }else if(high===2){
           for(const [i,j,h] of [[21,-17,71],[-54,14,51],[14,39,46],[59,15,29],[-33,53,18],[-95,-7,24]])
             place('rocks',i,j,h)
@@ -386,6 +387,7 @@ const passages=(()=>{
     return locked(at(towns[i]))?'<i aria-hidden="true">×</i>':''
   }
   function chart(g){
+    flood.chart(g)
     g.fillStyle='#14132d69'
     for(let j=0;j<H;j++){
       for(let i=0;i<N;){

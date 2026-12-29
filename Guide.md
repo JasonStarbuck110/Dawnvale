@@ -44,9 +44,11 @@ Follow the road south from Briarbrook’s square. At the foot of the stairs, tur
 
 Rain has swollen the pond south of Briarbrook. A beaver dam blocks the outlet, so the water covers both the main road and the western ford.
 
+The shallows are safe to wade in. In the darker water, watch the **Breath** meter. Both crossings are wider than you can swim in four seconds, and the current is too strong for the boat. If you run out of breath, you return to the bank.
+
 The Sluice Hydra always drops the **Iron Hook** while you still need it. Walk up to the loot to pick it up. If you leave it behind, look outside the sewer entrance. Take the hook to Father in Briarbrook so he can tie on a rope.
 
-Follow the south road to the flooded pond. Stand near the sticks at the eastern outlet, press **E** or tap **Inspect**, then choose **Pull with the hook**. Once [the water drains](docs/beaver-dam.gif), head south to meet Marin in Mossport.
+Follow the south road to the flooded pond. Stand near the sticks beside the flooded trail, press **E** or tap **Inspect**, then choose **Pull with the hook**. Once [the water drains](docs/beaver-dam.gif), head south to meet Marin in Mossport.
 
 ## Exploring the high roads
 
@@ -103,7 +105,7 @@ The passage in the east wall leads to a keeper. Retreating preserves the puzzle.
 
 ## Travel
 
-Wade in the shallows or swim in deep water for up to four seconds. Tap **Boat** or press E for longer crossings. Land to disembark. If you run out of breath, you return to the bank.
+Wade in the shallows or swim in deep water for up to four seconds. Tap **Boat** or press E for longer crossings on calm water. Land to disembark. If you run out of breath, you return to the bank.
 
 Push toward a south-facing cliff edge or pit with the stick or movement keys to fill the warning bar. Release before it fills to stop. A drop costs 8% of maximum health and a pit costs 16%. Falls leave at least one HP. Tap movement uses safe routes around these hazards.
 

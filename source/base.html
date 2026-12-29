@@ -3132,7 +3132,9 @@ function update(now,dt){
   walking=!!(x||y)
   if(walking){
     if(now>strikeUntil)faceVector(x,y)
-    const speed=(onStreet(p)||distanceTo(roads,p.x,p.y)<85?296:247)*(puddleAt(p.x,p.y)?.65:surface(p)==='swim'?.52:surface(p)==='wade'?.71:1)
+    const mode=surface(p)
+    const speed=mode==='swim'&&flood.wet(p.x,p.y)?swimSpeed:
+      (onStreet(p)||distanceTo(roads,p.x,p.y)<85?296:247)*(puddleAt(p.x,p.y)?.65:mode==='swim'?.52:mode==='wade'?.71:1)
     const length=Math.hypot(x,y)
     const rise=relief.z(p.x+x*18/length,p.y+y*18/length)-relief.z(p.x,p.y)
     const factor=Math.min(remaining,dt*speed/Math.hypot(1,rise/18))/length
@@ -3462,7 +3464,7 @@ function drawScene(now){
     const v=projectedY(x,y)-projectedY(p.x,p.y)
     return v>-groundEnd&&v<front+535&&Math.abs(x-p.x)*perspective(v)<W*.5+265
   }
-  nearby(p.x,p.y,(overhead?W*.5:W*1.1)+300,Math.max(groundEnd,front+535)+420,o=>{if(visible(o.x,o.y))items.push(o)})
+  nearby(p.x,p.y,(overhead?W*.5:W*1.1)+300,Math.max(groundEnd,front+535)+420,o=>{if(visible(o.x,o.y)&&!flood.submerged(o))items.push(o)})
   for(const trader of traders)if(visible(trader.x,trader.y))items.push(trader)
   for(const citizen of neighbors)if(visible(citizen.x,citizen.y))items.push(citizen)
   towns.forEach(([x,y],i)=>{
@@ -10263,7 +10265,7 @@ function setupOutposts(){
     // Keep the full patrol clear of roadblocks, preferring the old midpoint.
     const mid=options[Math.floor(options.length/2)]
     options.sort((a,b)=>dist(a,mid)-dist(b,mid))
-    const t=options.find(o=>passages.sites.every(([x,y])=>Math.hypot(o.x-x,o.y-y)>385))
+    const t=options.find(o=>!flood.basin(o.x,o.y,225)&&passages.sites.every(([x,y])=>Math.hypot(o.x-x,o.y-y)>385))
     if(!t)continue
     traders.push({...t,look:traders.length,name:names[traders.length%names.length],phase:0,merchant:true})
   }
@@ -10668,7 +10670,12 @@ function evade(now){
     else {dx=sideFacing?(left?-1:1):0;dy=sideFacing?0:backFacing?-1:1}}
   const length=Math.hypot(dx,dy)||1,size=delve?54:172;
   target=null;if(delve){delve.aim=null;delve.sleep=false}
-  faceVector(dx,dy);for(let n=0;n<10;n++){const a=dx/length*size/10,b=dy/length*size/10;if(delve)delve.nav.walkStep(o,a,b);else walkStep(o,a,b)}
+  faceVector(dx,dy)
+  for(let n=0;n<10;n++){
+    const a=dx/length*size/10,b=dy/length*size/10
+    if(delve)delve.nav.walkStep(o,a,b)
+    else if(!dashStep(o,a,b))break
+  }
   dodgeUntil=now+560;if(delve)delve.shield=Math.max(delve.shield,.56);strikeUntil=now+200;
 }
 function castAbility(key){
