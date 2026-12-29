@@ -18,7 +18,7 @@ The [world map](docs/first-road.png) shades regions you cannot reach yet. Select
 
 | Starting town | What to do | Road opened |
 | --- | --- | --- |
-| Briarbrook | Speak to Father, defeat the Sluice Hydra in the sewers and report back. His crew clears the fallen timber south of town. | Mossport |
+| Briarbrook | Speak to Father, defeat the Sluice Hydra and bring the Iron Hook back to him. Open the beaver dam on the south road. | Mossport |
 | Mossport | Return the harbor bell to Marin. The quarry crew clears the landslide north of Briarbrook. | Emberleaf |
 | Emberleaf | Return the amber seed to Rowan to repair the mill bridges. | Sunmill |
 | Sunmill | Deliver the letter to Mira, report to Father and return to Mira after freeing four slimes. Her seal releases the tangled oak. | Rosehaven |
@@ -39,6 +39,14 @@ At Frostwatch, follow the lanterns north between the firs to reach Una in the sq
 ## Finding the sewers
 
 Follow the road south from Briarbrook’s square. At the foot of the stairs, turn left toward the river. The short path curves back to the [arched doorway under the town](docs/riverlands.png). Walk up to the door to discover Briarbrook Sewers. When you leave, follow the path back to the stairs to climb into town.
+
+## Draining the Mossport road
+
+Rain has swollen the pond south of Briarbrook. A beaver dam blocks the outlet, so the water covers both the main road and the western ford.
+
+The Sluice Hydra always drops the **Iron Hook** while you still need it. Walk up to the loot to pick it up. If you leave it behind, look outside the sewer entrance. Take the hook to Father in Briarbrook so he can tie on a rope.
+
+Follow the south road to the flooded pond. Stand near the sticks at the eastern outlet, press **E** or tap **Inspect**, then choose **Pull with the hook**. Once [the water drains](docs/beaver-dam.gif), head south to meet Marin in Mossport.
 
 ## Exploring the high roads
 

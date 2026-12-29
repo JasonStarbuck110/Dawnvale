@@ -1742,7 +1742,7 @@ function shore(x,y){
 function overWater(x,y){
   if(docks.some(([u,v,w,h])=>x>=u&&x<u+w*tileUnit&&y>=v&&y<v+h*tileUnit))return false
   if(crossings.some(([u,v])=>Math.abs(x-u)<160&&Math.abs(y-v)<52&&(Math.abs(x-u)>=80||!passages.broken(u,v))))return false
-  return shore(x,y)<0||waterways.bank(x,y)<0||ready&&relief.depth(x,y)<0
+  return shore(x,y)<0||waterways.bank(x,y)<0||ready&&(relief.depth(x,y)<0||flood.wet(x,y))
 }
 function linePath(lines){
   const result=new Path2D()
@@ -2968,13 +2968,14 @@ function nearbyTown(radius=294){return towns.findIndex((t,i)=>i!==3&&dist(at(t),
 function interaction(){
   if(delve)return runInteraction()
   if(inside)return roomInteraction()
+  if(flood.nearDam())return ['Inspect',flood.dam]
   const edge=passages.near(p,129)
   if(edge)return ['Inspect',edge]
   const barrier=relief.blockedNear()
   if(barrier)return ['Inspect',barrier.d.id]
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(p,tunnelEnd(g))<93)
   if(tunnel)return ['Tunnel',tunnel]
-  if(overWater(p.x,p.y)&&!p.voyage?.boat)return ['Boat']
+  if(overWater(p.x,p.y)&&!flood.wet(p.x,p.y)&&!p.voyage?.boat)return ['Boat']
   const gate=nearestGate()
   if(gate)return ['Dungeon',gate.id]
   const merchant=traders.find(t=>dist(p,t)<125)
@@ -3005,6 +3006,7 @@ function interact(){
   const a=interaction()
   if(!a)return
   let [verb,i]=a
+  if(i===flood.dam)return flood.inspect()
   if(verb==='Inspect')return typeof i==='number'?relief.inspect(i):passages.inspect(towns[passages.order[i.high]][2],i.high)
   if(verb==='Boat')return launchSkiff()
   if(verb==='Tunnel')return travelTunnel(i,false)
@@ -3183,6 +3185,7 @@ function update(now,dt){
 }
 function frame(t){
   if(p&&overlay.hidden){
+    if(flood.draining(t)){draw(t);previous=t;requestAnimationFrame(frame);return}
     if(delve?.victory){
       if(t>=delve.finaleAt){
         const finish=delve.victory
@@ -3447,6 +3450,7 @@ function drawScene(now){
   const X=p.x-W/2,Y=p.y-focusY
   $('locality').hidden=false
   drawGround(now)
+  flood.draw(now)
   drawCurrent(now)
   relief.portcullises()
   if(target){
@@ -3710,7 +3714,7 @@ function journal(){
     return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()?'<em>✦</em>':'')+'</button>'
   }
   const next=frontier.map(g=>dungeons[g.id]).filter(d=>d.level<=p.l&&!passages.locked(d)&&!relief.locked(d.id)).at(-1)
-  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="grottoJournal()">Grotto trails</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Open roads by reporting back to each town. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
+  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="grottoJournal()">Grotto trails</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Follow local quests to open roads. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
     const t=towns[4+i]
     return entry(i,locals[4+i],job[2],['Talk to '+t[3]+' in '+t[2],'Recover the '+job[3],'Return to '+t[3],'Completed'][p.side[i]],p.side[i]===1||p.side[i]===2)
   }).join('')+'<button onclick="dungeonAtlas()">Dungeons</button>')
@@ -3747,6 +3751,7 @@ function mapLocation(o){
   if(cloudperch&&Math.abs(o.x-cloudperch.x)<cloudperch.rx&&Math.abs(o.y-cloudperch.y)<cloudperch.ry)return cloudperch.name
   const pass=relief.label(o)
   if(pass)return pass
+  if(flood.wet(o.x,o.y))return 'Flooded meadow'
   if(overWater(o.x,o.y))return 'Sapphire Waters'
   return biomes[region(o.x,o.y)]?.[4]||'Briar Meadows'
 }
@@ -9128,7 +9133,7 @@ function exitQuestion(){
 }
 function victoryPanel(finale){
   const {d,run}=delve
-  const text=finale?'<p>The curse over Nightspire lifts. In Briarbrook, Father watches the first sunlight reach the well.</p>'+(storyReady(2)?'<p>Return to Captain Fern in Rosehaven for your reward.</p>':''):''
+  const text=d.id===0&&flood.pending()?'<p><b>Iron Hook</b> · Pick it up from the Hydra’s spoils and take it to Father in Briarbrook.</p>':finale?'<p>The curse over Nightspire lifts. In Briarbrook, Father watches the first sunlight reach the well.</p>'+(storyReady(2)?'<p>Return to Captain Fern in Rosehaven for your reward.</p>':''):''
   show(finale?'The dawn returns':'Dungeon cleared','<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+' defeated</b><br><small>'+d.name+' · Clear '+p.clears[d.id]+'</small></div></div>'+text+
     '<p>Walk near the spoils to collect them. Any unclaimed loot will wait outside the gate.</p><small>'+run.kills+(run.kills===1?' foe':' foes')+' · '+run.xp+' XP · '+run.found+'/'+d.chests+' vaults opened</small>'+
     '<div class="reward-actions"><button class="gold" onclick="resume()">Gather loot</button><button onclick="leaveRun()">Return outside</button><button onclick="relicBag()">Relics</button></div>','')
@@ -9976,7 +9981,8 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
       const n=p.bag.stock[i]
       return n?row(icon('material',i),name+' ×'+n,from):''
     }).join('')
-    return potion+foodRows()+'<h2>Materials</h2>'+(stock||'<small>Collect resin from three slimes to brew a potion.</small>')+
+    const hook=p.bag.ironHook?row(spriteTag(flood.icon()),flood.toolName(),flood.hint()):''
+    return hook+potion+foodRows()+'<h2>Materials</h2>'+(stock||'<small>Collect resin from three slimes to brew a potion.</small>')+
       '<small>Craft equipment from materials, or sell them to a merchant. Dungeon materials are in Relics.</small>'
   }
   function equipment(){
@@ -10391,8 +10397,8 @@ const {tutorialStart,tutorialEvent,tutorialTick}=(()=>{
           'Click or use WASD to walk. Press E by Father at the well.',talk.hidden||talk.getAttribute('aria-label')!=='Talk'?'#questLog':'#talk']
       case 1:
         return ['Open the south road','map',touch?
-          'Tap Map. Clear the sewers south of town, then return to Father.':
-          'Press M. Clear the sewers south of town, then return to Father.','#menu [aria-label="Map"]']
+          'Tap Map. Bring Father the Iron Hook from Briarbrook Sewers to drain the road.':
+          'Press M. Bring Father the Iron Hook from Briarbrook Sewers to drain the road.','#menu [aria-label="Map"]']
       case 2:
         return ['First battle','slime',g.attacked?
           (touch?'Keep attacking until the foe falls. Tap the potion to heal.':'Keep attacking until the foe falls. Press Q to drink a potion.'):
@@ -11063,7 +11069,7 @@ canvas.onpointerdown=e=>{
   if(delve)return pointInRun(e.clientX,e.clientY)
   if(inside)return roomPoint(e.clientX,e.clientY)
   const point=worldPoint(e.clientX,e.clientY)
-  if(passages.tap(point))return
+  if(flood.tap(point)||passages.tap(point))return
   if(tapDrop(point))return
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(point,tunnelEnd(g))<60)
   if(tunnel)return headFor(tunnelEnd(tunnel),()=>travelTunnel(tunnel,false))

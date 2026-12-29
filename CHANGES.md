@@ -1,12 +1,18 @@
+# The flooded road to Mossport
+
+- Recent rain has flooded the meadow around a beaver dam. You can wade in the shallows, but the deep current blocks both ways south.
+- Collect the **Iron Hook** from the Sluice Hydra in Briarbrook Sewers. Father ties on a rope so you can [pull the dam open](docs/beaver-dam.gif) and watch the water recede.
+- The quest arrow tracks a missed hook outside the sewers. Older saves keep open roads, and heroes who already defeated the Hydra can visit Father without repeating the fight.
+
 # Road scenery
 
-- A fallen trunk and a channel of runoff mark the Mossport washout. The road through Amber Woods has a small rockslide, and the frozen pass has snowdrifts between the firs.
+- The road through Amber Woods has a small rockslide, and the frozen pass has snowdrifts between the firs.
 - Each overland crossing has its own placement. Forest edges follow local vegetation, and broken bridges have splintered decks over moving water.
 - The area banner names nearby obstacles. Use **Inspect** to see the route and quest details. The unlock order and saved progress are unchanged.
 
 # Roads between towns
 
-[Seven roads](docs/passages.png) now open through local quests. The journey starts with the Sluice Hydra and a report to Father in Briarbrook. The south road opens first. The [travel guide](Guide.md#opening-the-roads) lists every requirement.
+[Seven roads](docs/passages.png) now open through local quests. The first road leads south from Briarbrook to Mossport. The [travel guide](Guide.md#opening-the-roads) lists every requirement.
 
 - Tap an obstacle, choose **Inspect** or select a closed town on the map to track the next task.
 - Wilderness enemies spawn only in accessible regions. Each region has its own maximum enemy level.
