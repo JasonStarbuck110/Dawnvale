@@ -601,7 +601,7 @@ const relief=(()=>{
   function solid(o){
     if(['flowers','bush','wheat','reeds','crystal'].includes(o.img))return
     const width=o.img==='rocks'?o.h*.51:o.img==='peak'?82:o.h*.205
-    wall(o.x-width,o.y-o.h*(o.img==='rocks'?.68:.17)-5,o.x+width,o.y+9,'wood')
+    wall(o.x-width,o.y-o.h*(o.img==='rocks'?.68:.17)-5,o.x+width,o.y+9,'wood').plant=o
   }
   function plant(){
     const rnd=randomStream(2568)

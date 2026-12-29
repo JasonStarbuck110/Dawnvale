@@ -481,7 +481,8 @@ const spellModes={
     // Walk the dash in small steps so walls and cliffs still stop it.
     for(let i=0;i<14;i++){
       const a1=dx*total/14,b1=dy*total/14
-      if(c.dg)delve.nav.walkStep(o,a1,b1);else walkStep(o,a1,b1)
+      if(c.dg)delve.nav.walkStep(o,a1,b1)
+      else if(!dashStep(o,a1,b1))break
     }
     const moved=Math.hypot(o.x-sx,o.y-sy)
     const hits=c.foes().filter(e=>{
@@ -511,6 +512,10 @@ castAbility=function(key){
   if(now<(abilityReady[key]||0)){note(a.name+' · '+Math.ceil((abilityReady[key]-now)/1000)+'s');return false}
   if(a.type==='potion'){if(!p.pots||p.hp>=stats()[1]){note(p.pots?'Full health':'No potions');return false}if(!drink())return false}
   else{
+    if(!delve&&(a.type==='dodge'||a.type==='dash')&&flood.wet(p.x,p.y)){
+      note('Return to shore first')
+      return false
+    }
     const fn=spellModes[a.type]
     if(!fn)return false
     const c=scene()
