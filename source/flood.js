@@ -148,25 +148,31 @@ const flood=(()=>{
   function deep(x,y){
     return !p.passage&&height(x,y)>=10
   }
-  // Keep the woodland walls and their crowns. Hide individual props under
-  // the water and take their matching footprints out of the movement index.
-  const drowned=[]
-  function submerged(o){
-    if(p.passage&&!release||!basin(o.x,o.y)||country.at(o.x,o.y))return false
-    return height(o.x,o.y)>(release?.level??0)||(dist(o,dam)<85&&(!release||release.level<125))
-  }
-  function syncBanks(){
-    if(p.passage){
-      townBlocks.push(...drowned)
-      drowned.length=0
-      return
+  // Finalize the meadow once after the seeded landscape is complete. Skipping
+  // rolls during planting would reshuffle the woods elsewhere in older saves.
+  // Forest cells still form the banks. The open bed has only flat ground marks,
+  // so a moving waterline reveals them pixel by pixel.
+  function layOutMeadow(){
+    const removed=new Set()
+    const wild=new Set(['oak','pine','bush','flowers','rocks'])
+    for(const q of pools){
+      nearby(q.x,q.y,q.w*T/2,q.h*T/2,o=>{
+        if(!wild.has(o.img)||o.inTown||country.at(o.x,o.y))return
+        if(height(o.x,o.y)>0||dist(o,dam)<85)removed.add(o)
+      })
+    }
+    for(const o of removed){
+      const group=cells.get(cell(o.x,o.y))
+      group.splice(group.indexOf(o),1)
     }
     for(let i=townBlocks.length-1;i>=0;i--){
-      const b=townBlocks[i]
-      if(b.plant&&submerged(b.plant)){
-        drowned.push(b)
-        townBlocks.splice(i,1)
-      }
+      if(removed.has(townBlocks[i].plant))townBlocks.splice(i,1)
+    }
+    // Shoreline reeds belong to the landscape even when the road is open.
+    for(const [x,y,h] of [[4660,12885,42],[4679,12896,36],[4985,12903,39],
+      [5071,12953,45],[4323,12831,43],[4348,12839,37],
+      [1785,12586,40],[1759,12592,34],[1916,12604,42]]){
+      prop('reeds',x,y,h,0,x%2===0)
     }
   }
   function chart(g){
@@ -298,11 +304,10 @@ const flood=(()=>{
     for(const q of pools){
       if(Math.abs(q.x-p.x)>W*1.2+q.w*T/2||Math.abs(q.y-p.y)>Math.max(groundEnd,front)+q.h*T/2)continue
       const level=Math.floor(174*clamp((t-.16)/.84,0,1)**1.4)
-      if(release)release.level=level
       drawPool(q,level,now)
       if(q===pools[0]&&t<.55)drawDam(t,now)
     }
     ctx.restore()
   }
-  return {dam,step,load,icon,hint,toolName,pending,nearDam,inspect,tap,pull,basin,wet,deep,submerged,syncBanks,chart,draining,draw}
+  return {dam,step,load,icon,hint,toolName,pending,nearDam,inspect,tap,pull,basin,wet,deep,layOutMeadow,chart,draining,draw}
 })()

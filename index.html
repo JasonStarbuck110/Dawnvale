@@ -2520,6 +2520,7 @@ function buildLandscape(){
     reserveGroup()
   }
   waterways.dress()
+  flood.layOutMeadow()
 }
 let trailSegments,gateSegments
 function segments(lines){
@@ -2687,6 +2688,10 @@ function detailGround(pixels,types,x0,y0,size){
       const density=groundHash(Math.floor(x/49),Math.floor(y/33),32)%69
       if(roll>12+density)continue
       let name=names[k%names.length]
+      if(flood.basin(x*tileUnit,y*tileUnit)&&!country.at(x*tileUnit,y*tileUnit)){
+        if(k%7===0)name='pebble'
+        else if(k%5===0)name='reed'
+      }
       if((name==='star'||name==='cap'||name==='rune')&&(hash&256))name=names[0]
       stamp(x,y,name,ink,1,flip)
       if((k>>>10)%5===1){
@@ -3651,7 +3656,7 @@ function drawScene(now){
     const v=projectedY(x,y)-projectedY(p.x,p.y)
     return v>-groundEnd&&v<front+535&&Math.abs(x-p.x)*perspective(v)<W*.5+265
   }
-  nearby(p.x,p.y,(overhead?W*.5:W*1.1)+300,Math.max(groundEnd,front+535)+420,o=>{if(visible(o.x,o.y)&&!flood.submerged(o))items.push(o)})
+  nearby(p.x,p.y,(overhead?W*.5:W*1.1)+300,Math.max(groundEnd,front+535)+420,o=>{if(visible(o.x,o.y))items.push(o)})
   for(const trader of traders)if(visible(trader.x,trader.y))items.push(trader)
   for(const citizen of neighbors)if(visible(citizen.x,citizen.y))items.push(citizen)
   towns.forEach(([x,y],i)=>{
@@ -3965,7 +3970,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='95f0af6bed48e609'
+  const build='122b349d1d33d00d'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -15949,25 +15954,31 @@ const flood=(()=>{
   function deep(x,y){
     return !p.passage&&height(x,y)>=10
   }
-  // Keep the woodland walls and their crowns. Hide individual props under
-  // the water and take their matching footprints out of the movement index.
-  const drowned=[]
-  function submerged(o){
-    if(p.passage&&!release||!basin(o.x,o.y)||country.at(o.x,o.y))return false
-    return height(o.x,o.y)>(release?.level??0)||(dist(o,dam)<85&&(!release||release.level<125))
-  }
-  function syncBanks(){
-    if(p.passage){
-      townBlocks.push(...drowned)
-      drowned.length=0
-      return
+  // Finalize the meadow once after the seeded landscape is complete. Skipping
+  // rolls during planting would reshuffle the woods elsewhere in older saves.
+  // Forest cells still form the banks. The open bed has only flat ground marks,
+  // so a moving waterline reveals them pixel by pixel.
+  function layOutMeadow(){
+    const removed=new Set()
+    const wild=new Set(['oak','pine','bush','flowers','rocks'])
+    for(const q of pools){
+      nearby(q.x,q.y,q.w*T/2,q.h*T/2,o=>{
+        if(!wild.has(o.img)||o.inTown||country.at(o.x,o.y))return
+        if(height(o.x,o.y)>0||dist(o,dam)<85)removed.add(o)
+      })
+    }
+    for(const o of removed){
+      const group=cells.get(cell(o.x,o.y))
+      group.splice(group.indexOf(o),1)
     }
     for(let i=townBlocks.length-1;i>=0;i--){
-      const b=townBlocks[i]
-      if(b.plant&&submerged(b.plant)){
-        drowned.push(b)
-        townBlocks.splice(i,1)
-      }
+      if(removed.has(townBlocks[i].plant))townBlocks.splice(i,1)
+    }
+    // Shoreline reeds belong to the landscape even when the road is open.
+    for(const [x,y,h] of [[4660,12885,42],[4679,12896,36],[4985,12903,39],
+      [5071,12953,45],[4323,12831,43],[4348,12839,37],
+      [1785,12586,40],[1759,12592,34],[1916,12604,42]]){
+      prop('reeds',x,y,h,0,x%2===0)
     }
   }
   function chart(g){
@@ -16099,13 +16110,12 @@ const flood=(()=>{
     for(const q of pools){
       if(Math.abs(q.x-p.x)>W*1.2+q.w*T/2||Math.abs(q.y-p.y)>Math.max(groundEnd,front)+q.h*T/2)continue
       const level=Math.floor(174*clamp((t-.16)/.84,0,1)**1.4)
-      if(release)release.level=level
       drawPool(q,level,now)
       if(q===pools[0]&&t<.55)drawDam(t,now)
     }
     ctx.restore()
   }
-  return {dam,step,load,icon,hint,toolName,pending,nearDam,inspect,tap,pull,basin,wet,deep,submerged,syncBanks,chart,draining,draw}
+  return {dam,step,load,icon,hint,toolName,pending,nearDam,inspect,tap,pull,basin,wet,deep,layOutMeadow,chart,draining,draw}
 })()
 
 // Travel follows the valleys between the two long rivers. One forest
@@ -16220,7 +16230,6 @@ const passages=(()=>{
     return best
   }
   function sync(){
-    flood.syncBanks()
     for(let i=townBlocks.length-1;i>=0;i--)if(townBlocks[i].kind==='passage')townBlocks.splice(i,1)
     for(const e of edges)if(active(e)&&!e.ford)townBlocks.push(e.block)
     obstacles.clear();indexLand()
@@ -16351,14 +16360,11 @@ const passages=(()=>{
         e.plants.push(o)
         return o
       }
+      if(high===1&&flood.basin(x,y,70))continue
       if(site){
         const [a,b]=site,u=a-x,v=b-y
         const place=(img,i,j,h)=>add(img,u+i,v+j,h)
-        if(high===1){
-          const reeds=a>3000?[[4660,12885],[4679,12896],[4985,12903],[5071,12953],[4323,12831],[4348,12839]]:
-            [[1785,12586],[1759,12592],[1916,12604]]
-          for(const [i,j] of reeds)place('reeds',i-a,j-b,38+rand()*13)
-        }else if(high===2){
+        if(high===2){
           for(const [i,j,h] of [[21,-17,71],[-54,14,51],[14,39,46],[59,15,29],[-33,53,18],[-95,-7,24]])
             place('rocks',i,j,h)
         }else if(high===4){
@@ -16370,7 +16376,6 @@ const passages=(()=>{
           place('obsidian',-91,15,102);place('obsidian',86,13,71)
         }
       }
-      if(high===1&&flood.basin(x,y,70))continue
       if(site||e.wet||e.span||country.at(x,y)===1||terrainPools.some(q=>
         Math.abs(q.x-x)<q.w*tileUnit/2+30&&Math.abs(q.y-y)<q.h*tileUnit/2+26))continue
       if(sites.some(([a,b])=>Math.hypot(a-x,b-y)<137))continue
@@ -16387,7 +16392,10 @@ const passages=(()=>{
         country.at(u,v)!==1&&!terrainPools.some(q=>q.pit&&Math.abs(q.x-u)<q.w*tileUnit/2&&Math.abs(q.y-v)<q.h*tileUnit/2)
       if(clear(x+a,y+b+10)&&distanceTo(roads,x+a,y+b)>80&&!crowded(x+a,y+b,82)&&seed>.24){
         const trunk=seed>.91&&zone===-1?'pine':tree
-        planted.push(add(trunk,a,b+10,Math.round(115+rand()*64)))
+        const h=Math.round(115+rand()*64)
+        // The flood changes the waterline, never the trees on the high bank.
+        // Keep those crowns in the permanent scenery and its ground shading.
+        planted.push(high===1?prop(trunk,x+a,y+b+10,h,0,rand()<.5):add(trunk,a,b+10,h))
       }
       if(snow&&seed<.6&&crowded(x,y,64))continue
       const shrub=snow||zone===6||zone===4?'rocks':'bush'
