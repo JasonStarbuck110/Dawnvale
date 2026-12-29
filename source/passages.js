@@ -110,7 +110,6 @@ const passages=(()=>{
     return best
   }
   function sync(){
-    flood.syncBanks()
     for(let i=townBlocks.length-1;i>=0;i--)if(townBlocks[i].kind==='passage')townBlocks.splice(i,1)
     for(const e of edges)if(active(e)&&!e.ford)townBlocks.push(e.block)
     obstacles.clear();indexLand()
@@ -241,14 +240,11 @@ const passages=(()=>{
         e.plants.push(o)
         return o
       }
+      if(high===1&&flood.basin(x,y,70))continue
       if(site){
         const [a,b]=site,u=a-x,v=b-y
         const place=(img,i,j,h)=>add(img,u+i,v+j,h)
-        if(high===1){
-          const reeds=a>3000?[[4660,12885],[4679,12896],[4985,12903],[5071,12953],[4323,12831],[4348,12839]]:
-            [[1785,12586],[1759,12592],[1916,12604]]
-          for(const [i,j] of reeds)place('reeds',i-a,j-b,38+rand()*13)
-        }else if(high===2){
+        if(high===2){
           for(const [i,j,h] of [[21,-17,71],[-54,14,51],[14,39,46],[59,15,29],[-33,53,18],[-95,-7,24]])
             place('rocks',i,j,h)
         }else if(high===4){
@@ -260,7 +256,6 @@ const passages=(()=>{
           place('obsidian',-91,15,102);place('obsidian',86,13,71)
         }
       }
-      if(high===1&&flood.basin(x,y,70))continue
       if(site||e.wet||e.span||country.at(x,y)===1||terrainPools.some(q=>
         Math.abs(q.x-x)<q.w*tileUnit/2+30&&Math.abs(q.y-y)<q.h*tileUnit/2+26))continue
       if(sites.some(([a,b])=>Math.hypot(a-x,b-y)<137))continue
@@ -277,7 +272,10 @@ const passages=(()=>{
         country.at(u,v)!==1&&!terrainPools.some(q=>q.pit&&Math.abs(q.x-u)<q.w*tileUnit/2&&Math.abs(q.y-v)<q.h*tileUnit/2)
       if(clear(x+a,y+b+10)&&distanceTo(roads,x+a,y+b)>80&&!crowded(x+a,y+b,82)&&seed>.24){
         const trunk=seed>.91&&zone===-1?'pine':tree
-        planted.push(add(trunk,a,b+10,Math.round(115+rand()*64)))
+        const h=Math.round(115+rand()*64)
+        // The flood changes the waterline, never the trees on the high bank.
+        // Keep those crowns in the permanent scenery and its ground shading.
+        planted.push(high===1?prop(trunk,x+a,y+b+10,h,0,rand()<.5):add(trunk,a,b+10,h))
       }
       if(snow&&seed<.6&&crowded(x,y,64))continue
       const shrub=snow||zone===6||zone===4?'rocks':'bush'

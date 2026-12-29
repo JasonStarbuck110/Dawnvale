@@ -2,7 +2,7 @@
 
 Run `python3 tests/passages.py` after building. It tests all eight travel stages, walking and water boundaries, bridge repairs, town order, quest targets, the Hydra drop, the trip back to Father, opening the dam, the shrine report, four errands, returning to Father after the slime trial, enemy levels, castle requirements, old saves and the map’s touch controls. The test uses direct positioning and simulated boss defeats for quest transitions. It checks each stage on a 24-unit grid with ordinary water treated as traversable. For the flooded meadow and western ford it also searches an 8-unit grid with diagonal movement, a full breath at every shallow and a four-step safety margin. Movement tests cover the east bank, direct and tap swimming, dodge and boat restrictions, mid-swim saves and returning to dry land.
 
-The same test checks the artwork at all twelve overland crossings, the distance from trader patrols, the Mossport banner and the removal of each blockage. Compare the [closed and open roads](docs/passages.png) to check the visuals.
+The test compares rendered tree positions and collision boxes before, during and after drainage and on a return visit after reloading. It also checks the artwork at all twelve overland crossings, the distance from trader patrols, the Mossport banner and the removal of each blockage. Compare the [closed and open roads](docs/passages.png) to check the visuals.
 
 Terrain and subsystem tests that need the whole map set the travel stage explicitly. The geography test then verifies every destination using the game's collision solver.
 

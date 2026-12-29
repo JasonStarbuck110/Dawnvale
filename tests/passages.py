@@ -200,13 +200,33 @@ with sync_playwright() as pw:
       check(!target&&panel.textContent.includes('Pull with the hook'),'Approach dam from road')
       resume()
       check(flood.nearDam()&&interaction()[1]===flood.dam,'Dam unreachable')
-      draw(940);interact()
+      // Record the trees actually drawn, including partly visible crowns,
+      // and compare their footprints before and after the quest advances.
+      window.bankScene=t=>{
+        const trees=[],render=scenery
+        scenery=(o,now)=>{
+          if(o.img==='oak'||o.img==='pine')trees.push([o.img,o.x,o.y])
+          render(o,now)
+        }
+        try{draw(t)}finally{scenery=render}
+        const blocks=townBlocks.filter(b=>b.kind==='wood'&&flood.basin(b.x0,b.y0))
+        return JSON.stringify([trees.sort(),blocks.map(b=>[b.x0,b.y0,b.x1,b.y1]).sort()])
+      }
+      window.wetBank=bankScene(940)
+      interact()
     }""")
     page.get_by_role('button',name='Pull with the hook').tap()
     js("""()=>{
       check(p.passage===1&&!p.bag.ironHook&&readSave().southRoad,'Open south road')
       const now=performance.now()
-      for(const t of [0,540,1320,1970,2400]){flood.draining(now+t);draw(now+t)}
+      for(const t of [0,540,880,1320,1970,2400]){
+        flood.draining(now+t)
+        check(bankScene(now+t)===wetBank,'Tree or collision changed while draining at '+t)
+      }
+      const bankSave=readSave()
+      Object.assign(p,at(towns[0]));draw(now+2500)
+      start(bankSave)
+      check(bankScene(now+2600)===wetBank,'Trees changed on return to the dam')
       check(!flood.wet(4780,13110)&&!flood.wet(1700,12870),'Flood persists')
       const road={x:4775,y:13005}
       walkStep(road,75,230);check(road.y===13235,'Mossport road blocked')

@@ -2337,6 +2337,7 @@ function buildLandscape(){
     reserveGroup()
   }
   waterways.dress()
+  flood.layOutMeadow()
 }
 let trailSegments,gateSegments
 function segments(lines){
@@ -2504,6 +2505,10 @@ function detailGround(pixels,types,x0,y0,size){
       const density=groundHash(Math.floor(x/49),Math.floor(y/33),32)%69
       if(roll>12+density)continue
       let name=names[k%names.length]
+      if(flood.basin(x*tileUnit,y*tileUnit)&&!country.at(x*tileUnit,y*tileUnit)){
+        if(k%7===0)name='pebble'
+        else if(k%5===0)name='reed'
+      }
       if((name==='star'||name==='cap'||name==='rune')&&(hash&256))name=names[0]
       stamp(x,y,name,ink,1,flip)
       if((k>>>10)%5===1){
@@ -3464,7 +3469,7 @@ function drawScene(now){
     const v=projectedY(x,y)-projectedY(p.x,p.y)
     return v>-groundEnd&&v<front+535&&Math.abs(x-p.x)*perspective(v)<W*.5+265
   }
-  nearby(p.x,p.y,(overhead?W*.5:W*1.1)+300,Math.max(groundEnd,front+535)+420,o=>{if(visible(o.x,o.y)&&!flood.submerged(o))items.push(o)})
+  nearby(p.x,p.y,(overhead?W*.5:W*1.1)+300,Math.max(groundEnd,front+535)+420,o=>{if(visible(o.x,o.y))items.push(o)})
   for(const trader of traders)if(visible(trader.x,trader.y))items.push(trader)
   for(const citizen of neighbors)if(visible(citizen.x,citizen.y))items.push(citizen)
   towns.forEach(([x,y],i)=>{
