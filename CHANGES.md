@@ -1,3 +1,8 @@
+# Cloudperch and Frostwatch
+
+- [See both settlements before and after](docs/settlements.png). Cloudperch now sits on a swimmable lake in Amber Woods. Two bridges connect the shores, with a short pier south of the well. Visit the cartographer, rest at the inn or talk to the orchard keeper on the east bank.
+- Snowy firs and lanterns frame the road into Frostwatch. The old wall and its movement barriers are gone.
+
 # Mouse cursor
 
 A gold pixel arrow with a white highlight and dark outline marks where you click. It turns cyan over buttons and becomes a gloved hand when you pan the world map. Open **Menu → Mouse cursor** for [Normal or Large](docs/cursor.png), or choose **System** to use your usual pointer. The browser remembers your choice independently of your hero.

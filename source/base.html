@@ -1656,16 +1656,23 @@ function layOutVillage(i){
       trees(9.27,-5.91,2,2)
       fence(7.75,-1.54,2)
       place('crystal',8.89,-2.1);place('crystal',10.61,-2.42)
-      lamps(2.04,4.05,'banner')
+      // Leave a break between the plaza and the firs for the east-west walk.
+      lamps(2.04,5.43,'banner')
+      lamps(1.65,8.15,'lantern')
+      for(const [u,v] of [[-11,6.4],[-9.4,7],[-7.9,7.8],[-9.7,8.6],[-6.5,9.1],[-4.6,8],
+                          [4.4,8.6],[5.9,7.3],[7.5,8],[6.2,9.3],[10.6,6.6],[9.4,7.7]]){
+        place('fir',u,v,u<0)
+        barrier(u-.6,v-.9,1.2,.94)
+      }
+      place('crystal',-3.52,8.56);place('crystal',3.23,9)
+      place('rocks',-5.17,9.32);place('rocks',8.55,8.49)
       for(const d of [-1,1]){
-        rowWall(d<0?-12:2,7.4,5)
-        place('tower',d*2.45,7.64);place('crystal',d*1.45,8.53)
         place('peak',d*7,-6.5);place('peak',d*2,-6.2)
         trees(d<0?-11.35:9.95,2.24,2,3)
         trees(d<0?-7:5.87,3.55,2)
         place('lantern',d*1.84,-1.72)
       }
-      resident('sentry',-4.1,3.75,-1.85,'The eastern road runs straight to Nightspire. Keep a potion for the last stretch.')
+      resident('sentry',-3.18,3.85,-1.55,'The eastern road runs straight to Nightspire. Keep a potion for the last stretch.')
       break
     case 7: // Royal boulevard, paired shops and a market arcade.
       street(-13,4,26,2,'plaza');street(-1,-4,2,14,'plaza')
@@ -2797,7 +2804,7 @@ function flatChunk(i,j){
       }
     }
   }
-  for(const [u,v,w,h] of docks)planks(Math.round(u*pixelScale),Math.round(v*pixelScale),Math.round(w),Math.round(h),h>w,false)
+  for(const [u,v,w,h,bridge=false] of docks)planks(Math.round(u*pixelScale),Math.round(v*pixelScale),Math.round(w),Math.round(h),h>w,bridge)
   relief.moorings(box,outside)
   relief.blackwake(box,outside,g)
   for(const [u,v] of crossings)planks(Math.round(u*pixelScale)-50,Math.round(v*pixelScale)-17,100,34,false,true)
@@ -3720,6 +3727,7 @@ function healthHearts(fraction){
 function mapLocation(o){
   const district=currentDistrict(o)
   if(district>=0)return towns[district][2]
+  if(cloudperch&&Math.abs(o.x-cloudperch.x)<cloudperch.rx&&Math.abs(o.y-cloudperch.y)<cloudperch.ry)return cloudperch.name
   const pass=relief.label(o)
   if(pass)return pass
   if(overWater(o.x,o.y))return 'Sapphire Waters'
@@ -4124,7 +4132,7 @@ function townMap(i){
     el.style.top=(v(pos.y)/plan.height*100)+'%'
     field.appendChild(el)
   }
-  for(const door of doors.filter(a=>a.i===i)){
+  for(const door of doors.filter(a=>a.i===i&&!a.site)){
     const button=document.createElement('button')
     const row=door.y<towns[i][1]-300?'Upper':'Lower'
     if(door.kind==='lodge'&&i===6){
@@ -4997,7 +5005,7 @@ function enterRoom(door){
   const {x,y,kind,i}=door
   const upper=y<towns[i][1]-300
   const west=x<towns[i][0]-360
-  inside={kind,i,upper,west,x:96,y:108,target:null,background:roomBackdrop(kind,i),host:paintRoomHost(kind,i)}
+  inside={kind,i,site:door.site,line:door.line,upper,west,x:96,y:108,target:null,background:roomBackdrop(kind,i),host:paintRoomHost(kind,i)}
   p.x=x;p.y=y+42
   backFacing=true;sideFacing=left=false
   effects=[];hurt=strikeUntil=0
@@ -5092,7 +5100,7 @@ function useRoom(){
     shrine:'When I ring the bronze bell, those pink petals drift against the wind. They say each one carries a wish to the sun.',
     palace:'Our banners bear the mark of the dawn. I’ve spent years stitching that very symbol onto the king’s robes.'
   }
-  const line=tales[kind]?.[i]||stories[kind]||'Warm yourself by the hearth. The road can wait.'
+  const line=inside.line||tales[kind]?.[i]||stories[kind]||'Warm yourself by the hearth. The road can wait.'
   const rest=kind==='inn'
   if(rest){p.hp=stats()[1];save()}
   show(roomHosts[kind][1],'<img alt="" class="portrait" src="'+inside.host.toDataURL()+'"><p>'+line+'</p>'+(rest?'<small>Health restored</small>':''))
@@ -5265,7 +5273,7 @@ function roomSurround(w,h,ox,oy){
     const {kind,i}=inside
     const job=roomHosts[kind][2]
     const hint=job==='Rest'?'Tap the host to rest':job==='Shop'?'Tap the merchant to trade':'Tap the villager to chat'
-    const label=towns[i][2]+' '+roomHosts[kind][0]
+    const label=(inside.site||towns[i][2])+' '+roomHosts[kind][0]
     g.translate(ox,oy)
     g.font='10px Dawnfont, monospace'
     g.fillStyle='#ffda88'
@@ -5326,7 +5334,7 @@ function drawRoom(now){
   ctx.resetTransform()
   refreshHUD()
   $('locality').hidden=false
-  $text('locality',kind==='grotto'?inside.cave.name:towns[i][2]+' '+roomHosts[kind][0])
+  $text('locality',kind==='grotto'?inside.cave.name:(inside.site||towns[i][2])+' '+roomHosts[kind][0])
 }
 </script>
 <script>// Door positions use world units, just like town houses.

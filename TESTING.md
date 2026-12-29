@@ -1,3 +1,7 @@
+# Cloudperch and Frostwatch
+
+Run `python3 tests/settlements.py` after building. It walks both bridges in both directions, checks the lake and pier, visits all three houses, rests at the inn, reloads the discovery and tests access to Frostwatch’s plaza and Una.
+
 # Mouse cursor
 
 Run `python3 tests/cursor.py` to check pointer images and hotspots, click accuracy in both cameras, the map drag cursor, dungeon controls, and persistence across reloads. Pass an existing output directory for previews. Headless screenshots omit native pointers, so the preview places the computed cursor PNG at its declared hotspot. The test removes the preview before checking input. The touch-only check lives in `tests/play.py`.

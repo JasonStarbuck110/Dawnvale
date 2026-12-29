@@ -1838,16 +1838,23 @@ function layOutVillage(i){
       trees(9.27,-5.91,2,2)
       fence(7.75,-1.54,2)
       place('crystal',8.89,-2.1);place('crystal',10.61,-2.42)
-      lamps(2.04,4.05,'banner')
+      // Leave a break between the plaza and the firs for the east-west walk.
+      lamps(2.04,5.43,'banner')
+      lamps(1.65,8.15,'lantern')
+      for(const [u,v] of [[-11,6.4],[-9.4,7],[-7.9,7.8],[-9.7,8.6],[-6.5,9.1],[-4.6,8],
+                          [4.4,8.6],[5.9,7.3],[7.5,8],[6.2,9.3],[10.6,6.6],[9.4,7.7]]){
+        place('fir',u,v,u<0)
+        barrier(u-.6,v-.9,1.2,.94)
+      }
+      place('crystal',-3.52,8.56);place('crystal',3.23,9)
+      place('rocks',-5.17,9.32);place('rocks',8.55,8.49)
       for(const d of [-1,1]){
-        rowWall(d<0?-12:2,7.4,5)
-        place('tower',d*2.45,7.64);place('crystal',d*1.45,8.53)
         place('peak',d*7,-6.5);place('peak',d*2,-6.2)
         trees(d<0?-11.35:9.95,2.24,2,3)
         trees(d<0?-7:5.87,3.55,2)
         place('lantern',d*1.84,-1.72)
       }
-      resident('sentry',-4.1,3.75,-1.85,'The eastern road runs straight to Nightspire. Keep a potion for the last stretch.')
+      resident('sentry',-3.18,3.85,-1.55,'The eastern road runs straight to Nightspire. Keep a potion for the last stretch.')
       break
     case 7: // Royal boulevard, paired shops and a market arcade.
       street(-13,4,26,2,'plaza');street(-1,-4,2,14,'plaza')
@@ -2980,7 +2987,7 @@ function flatChunk(i,j){
       }
     }
   }
-  for(const [u,v,w,h] of docks)planks(Math.round(u*pixelScale),Math.round(v*pixelScale),Math.round(w),Math.round(h),h>w,false)
+  for(const [u,v,w,h,bridge=false] of docks)planks(Math.round(u*pixelScale),Math.round(v*pixelScale),Math.round(w),Math.round(h),h>w,bridge)
   relief.moorings(box,outside)
   relief.blackwake(box,outside,g)
   for(const [u,v] of crossings)planks(Math.round(u*pixelScale)-50,Math.round(v*pixelScale)-17,100,34,false,true)
@@ -3907,6 +3914,7 @@ function healthHearts(fraction){
 function mapLocation(o){
   const district=currentDistrict(o)
   if(district>=0)return towns[district][2]
+  if(cloudperch&&Math.abs(o.x-cloudperch.x)<cloudperch.rx&&Math.abs(o.y-cloudperch.y)<cloudperch.ry)return cloudperch.name
   const pass=relief.label(o)
   if(pass)return pass
   if(overWater(o.x,o.y))return 'Sapphire Waters'
@@ -3932,7 +3940,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='8340aa3d5ff81ead'
+  const build='5aac33703fecc917'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -4311,7 +4319,7 @@ function townMap(i){
     el.style.top=(v(pos.y)/plan.height*100)+'%'
     field.appendChild(el)
   }
-  for(const door of doors.filter(a=>a.i===i)){
+  for(const door of doors.filter(a=>a.i===i&&!a.site)){
     const button=document.createElement('button')
     const row=door.y<towns[i][1]-300?'Upper':'Lower'
     if(door.kind==='lodge'&&i===6){
@@ -5184,7 +5192,7 @@ function enterRoom(door){
   const {x,y,kind,i}=door
   const upper=y<towns[i][1]-300
   const west=x<towns[i][0]-360
-  inside={kind,i,upper,west,x:96,y:108,target:null,background:roomBackdrop(kind,i),host:paintRoomHost(kind,i)}
+  inside={kind,i,site:door.site,line:door.line,upper,west,x:96,y:108,target:null,background:roomBackdrop(kind,i),host:paintRoomHost(kind,i)}
   p.x=x;p.y=y+42
   backFacing=true;sideFacing=left=false
   effects=[];hurt=strikeUntil=0
@@ -5279,7 +5287,7 @@ function useRoom(){
     shrine:'When I ring the bronze bell, those pink petals drift against the wind. They say each one carries a wish to the sun.',
     palace:'Our banners bear the mark of the dawn. I’ve spent years stitching that very symbol onto the king’s robes.'
   }
-  const line=tales[kind]?.[i]||stories[kind]||'Warm yourself by the hearth. The road can wait.'
+  const line=inside.line||tales[kind]?.[i]||stories[kind]||'Warm yourself by the hearth. The road can wait.'
   const rest=kind==='inn'
   if(rest){p.hp=stats()[1];save()}
   show(roomHosts[kind][1],'<img alt="" class="portrait" src="'+inside.host.toDataURL()+'"><p>'+line+'</p>'+(rest?'<small>Health restored</small>':''))
@@ -5452,7 +5460,7 @@ function roomSurround(w,h,ox,oy){
     const {kind,i}=inside
     const job=roomHosts[kind][2]
     const hint=job==='Rest'?'Tap the host to rest':job==='Shop'?'Tap the merchant to trade':'Tap the villager to chat'
-    const label=towns[i][2]+' '+roomHosts[kind][0]
+    const label=(inside.site||towns[i][2])+' '+roomHosts[kind][0]
     g.translate(ox,oy)
     g.font='10px Dawnfont, monospace'
     g.fillStyle='#ffda88'
@@ -5513,7 +5521,7 @@ function drawRoom(now){
   ctx.resetTransform()
   refreshHUD()
   $('locality').hidden=false
-  $text('locality',kind==='grotto'?inside.cave.name:towns[i][2]+' '+roomHosts[kind][0])
+  $text('locality',kind==='grotto'?inside.cave.name:(inside.site||towns[i][2])+' '+roomHosts[kind][0])
 }
 </script>
 <script>// Door positions use world units, just like town houses.
@@ -14302,13 +14310,13 @@ const waterways=(()=>{
   // In wider pools the flow splits around a low grassy bar.
   const islands=[[8684,8280,51,111],[9565,16215,59,82],[21005,3230,52,96],
                  [21973,9130,53,112],[2010,8650,94,42],[2680,13420,42,83],[3270,16940,62,60]]
-  const bins=new Map(),reaches=[],T=tileUnit
+  const bins=new Map(),reaches=[],lakes=[],T=tileUnit
   const {round,floor,sqrt,min,max,abs,sin,cos}=Math
   function spline(a,b,c,d,t){
     return b+.5*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(3*(b-c)+d-a)))
   }
   function bucket(key){
-    if(!bins.has(key))bins.set(key,{links:[],bars:[],details:[]})
+    if(!bins.has(key))bins.set(key,{links:[],bars:[],details:[],lakes:[]})
     return bins.get(key)
   }
   function index(x,y,w,h,field,obj){
@@ -14341,6 +14349,11 @@ const waterways=(()=>{
 
   // Signed shore distance in world units. The same value drives water
   // contact, wading depth, planting clearance and the cached terrain.
+  function addLake(site,depth){
+    const lake={...site,depth}
+    lakes.push(lake)
+    index(site.x,site.y,site.rx+85,site.ry+85,'lakes',lake)
+  }
   function bank(x,y,list=bins.get(cell(x,y))){
     if(!list)return Infinity
     let best=Infinity
@@ -14349,6 +14362,7 @@ const waterways=(()=>{
       const dx=u-t*s.dx,dy=v-t*s.dy
       best=min(best,sqrt(dx*dx+dy*dy)-s.radius-s.delta*t)
     }
+    if(list.lakes)for(const lake of list.lakes)best=min(best,lake.depth(x-lake.x,y-lake.y))
     if(best>49)return best
     for(const [a,b,w,h] of list.bars){
       const u=(x-a)/w,v=(y-b)/h
@@ -14360,9 +14374,18 @@ const waterways=(()=>{
   // Chunks contain just enough river for rasterizing the shore. Large
   // placement queries (trees, traders, etc.) also need more distant reaches.
   function clearance(x,y){
-    return bank(x,y,{links:reaches,bars:[]})
+    return bank(x,y,{links:reaches,bars:[],lakes})
   }
   function chart(g){
+    // Sample the same shoreline at atlas resolution, leaving the island dry.
+    for(const {x,y,rx,ry,depth} of lakes){
+      for(let v=-ry;v<ry;v+=12)for(let u=-rx;u<rx;u+=12){
+        const d=depth(u,v)
+        if(d>10)continue
+        g.fillStyle=d>0?'#fede98':d>-30?'#4cc8cf':'#3398c0'
+        g.fillRect(x+u-6,y+v-6,13,13)
+      }
+    }
     for(const [extra,ink] of [[31,'#916547'],[19,'#fede98'],[4,'#d6fff5'],[-7,'#4cc8cf'],[-46,'#3398c0']]){
       g.strokeStyle=ink
       for(const s of reaches){
@@ -14378,13 +14401,13 @@ const waterways=(()=>{
   // Seed small groups along the water's edge. Sample the actual shoreline
   // so the plants stay in the shallows even around tight bends.
   const ripples=[]
+  function add(kind,x,y){
+    const u=round(x/T),v=round(y/T)
+    const seed=groundHash(u,v,741)
+    index(u*T,v*T,90,80,'details',{kind,u,v,seed})
+  }
   function dress(){
     const rand=randomStream(6845)
-    function add(kind,x,y){
-      const u=round(x/T),v=round(y/T)
-      const seed=groundHash(u,v,741)
-      index(u*T,v*T,90,80,'details',{kind,u,v,seed})
-    }
     for(const s of reaches){
       const f=sqrt(s.k),a=s.dx*f,b=s.dy*f
       const {x,y,radius:r}=s
@@ -14492,12 +14515,12 @@ const waterways=(()=>{
       }
     }
   }
-  return {bank,chart,dress,paint,rapids,bins,clearance,reaches,islands}
+  return {bank,chart,dress,addLake,add,paint,rapids,bins,clearance,reaches,islands}
 })()
 
 // ---------------------------------------------------------------------------
 // Landscape set pieces: rope-bridge gorge, waterfall, giant forest, jungle and
-// a village in the sky. Placed deterministically in empty country.
+// an island village. Placed deterministically in empty country.
 // ---------------------------------------------------------------------------
 const setPieces=[]
 function sampleOk(x,y){
@@ -14526,7 +14549,7 @@ function findSite(rx,ry,regions,seed){
   return null
 }
 // Overlap adjoining solid slabs. A zero-width seam is otherwise considered
-// a valid place for freePosition to recover a save inside Cloudperch.
+// a valid place for freePosition to recover a save between obstacles.
 const R4=(x0,y0,x1,y1)=>({x0:x0-.01,y0:y0-.01,x1:x1+.01,y1:y1+.01,pieceBlock:true})
 const defs=[
   {type:'gorge',name:'Hollowrift Gorge',rx:420,ry:820,regions:[2,3,0],seed:41,blocks:(x,y)=>[R4(x-150,y-760,x+150,y-48),R4(x-150,y+48,x+150,y+760)]},
@@ -14534,11 +14557,7 @@ const defs=[
     R4(x-400,y-470,x+400,y-250),R4(x-190,y-250,x-90,y-130),R4(x-420,y-130,x+130,y+30),R4(x+270,y-130,x+420,y+30)]},
   {type:'giant',name:'The Elderwood',rx:720,ry:640,regions:[0,2],seed:113,blocks:()=>[]},
   {type:'jungle',name:'Verdant Tangle',rx:800,ry:650,regions:[4,5,1],seed:151,blocks:()=>[]},
-  {type:'sky',name:'Cloudperch',rx:700,ry:360,regions:[3,5,2],seed:199,blocks:(x,y)=>[
-    R4(x-650,y-300,x+650,y-220),R4(x-650,y+220,x+650,y+300),
-    R4(x-650,y-220,x-200,y-44),R4(x-650,y+44,x-200,y+220),
-    R4(x+200,y-220,x+420,y-44),R4(x+200,y+44,x+420,y+220),
-    R4(x+420,y-220,x+650,y-130),R4(x+420,y+130,x+650,y+220)]}
+  {type:'sky',name:'Cloudperch',rx:700,ry:360,regions:[3,5,2],seed:199,blocks:()=>[]}
 ]
 try{
   for(const d of defs){
@@ -14561,6 +14580,73 @@ function makeGiant(){
 function makeFern(){
   const c=foeCanvas(22,16,({R,L})=>{for(const [x,y] of [[2,4],[6,1],[11,0],[16,1],[20,4]])L(11,15,x,y,'#3aa04a',2)},({R})=>{R(10,12,3,3,'#2a7a38')})
   c.src=c.toDataURL();return c
+}
+// Keep the original discovery key and placement seed for existing saves.
+const cloudperch=setPieces.find(s=>s.type==='sky')
+function buildCloudperch(s){
+  const T=tileUnit,X=u=>s.x+u*T,Y=v=>s.y+v*T
+  // Two coves, an island and a low finger of the eastern bank. Negative
+  // distance is water, so swimming and the drawn shore share one contour.
+  waterways.addLake(s,(dx,dy)=>{
+    const u=dx/T,v=dy/T
+    const oval=(x,y,w,h)=>(Math.hypot((u-x)/w,(v-y)/h)-1)*Math.min(w,h)
+    const water=Math.min(oval(-112,2,89,87),oval(-21,-6,143,98),oval(86,13,99,91),oval(8,58,64,48))
+    const land=Math.min(oval(-31,-6,69,76),oval(28,-12,64,60),oval(200,-8,60,55))
+    return Math.max(water,-land)*T
+  })
+  const deck=(u,v,w,h,bridge=false)=>docks.push([X(u),Y(v),w,h,bridge])
+  deck(-213,-15,125,30,true)
+  deck(78,-15,75,30,true)
+  deck(-25,52,24,34)
+  const paths=[
+    [[-231,3],[-211,0],[161,0],[190,6],[216,23]],
+    [[-44,0],[-44,-29]],[[38,0],[38,-28]],[[182,6],[182,-18]],
+    [[-4,0],[-12,24],[-13,60]],[[-12,24],[-43,41]]
+  ]
+  gateSegments.push(...segments(paths.map(line=>line.map(([u,v])=>[X(u),Y(v)]))))
+  // Reuse the autumn district's foundations, shadows and interiors without
+  // registering another fast travel town or adding doors to Emberleaf's map.
+  const plan=s.plan={i:5,x:Math.round(s.x/T),y:Math.round(s.y/T),l:-15,r:15,t:-8,b:8,
+    grid:new Map(),gates:[],lots:[],objects:[],grounds:[]}
+  function place(name,u,v,half=0,depth=0,flip=false){
+    const x=X(u),y=Y(v),o=prop(name,x,y,0,0,flip)
+    o.inTown=true
+    plan.objects.push({name,u,v})
+    if(half)townBlocks.push(R4(x-half*T,y-depth*T,x+half*T,y+4))
+    return o
+  }
+  function house(kind,u,v,line){
+    const w=art[kind].width,h=w===64?39:50
+    const o=place(kind,u,v,w/2-2,h)
+    o.door={x:o.x,y:o.y,kind,i:plan.i,site:s.name,line}
+    doors.push(o.door)
+    plan.lots.push({kind,u,v,w,h,style:'plaza'})
+  }
+  house('hut',-44,-29,'I chart these coves from my little boat. When the lake is still, the clouds look close enough to touch.')
+  house('inn',38,-28,'You can hear the planks creak from here when someone crosses the bridge. Come in and rest your feet.')
+  house('cottage',182,-18,'I row the apples across to the inn every autumn. The cook always saves me the first slice of pie.')
+  place('well',-43,34,12,15)
+  place('boat',20,87)
+  place('barrel',-47,54,6,7)
+  for(const [u,v] of [[-78,-15],[68,-15],[-32,59]])place('lantern',u,v,3,7)
+  for(const [u,v] of [[-185,-55],[-162,-69],[-2,-49],[173,-50],[211,-39],
+                       [-192,67],[-169,84],[-78,36],[50,36],[196,54],[176,73]]){
+    place('autumn',u,v,8,12,u<0)
+  }
+  for(const [u,v] of [[-62,46],[-71,41],[31,37],[195,23],[-181,75]])place('bush',u,v)
+  for(const [u,v,w,h] of [[-72,16,10,8],[9,17,22,11],[-31,23,8,7],[156,18,17,9]]){
+    plan.grounds.push({kind:'flowers',u,v,w,h,color:0})
+  }
+  for(const [u,v] of [[-188,-35],[-148,80],[-103,24],[-81,-57],[91,25],[142,-37],[159,72],[65,99]]){
+    prop('reeds',X(u),Y(v),52,0,u<0)
+  }
+  for(const [u,v] of [[-155,-38],[-118,56],[-58,78],[105,-36],[124,67],[59,69]])waterways.add('pads',X(u),Y(v))
+  for(const [u,v] of [[-123,-66],[-184,42],[84,50],[136,37]])waterways.add('rocks',X(u),Y(v))
+  const rand=randomStream(s.seed)
+  for(let i=0;i<140;i++){
+    const x=X(rand()*400-200),y=Y(rand()*210-105)
+    if(overWater(x,y)&&waterways.bank(x,y)<-30)riverSparkles.push([x,y,rand()*TAU])
+  }
 }
 const lastInit2=initTerrain
 initTerrain=function(){
@@ -14590,12 +14676,7 @@ initTerrain=function(){
     if(s.type==='gorge'){
       for(const dy of [-110,110]){prop('fence',s.x-215,s.y+dy,0);prop('fence',s.x+215,s.y+dy,0)}
     }
-    if(s.type==='sky'){
-      const hut=(dx,dy)=>{const q=at(dx,dy);prop('hut',q.x,q.y,0);townBlocks.push({x0:q.x-70,x1:q.x+70,y0:q.y-96,y1:q.y+5})}
-      hut(-110,-60);hut(70,-70);hut(-40,110);hut(540,-20)
-      for(const [dx,dy] of [[-170,60],[150,40],[0,-150],[470,70],[600,-40]])prop('lantern',s.x+dx,s.y+dy,0)
-      prop('well',s.x+60,s.y+90,0);townBlocks.push({x0:s.x+30,x1:s.x+90,y0:s.y+60,y1:s.y+92})
-    }
+    if(s===cloudperch)buildCloudperch(s)
   }
   indexLand()
 }
@@ -14654,25 +14735,7 @@ function paintSetPieces(g,x0,y0,size){
       for(let k=0;k<900;k++){const a=rnd()*6.283,r=Math.sqrt(rnd());B(s.x+Math.cos(a)*r*s.rx,s.y+Math.sin(a)*r*s.ry*.9,s.x+Math.cos(a)*r*s.rx+tileUnit*(2+rnd()*5),s.y+Math.sin(a)*r*s.ry*.9+tileUnit*(1+rnd()*3),col[k%3])}
       for(let k=0;k<160;k++){const a=rnd()*6.283,r=Math.sqrt(rnd());const cx=s.x+Math.cos(a)*r*s.rx,cy=s.y+Math.sin(a)*r*s.ry*.9;B(cx,cy,cx+tileUnit,cy+tileUnit,s.type==='giant'?'#d9a64a':'#ff8fb0')}
     }
-    if(s.type==='sky'){
-      const {x,y}=s
-      B(x-650,y-300,x+650,y+300,'#9fc8ea')
-      for(let k=0;k<260;k++){const xx=x-650+rnd()*1300,yy=y-300+rnd()*600;B(xx,yy,xx+tileUnit*(6+rnd()*14),yy+tileUnit*(2+rnd()*3),rnd()<.5?'#e8f4ff':'#c4def4')}
-      for(let k=0;k<30;k++){const xx=x-640+rnd()*1280,yy=y-290+rnd()*580;B(xx,yy,xx+tileUnit*3,yy+tileUnit,'#ffffff')}
-      B(x-650,y-304,x+650,y-296,'#ffffff66');B(x-650,y+296,x+650,y+304,'#ffffff66')
-      const island=(cx0,cy0,cx1,cy1)=>{
-        B(cx0-14,cy0-10,cx1+14,cy1+30,'#3a2c3c');B(cx0-6,cy0-4,cx1+6,cy1+22,'#6a5a62')
-        for(let k=0;k<60;k++){const xx=cx0+rnd()*(cx1-cx0);B(xx,cy1+rnd()*20,xx+tileUnit*2,cy1+22,'#4a3c48')}
-        B(cx0,cy0,cx1,cy1,'#5fa845');B(cx0+8,cy0+8,cx1-8,cy1-8,'#6cb84e')
-        for(let k=0;k<220;k++){const xx=cx0+rnd()*(cx1-cx0),yy=cy0+rnd()*(cy1-cy0);B(xx,yy,xx+tileUnit,yy+tileUnit,rnd()<.5?'#86d062':'#4a9238')}
-        for(let k=0;k<26;k++){const xx=cx0+rnd()*(cx1-cx0),yy=cy0+rnd()*(cy1-cy0);B(xx,yy,xx+tileUnit,yy+tileUnit,'#ffe27a')}
-        B(cx0,cy1-6,cx1,cy1,'#8b6a48')
-      }
-      island(x-200,y-220,x+200,y+220);island(x+420,y-130,x+650,y+130)
-      for(const [xa,xb] of [[x-660,x-196],[x+196,x+424]])deckH(xa,xb,y,26)
-      // wood paths between huts
-      B(x-130,y-30,x+120,y+22,'#c8a05a55')
-    }
+    if(s.plan)drawDistrict(g,s.plan,(x,y,w,h)=>x+w<x0||y+h<y0||x>x0+size||y>y0+size)
   }
 }
 // first-visit banner
