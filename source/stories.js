@@ -6,7 +6,7 @@ const stories=(()=>{
       ['Father','There you are. Let me see your hand.'],
       ['You','It doesn’t hurt. It feels like holding a little bit of sunshine.'],
       ['Father','Your mother drew that very mark on this letter. She made me promise to keep it until today.'],
-      ['Father','Find Elder Mira in Sunmill. And when you know what it means, come home and tell me.']
+      ['Father','This letter is for Elder Mira in Sunmill. First, clear the sewers and come back to me. We need the south road open.']
     ]},
     {name:'The sun mark',theme:'sunmill',lines:[
       ['Elder Mira','I know that handwriting. Your mother and I once stood watch together at Nightspire.'],

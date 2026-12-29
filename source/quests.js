@@ -92,18 +92,23 @@ function questConversation(i){
     if(i===2)speech='The watchfires are out. For the first time in years, we can see the stars over Nightspire. You brought us the dawn.'
   }else if(p.q===[0,1,3][i]){
     const text=[
-      'Take my letter to Elder Mira in Sunmill, son. Train in the sewers first. Aim for level 15 before crossing the bridge east. Come home and tell me what she says.',
+      'Take my letter to Elder Mira in Sunmill. First, defeat the Sluice Hydra in the sewers south of town. Report back here so I can send the road crew to Mossport.',
       'The sun has chosen you to face the Demon Lord. '+(p.promises[0]?'Tell Father I recognized the mark. ':'')+'Break the spell on four wild slimes, then return to me here in Sunmill.',
-      'At level 60 your mark can break the seal at Nightspire. Defeat the Demon Lord, then report back to me here in Rosehaven.'
+      'Recover the flame from Moonpetal Shrine northwest of here, then report back to open the frozen pass. At level 60 your mark can break the seal at Nightspire. Return to me when the Demon Lord falls.'
     ]
     p.promises[i]={xp:i===0?40:Math.round(xpGoal(Math.min(p.l,i===1?15:35))*.65),gold:3,pots:i===2?3:0}
     p.q++
     speech=text[i]
     if(i<2)tutorialEvent(i?'mira':'father')
-  }else if(i===0&&p.q===1)speech='Take my letter to Elder Mira in Sunmill. Come home once she’s read it.'
+  }else if(i===0&&p.q===1)speech=p.passage?'Take my letter to Elder Mira in Sunmill. Come home once she’s read it.':'The Sluice Hydra is keeping the road crew out. Clear the sewers and come back to me.'
   else if(i===1&&p.q===2)speech='You’ve freed '+p.k+' of the four slimes. Come back when the others are safe.'
   else if(i===2&&p.q===4)speech='Return here when the Demon Lord falls. I’ll keep watch until then.'
 
+  const opening=passages.report(i)
+  if(i===1&&p.q===3&&p.promises[0])speech='Take my seal. Tell Father what the letter means before you travel to Rosehaven.'
+  if(i===0&&opening&&p.q===1)speech='The Sluice Hydra is gone! I’ll send the road crew south. Keep my letter safe for Elder Mira.'
+  if(i===2&&opening)speech='The shrine flame burns again. I’ll send it to the pass. When the Demon Lord falls, return to me here in Rosehaven.'
+  if(i===2&&p.q===4&&p.passage===4)speech='Defeat Lady Kitsura at Moonpetal Shrine northwest of town and bring its flame back to me.'
   turnInJobs(i,prizes)
   const receipt=payQuestRewards(prizes)
   const region=expeditionTowns.indexOf(i)
@@ -111,7 +116,7 @@ function questConversation(i){
   if(i===0&&!p.visits[0])button+='<button onclick="dungeonAtlas(0)">Sewer map</button>'
   p.hp=stats()[1]
   save()
-  show(towns[i][3],pic(locals[i],'portrait')+'<p>'+speech+'</p>'+receipt+'<small>Health restored</small><p>'+button+'</p>')
+  show(towns[i][3],pic(locals[i],'portrait')+'<p>'+speech+'</p>'+opening+receipt+'<small>Health restored</small><p>'+button+'</p>')
   if(receipt)panel.classList.add('turn-in')
   if(cutscene)stories.play(i)
 }

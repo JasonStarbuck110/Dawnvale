@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     page.wait_for_function('ready', polling=100, timeout=90000)
     print(page.evaluate("""()=>{
       const check=(ok,msg)=>{if(!ok)throw Error(msg)}
-      begin(2);resume();p.q=1;enemies=[]
+      begin(2);p.passage=5;passages.load();resume();p.q=1;enemies=[]
       const s=setPieces.find(o=>o.type==='sky')
       const spot=(u,v)=>({x:s.x+u*tileUnit,y:s.y+v*tileUnit})
       function walk(a,b){

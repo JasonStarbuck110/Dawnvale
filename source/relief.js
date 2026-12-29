@@ -672,5 +672,5 @@ const relief=(()=>{
       }
     }
   }
-  return {stone,rock,blackwake,portcullises,moorings,shorePaths,plant,occupied,solid,build,z,inverse,project,depth,bank,lakes,landforms,steps,label,chart,seals,barriers,locked,sync,inspect,guide,blockedNear,sealsAt}
+  return {invalidate:()=>cache.clear(),stone,rock,blackwake,portcullises,moorings,shorePaths,plant,occupied,solid,build,z,inverse,project,depth,bank,lakes,landforms,steps,label,chart,seals,barriers,locked,sync,inspect,guide,blockedNear,sealsAt}
 })()

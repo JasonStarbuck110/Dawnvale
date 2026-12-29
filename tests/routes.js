@@ -4,6 +4,7 @@
   const report={},fail=[]
   function test(k,v,id){if(v)report[k]=(report[k]||0)+1;else fail.push([k,id])}
   begin(0);resume()
+  p.passage=7;passages.load();spawnEnemies()
   // Verify the closed approach before surveying the fully opened landscape.
   for(const {d,i} of relief.barriers){
     const a={x:d.x,y:d.y+160}

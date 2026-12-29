@@ -27,7 +27,7 @@ function travelTick(now,dt){
     p.voyage.remaining-=dt
     if(p.voyage.remaining<=0){
       const bank=p.bank
-      if(!bank||overWater(bank.x,bank.y)){p.voyage.boat=true;return}
+      if(!bank||passages.locked(bank)||overWater(bank.x,bank.y)){p.voyage.boat=true;return}
       Object.assign(p,freePosition(bank));resetTravel();resetTouch()
       note('Out of breath · Back on the bank');save()
     }
@@ -57,6 +57,7 @@ function tryLedge(now,dt,dx,dy){
     dest=freePosition({x:p.x,y:wall.y1+7})
     if(elevationAt(dest.x,dest.y)!==elevationAt(p.x,p.y)-1||Math.abs(dest.y-wall.y1-7)>1)return
   }
+  if(passages.locked(dest))return
   const damage=Math.min(p.hp-1,Math.ceil(stats()[1]*(pit?.16:.08)))
   landing={x:p.x,y:p.y,pit,until:now+450}
   p.x=dest.x;p.y=dest.y;p.hp-=Math.max(0,damage)

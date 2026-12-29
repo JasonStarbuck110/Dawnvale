@@ -1923,7 +1923,7 @@ function shore(x,y){
 }
 function overWater(x,y){
   if(docks.some(([u,v,w,h])=>x>=u&&x<u+w*tileUnit&&y>=v&&y<v+h*tileUnit))return false
-  if(crossings.some(([u,v])=>Math.abs(x-u)<160&&Math.abs(y-v)<52))return false
+  if(crossings.some(([u,v])=>Math.abs(x-u)<160&&Math.abs(y-v)<52&&(Math.abs(x-u)>=80||!passages.broken(u,v))))return false
   return shore(x,y)<0||waterways.bank(x,y)<0||ready&&relief.depth(x,y)<0
 }
 function linePath(lines){
@@ -2990,7 +2990,12 @@ function flatChunk(i,j){
   for(const [u,v,w,h,bridge=false] of docks)planks(Math.round(u*pixelScale),Math.round(v*pixelScale),Math.round(w),Math.round(h),h>w,bridge)
   relief.moorings(box,outside)
   relief.blackwake(box,outside,g)
-  for(const [u,v] of crossings)planks(Math.round(u*pixelScale)-50,Math.round(v*pixelScale)-17,100,34,false,true)
+  for(const [u,v] of crossings){
+    const x=Math.round(u*pixelScale),y=Math.round(v*pixelScale)
+    if(outside(x-55,y-30,110,65))continue
+    if(passages.broken(u,v))passages.bridge(x,y,planks,box)
+    else planks(x-50,y-17,100,34,false,true)
+  }
   paintSetPieces(g,x0,y0,size)
   groundCache.set(key,tile)
   if(groundCache.size>32)groundCache.delete(groundCache.keys().next().value)
@@ -3018,7 +3023,7 @@ function save(){
   try{localStorage.setItem(key,JSON.stringify(p));saveFailed=false}catch{saveFailed=true}
 }
 function begin(i){
-  start({version:2,land:1,path:-1,i,x:towns[0][0],y:towns[0][1]+108,hp:50,gold:8,pots:3,l:1,xp:0,pts:0,sp:0,s:[0,0,0],skills:[0,0,0,0],gear:[0,0],q:0,k:0,visited:[0]})
+  start({version:2,land:1,passage:0,path:-1,i,x:towns[0][0],y:towns[0][1]+108,hp:50,gold:8,pots:3,l:1,xp:0,pts:0,sp:0,s:[0,0,0],skills:[0,0,0,0],gear:[0,0],q:0,k:0,visited:[0]})
   show('A letter at sunrise',pic(heroNames[i],'portrait')+'<p>For thirteen years your world has been the orchards of Briarbrook. This morning, a golden sun appeared on your palm.</p><p>Father is waiting by the well.</p><small>'+controls()+'</small><p><button class="gold" onclick="tutorialStart()">Set out</button></p>','')
 }
 function start(data){
@@ -3060,6 +3065,7 @@ function start(data){
     }
   }
   relief.sync()
+  passages.load()
   for(const bag of p.ground||[])Object.assign(bag,freePosition(bag))
   Object.assign(p,freePosition(p))
   cover.hidden=true;hud.hidden=false;effects=[];last=0;backFacing=sideFacing=left=false;hurt=0
@@ -3072,8 +3078,10 @@ function spawnEnemies(){
   enemies=[]
   const rand=randomStream(1102)
   function add(x,y,kind){
-    const level=trailLevel(x,y)
+    if(passages.locked({x,y})||passages.near({x,y},100))return
     ;({x,y}=freePosition({x,y}))
+    if(passages.locked({x,y}))return
+    const level=passages.level(x,y)
     const h=Math.round((foeStats[kind].hp)*(1+.39*(level-1)+.007*(level-1)**2)*enemyScale)
     enemies.push({x,y,X:x,Y:y,level,kind,h,max:h,next:0,hit:0})
   }
@@ -3094,6 +3102,8 @@ function spawnEnemies(){
   errands.forEach(([x,y],i)=>add(x+157,y+71,['wolf','bat','golem','golem'][i]))
 }
 function mainObjective(){
+  const need=passages.step()
+  if(need)return need[0]
   const giver=storyGiver()
   if(giver>=0)return returnTo(giver)
   if(p.q===1)return 'Find Mira · Sunmill (Lv 15)'
@@ -3119,6 +3129,8 @@ function goal(){
   if(p.route>=0)return outposts[p.route]
   if(p.seek>=0)return isFound(p.seek)?dungeons[p.seek]:rumorPoint(p.seek)
   if(p.track>=0)return p.side[p.track]===1?at(errands[p.track]):npcAt(4+p.track)
+  const need=passages.step()
+  if(need)return need[1]
   const giver=storyGiver()
   if(giver>=0)return npcAt(giver)
   if(p.q===2){
@@ -3131,7 +3143,7 @@ function goal(){
   return npcAt([0,1,1,2][p.q])
 }
 function travel(i){
-  if(delve||i===3||!p.visited.includes(i))return
+  if(delve||i===3||!p.visited.includes(i)||passages.deny(at(towns[i])))return
   clearRoom()
   Object.assign(p,at(towns[i]));p.y+=108;p.home=i;backFacing=sideFacing=left=false;effects=[];sky=null;resume()
 }
@@ -3139,6 +3151,8 @@ function nearbyTown(radius=294){return towns.findIndex((t,i)=>i!==3&&dist(at(t),
 function interaction(){
   if(delve)return runInteraction()
   if(inside)return roomInteraction()
+  const edge=passages.near(p,129)
+  if(edge)return ['Inspect',edge]
   const barrier=relief.blockedNear()
   if(barrier)return ['Inspect',barrier.d.id]
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(p,tunnelEnd(g))<93)
@@ -3174,7 +3188,7 @@ function interact(){
   const a=interaction()
   if(!a)return
   let [verb,i]=a
-  if(verb==='Inspect')return relief.inspect(i)
+  if(verb==='Inspect')return typeof i==='number'?relief.inspect(i):passages.inspect(towns[passages.order[i.high]][2],i.high)
   if(verb==='Boat')return launchSkiff()
   if(verb==='Tunnel')return travelTunnel(i,false)
   if(verb==='Explore')return enterCave(i)
@@ -3274,6 +3288,7 @@ function pursueTerrain(e,goal,d,now){
   if(e.nav.length){const q=e.nav[0];move(e,q.x-e.x,q.y-e.y,Math.min(d,dist(e,q)))}
 }
 function headFor(point,arrive=null){
+  if(passages.deny(point))return
   const path=walkRoute(p,point)
   target={...point,path,arrive}
 }
@@ -3639,6 +3654,7 @@ function drawScene(now){
   treasures.forEach(([x,y],id)=>{if(id<25&&!p.loot.includes(id)&&visible(x,y))items.push({x,y,treasure:true})})
   for(const bag of groundLoot())if(visible(bag.x,bag.y))items.push(bag)
   for(let e of enemies)if(e.h>0&&visible(e.x,e.y))items.push(e)
+  passages.collect(items,visible,now)
   items.sort((a,b)=>projectedY(a.x,a.y)-projectedY(b.x,b.y))
   for(let o of items){
     anchor(o)
@@ -3649,13 +3665,14 @@ function drawScene(now){
     else drawCharacter(o,now)
   }
   drawGates(now);drawCampSigns(now);caveLights(now);relief.sealsAt()
+  passages.signs()
   anchor(p);weather(now,X,Y)
   for(let o of showTown){
     let {x,y,npc:i}=o
     if(Math.abs(p.y-y)>365)continue
     anchor(o)
-    const keyNPC=waitingAt(i)||i===[0,1,-1,2][p.q]||i>3&&p.side[i-4]===0
-    if(keyNPC)alertIcon(x,y-(overhead?124:143),now,waitingAt(i)?'?':'!')
+    const keyNPC=waitingAt(i)||passages.due(i)||i===[0,1,-1,2][p.q]||i>3&&p.side[i-4]===0
+    if(keyNPC)alertIcon(x,y-(overhead?124:143),now,waitingAt(i)||passages.due(i)?'?':'!')
 
   }
   anchor(p);drawEffects(now);drawPickupFlights(now);drawDirection(now);anchor(p)
@@ -3879,8 +3896,8 @@ function journal(){
   function entry(i,img,name,info,enabled){
     return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()?'<em>✦</em>':'')+'</button>'
   }
-  const next=frontier.map(g=>dungeons[g.id]).filter(d=>d.level<=p.l).at(-1)
-  show('Quest journal','<button onclick="grottoJournal()">Grotto trails</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Enemies grow stronger farther from Briarbrook. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
+  const next=frontier.map(g=>dungeons[g.id]).filter(d=>d.level<=p.l&&!passages.locked(d)&&!relief.locked(d.id)).at(-1)
+  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="grottoJournal()">Grotto trails</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Open roads by reporting back to each town. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
     const t=towns[4+i]
     return entry(i,locals[4+i],job[2],['Talk to '+t[3]+' in '+t[2],'Recover the '+job[3],'Return to '+t[3],'Completed'][p.side[i]],p.side[i]===1||p.side[i]===2)
   }).join('')+'<button onclick="dungeonAtlas()">Dungeons</button>')
@@ -3940,7 +3957,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='5aac33703fecc917'
+  const build='9367da5f3ed8d4d6'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -3968,6 +3985,7 @@ async function boot(){
   }))
   await document.fonts.load('20px Dawnfont')
   initTerrain()
+  passages.survey()
   people.install()
   ready=true;title()
   requestAnimationFrame(frame)
@@ -3979,7 +3997,7 @@ async function boot(){
 </script>
 <script>// The static painting is shared across visits. Live markers stay in CSS pixels for touch.
 const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
-  let painting
+  let painting,paintedPassage
   function paintAtlas() {
     const canvas=document.createElement('canvas')
     canvas.width=2160
@@ -4016,6 +4034,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
       for(let i=-1;i<=1;i+=2)g.drawImage(art.pillar,x+(i*95-65)*unit,y-120*unit,130*unit,210*unit)
     }
     drawRangeMap(g)
+    passages.chart(g)
     g.drawImage(art.compass,270*unit,252*unit,620*unit,620*unit)
     return canvas
   }
@@ -4047,7 +4066,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
   function mountAtlas(){
     panel.classList.add('atlas')
     const field=panel.querySelector('.atlas-field'),view=field.parentElement
-    if(!painting)painting=paintAtlas()
+    if(!painting||paintedPassage!==p.passage){painting=paintAtlas();paintedPassage=p.passage}
     field.prepend(painting)
     const [minus,reset,plus,home]=panel.querySelectorAll('.atlas-tools button')
     let focus=p
@@ -4141,9 +4160,9 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
     if(delve)return floorMap()
     tutorialEvent('map')
     const quest=goal(), visited=i=>i!==3&&p.visited.includes(i)
-    const side=i=>i>=4 && p.side[i-4]===0
+    const side=i=>i>=4&&!passages.locked(at(towns[i]))&&p.side[i-4]===0
     const buttons=towns.map(([x,y,name],i)=>{
-      const pin=waitingAt(i)?'<i>?</i>':side(i)?'<i>!</i>':''
+      const pin=passages.pin(i)||((waitingAt(i)||passages.due(i))?'<i>?</i>':side(i)?'<i>!</i>':'')
       return '<button class="atlas-pin" style="'+location(x,y)+'" aria-label="'+name+'"><img alt="" src="'+art[landmarks[i]].src+'"><span>'+name+'</span>'+pin+'</button>'
     }).join('')
     const marker=quest?point(quest,'atlas-objective'+(towns.some(t=>dist(at(t),quest)<260)||dist(p,quest)<480?' atlas-lift':'')):''
@@ -4152,7 +4171,8 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
         <div class="atlas-legend">
           <span><i class="atlas-you"></i>You</span>
           ${quest?'<span><i class="atlas-objective"></i>Quest</span>':''}
-          ${towns.some((_,i)=>waitingAt(i))?'<span><i class="atlas-errand">?</i>Return</span>':''}
+          ${p.passage<7?'<span><i class="atlas-errand">×</i>Closed</span>':''}
+          ${towns.some((_,i)=>waitingAt(i)||passages.due(i))?'<span><i class="atlas-errand">?</i>Return</span>':''}
           ${towns.some((_,i)=>side(i))?'<span><i class="atlas-errand">!</i>Errand</span>':''}
         </div>
         <div class="atlas-task">${objective()}</div>
@@ -4172,9 +4192,11 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
       pins.forEach((button,j)=>button.setAttribute('aria-pressed',i===j))
       destination.querySelector('img').src=art[landmarks[i]].src
       destination.querySelector('strong').textContent=towns[i][2]
-      destination.querySelector('small').textContent=i===3?'Demon stronghold':!visited(i)?'Visit to unlock travel':side(i)?'Errand available':'Travel unlocked'
-      go.disabled=!visited(i)
-      go.onclick=()=>{if(visited(i))travel(i)}
+      const locked=passages.locked(at(towns[i]))
+      destination.querySelector('small').textContent=locked?'Closed · '+passages.roadName()+' next':i===3?'Demon stronghold':!visited(i)?'Visit to unlock travel':side(i)?'Errand available':'Travel unlocked'
+      go.disabled=!locked&&!visited(i)
+      go.textContent=locked?'Requirements':'Fast travel'
+      go.onclick=()=>locked?passages.inspect(towns[i][2],passages.zone(at(towns[i]))):travel(i)
     }
     let closest=Infinity, selected=0
     const focus=quest||p
@@ -4245,9 +4267,10 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
       const tiles=Math.round(dist(d,p)/lot)
       const direction=['east','southeast','south','southwest','west','northwest','north','northeast'][(8+Math.round(Math.atan2(d.y-p.y,d.x-p.x)*4/Math.PI))%8]
       find('.atlas-distance span').textContent=tiles<=1?'You are here':tiles+' tiles '+direction+' of you'
-      track.textContent=tracked===i?'Stop tracking':'Track on foot'
-      track.onclick=()=>{(camp?trackCamp:trackDungeon)(tracked===i?-1:i)}
-      fast.hidden=!visited(i)
+      const closed=passages.locked(camp?d:dungeons[i])
+      track.textContent=closed?'Requirements':tracked===i?'Stop tracking':'Track on foot'
+      track.onclick=()=>closed?passages.inspect(d.name):(camp?trackCamp:trackDungeon)(tracked===i?-1:i)
+      fast.hidden=closed||!visited(i)
       fast.onclick=()=>{(camp?travelCamp:returnToGate)(i)}
       if(!camp)find('.atlas-loot').onclick=()=>lootPanel(d,'dungeonAtlas('+i+')')
     }
@@ -4767,6 +4790,7 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax,attackBoxes=boxSet){
   // Keep the exact visibility search for long taps, but let movement and
   // rendering continue between slices. Small dungeon paths finish immediately.
   function walkRoute(from,to){
+    if(boxSet===townBlocks&&p&&passages.locked(to)!==passages.locked(from))return []
     const search=routeSearch(from,to)
     const path=[]
     function advance(){
@@ -6158,14 +6182,14 @@ function nearestGate(){
   return dungeons.find(d=>Math.abs(p.x-d.x)<92&&p.y>=d.y&&p.y<d.y+128&&isFound(d.id))
 }
 function trackDungeon(id){
-  if(delve)return
+  if(delve||id>=0&&passages.deny(dungeons[id]))return
   clearRoom()
   p.route=-1;p.seek=id
   resume()
   note(id<0?'Quest tracking resumed':'Follow the arrow to '+dungeons[id].name)
 }
 function returnToGate(id){
-  if(delve||!p.visits[id])return
+  if(delve||!p.visits[id]||passages.deny(dungeons[id]))return
   clearRoom()
   p.route=-1;p.seek=-1
   Object.assign(p,gateStep(dungeons[id]))
@@ -6178,7 +6202,7 @@ function drawGates(now){
     anchor(d)
     if(!isFound(d.id)){hiddenHint(d,now);continue}
     const mark=art['gate'+d.id].height*tileUnit
-    const tracked=p.seek===d.id||p.route===-1&&p.seek<0&&p.track<0&&p.q===4&&d.id===19
+    const tracked=p.seek===d.id||p.route===-1&&p.seek<0&&p.track<0&&p.q===4&&p.passage===7&&d.id===19
     const banner=d.y-mark-12
     const hudTop=innerWidth<520?104:83
     const belowHud=ctx.getTransform().transformPoint({x:d.x,y:banner}).y>hudTop*dpr+14
@@ -6191,6 +6215,7 @@ function drawGates(now){
   }
 }
 function gatePanel(id){
+  if(passages.deny(dungeons[id]))return
   if(relief.locked(id))return relief.inspect(id)
   const d=dungeons[id],sealed=id===19&&p.q<4
   const flags=[d.total+' rooms',d.chests+(d.chests===1?' vault':' vaults'),d.sigils+(d.sigils===1?' sigil':' sigils')]
@@ -8638,7 +8663,7 @@ function generateRun(d){
   return {id:d.id,seed,rooms,current:rooms.findIndex(r=>r.tag==='S'),x:160,y:170,kills:0,found:0,keys:0,xp:0,done:false,recent:[]}
 }
 function startRun(id){
-  if(!p||!dungeons[id]||relief.locked(id)||id===19&&(p.q<4||p.l<60))return
+  if(!p||!dungeons[id]||passages.locked(dungeons[id])||relief.locked(id)||id===19&&(p.q<4||p.l<60))return
   if(!delve&&nearestGate()?.id!==id||delve&&(!delve.run.done||delve.d.id!==id))return
   const d=dungeons[id]
   Object.assign(p,gateStep(d))
@@ -10625,13 +10650,13 @@ function campNear(o,range){
   return outposts.findIndex(t=>dist(t,o)<range)
 }
 function trackCamp(i){
-  if(delve)return
+  if(delve||i>=0&&passages.deny(outposts[i]))return
   clearRoom()
   p.route=i;p.seek=-1;resume()
   note(i<0?'Quest tracking resumed':'Follow the arrow to '+outposts[i].name)
 }
 function travelCamp(i){
-  if(delve||!p.camps.includes(i))return
+  if(delve||!p.camps.includes(i)||passages.deny(outposts[i]))return
   clearRoom()
   const o=outposts[i]
   p.x=o.x;p.y=o.y+54
@@ -10655,7 +10680,7 @@ function restAtCamp(){
 }
 function updateCamps(dt){
   const i=campNear(p,189)
-  if(i>=0&&(!p.camps.includes(i)||p.route===i)){
+  if(i>=0&&!passages.locked(outposts[i])&&(!p.camps.includes(i)||p.route===i)){
     if(!p.camps.includes(i)){p.camps.push(i);reward(expeditionXP(outposts[i].level,.20))}
     if(p.route===i)p.route=-1
     save();note(outposts[i].name+' · Fast travel unlocked')
@@ -10749,9 +10774,9 @@ const {tutorialStart,tutorialEvent,tutorialTick}=(()=>{
           'Tap to walk or drag the stick. Tap Father by the well.':
           'Click or use WASD to walk. Press E by Father at the well.',talk.hidden||talk.getAttribute('aria-label')!=='Talk'?'#questLog':'#talk']
       case 1:
-        return ['Find Sunmill','map',touch?
-          'Tap Map and find Sunmill east of Briarbrook. Follow the gold quest arrow.':
-          'Press M and find Sunmill east of Briarbrook. Follow the gold quest arrow.','#menu [aria-label="Map"]']
+        return ['Open the south road','map',touch?
+          'Tap Map. Clear the sewers south of town, then return to Father.':
+          'Press M. Clear the sewers south of town, then return to Father.','#menu [aria-label="Map"]']
       case 2:
         return ['First battle','slime',g.attacked?
           (touch?'Keep attacking until the foe falls. Tap the potion to heal.':'Keep attacking until the foe falls. Press Q to drink a potion.'):
@@ -11221,8 +11246,10 @@ function pressRuinRune(i,n){
 }
 const baseSpawn=spawnEnemies;
 spawnEnemies=function(){baseSpawn();ensureExpedition();
- for(const b of expeditionBosses){if(p.expedition.bosses.includes(b.id))continue;const point=freePosition({x:b.x,y:b.y});
-   const level=b.level,h=Math.round((80+level*40)*(1+level/62)*enemyScale);
+ for(const b of expeditionBosses){if(p.expedition.bosses.includes(b.id)||passages.locked(b))continue
+   const point=freePosition({x:b.x,y:b.y})
+   if(passages.locked(point))continue
+   const level=passages.level(b.x,b.y,b.level),h=Math.round((80+level*40)*(1+level/62)*enemyScale);
    enemies.push({...point,X:point.x,Y:point.y,level,kind:b.kind,h,max:h,next:0,hit:0,miniboss:b.id,name:b.name});
  }
 };
@@ -12930,7 +12957,7 @@ const foeTables=[
   [['bat',1,30,2],['skeleton',8,65,4],['wraith',18,65,4],['imp',12,65,3],['spider',5,45,2],['golem',15,65,2],['direwolf',25,65,2]]
 ]
 function pickFoe(a,b,r,start,rand){
-  const level=trailLevel(a,b)
+  const level=passages.level(a,b)
   if(start&&level<=3)return 'slime'
   const tbl=foeTables[r]||foeTables[0];const pool=tbl.filter(([k,lo,hi])=>level>=lo&&level<=hi)
   const list=pool.length?pool:tbl.slice(-1)
@@ -14277,7 +14304,7 @@ const relief=(()=>{
       }
     }
   }
-  return {stone,rock,blackwake,portcullises,moorings,shorePaths,plant,occupied,solid,build,z,inverse,project,depth,bank,lakes,landforms,steps,label,chart,seals,barriers,locked,sync,inspect,guide,blockedNear,sealsAt}
+  return {invalidate:()=>cache.clear(),stone,rock,blackwake,portcullises,moorings,shorePaths,plant,occupied,solid,build,z,inverse,project,depth,bank,lakes,landforms,steps,label,chart,seals,barriers,locked,sync,inspect,guide,blockedNear,sealsAt}
 })()
 
 // Knots are [world x, world y, channel radius]. Narrow necks coincide with
@@ -14776,7 +14803,7 @@ function travelTick(now,dt){
     p.voyage.remaining-=dt
     if(p.voyage.remaining<=0){
       const bank=p.bank
-      if(!bank||overWater(bank.x,bank.y)){p.voyage.boat=true;return}
+      if(!bank||passages.locked(bank)||overWater(bank.x,bank.y)){p.voyage.boat=true;return}
       Object.assign(p,freePosition(bank));resetTravel();resetTouch()
       note('Out of breath · Back on the bank');save()
     }
@@ -14806,6 +14833,7 @@ function tryLedge(now,dt,dx,dy){
     dest=freePosition({x:p.x,y:wall.y1+7})
     if(elevationAt(dest.x,dest.y)!==elevationAt(p.x,p.y)-1||Math.abs(dest.y-wall.y1-7)>1)return
   }
+  if(passages.locked(dest))return
   const damage=Math.min(p.hp-1,Math.ceil(stats()[1]*(pit?.16:.08)))
   landing={x:p.x,y:p.y,pit,until:now+450}
   p.x=dest.x;p.y=dest.y;p.hp-=Math.max(0,damage)
@@ -14934,7 +14962,7 @@ const runeNames=['Sun','Moon','Leaf','Star']
 const sigilInks=['#ffce56','#73dcff','#9ae169','#fa9ac2']
 const plateX=[42,78,114,150]
 function hollow(g){return p.hollows[g.id]??={value:0,open:false,won:false}}
-function approachLevel(g){return g.id===0?2:Math.max(3,trailLevel(g.x,g.y))}
+function approachLevel(g){return g.id===0?2:Math.max(3,passages.level(g.x,g.y))}
 function directions(v){
   return v.type==='echo'?'Follow the symbols from left to right.':v.type==='mirror'?'Follow the symbols from right to left.':'Match the four lights above. Each press flips that tile and its immediate neighbors.'
 }
@@ -15083,8 +15111,9 @@ function tunnelMarkers(now){
 function travelTunnel(g,north){
   if(delve||!p.hollows[g.id]?.won)return
   if(north?inside?.cave!==g:inside||dist(p,tunnelEnd(g))>93)return
-  clearRoom()
   const dest=north?tunnelEnd(g):{x:g.x,y:g.y+44}
+  if(passages.deny(dest))return
+  clearRoom()
   Object.assign(p,freePosition(dest))
   backFacing=north;sideFacing=false;effects=[];sky=null;p.route=-1
   resume();note(g.name+' · '+(north?'North exit':'South exit'))
@@ -15158,7 +15187,7 @@ function grottoJournal(){
   show('Grotto trails','<p>Follow the arrow to the south face. Light both lanterns, defeat the guards and open the chest to reveal the seal. Defeat the keeper beyond it to open a tunnel.</p>'+rows,'journal()')
 }
 function trackGrotto(i){
-  if(delve||!grottos[i])return
+  if(delve||!grottos[i]||passages.deny(grottos[i]))return
   if(inside)clearRoom()
   p.expedition.tracking=p.track=p.seek=-1
   p.route=-2-i
@@ -15671,18 +15700,23 @@ function questConversation(i){
     if(i===2)speech='The watchfires are out. For the first time in years, we can see the stars over Nightspire. You brought us the dawn.'
   }else if(p.q===[0,1,3][i]){
     const text=[
-      'Take my letter to Elder Mira in Sunmill, son. Train in the sewers first. Aim for level 15 before crossing the bridge east. Come home and tell me what she says.',
+      'Take my letter to Elder Mira in Sunmill. First, defeat the Sluice Hydra in the sewers south of town. Report back here so I can send the road crew to Mossport.',
       'The sun has chosen you to face the Demon Lord. '+(p.promises[0]?'Tell Father I recognized the mark. ':'')+'Break the spell on four wild slimes, then return to me here in Sunmill.',
-      'At level 60 your mark can break the seal at Nightspire. Defeat the Demon Lord, then report back to me here in Rosehaven.'
+      'Recover the flame from Moonpetal Shrine northwest of here, then report back to open the frozen pass. At level 60 your mark can break the seal at Nightspire. Return to me when the Demon Lord falls.'
     ]
     p.promises[i]={xp:i===0?40:Math.round(xpGoal(Math.min(p.l,i===1?15:35))*.65),gold:3,pots:i===2?3:0}
     p.q++
     speech=text[i]
     if(i<2)tutorialEvent(i?'mira':'father')
-  }else if(i===0&&p.q===1)speech='Take my letter to Elder Mira in Sunmill. Come home once she’s read it.'
+  }else if(i===0&&p.q===1)speech=p.passage?'Take my letter to Elder Mira in Sunmill. Come home once she’s read it.':'The Sluice Hydra is keeping the road crew out. Clear the sewers and come back to me.'
   else if(i===1&&p.q===2)speech='You’ve freed '+p.k+' of the four slimes. Come back when the others are safe.'
   else if(i===2&&p.q===4)speech='Return here when the Demon Lord falls. I’ll keep watch until then.'
 
+  const opening=passages.report(i)
+  if(i===1&&p.q===3&&p.promises[0])speech='Take my seal. Tell Father what the letter means before you travel to Rosehaven.'
+  if(i===0&&opening&&p.q===1)speech='The Sluice Hydra is gone! I’ll send the road crew south. Keep my letter safe for Elder Mira.'
+  if(i===2&&opening)speech='The shrine flame burns again. I’ll send it to the pass. When the Demon Lord falls, return to me here in Rosehaven.'
+  if(i===2&&p.q===4&&p.passage===4)speech='Defeat Lady Kitsura at Moonpetal Shrine northwest of town and bring its flame back to me.'
   turnInJobs(i,prizes)
   const receipt=payQuestRewards(prizes)
   const region=expeditionTowns.indexOf(i)
@@ -15690,7 +15724,7 @@ function questConversation(i){
   if(i===0&&!p.visits[0])button+='<button onclick="dungeonAtlas(0)">Sewer map</button>'
   p.hp=stats()[1]
   save()
-  show(towns[i][3],pic(locals[i],'portrait')+'<p>'+speech+'</p>'+receipt+'<small>Health restored</small><p>'+button+'</p>')
+  show(towns[i][3],pic(locals[i],'portrait')+'<p>'+speech+'</p>'+opening+receipt+'<small>Health restored</small><p>'+button+'</p>')
   if(receipt)panel.classList.add('turn-in')
   if(cutscene)stories.play(i)
 }
@@ -15721,6 +15755,285 @@ function payQuestRewards(prizes){
   return '<div class="quest-receipt"><small>'+prizes.map(r=>r.name).join(' · ')+'</small><b>'+
     parts.map(a=>a[1]).join(' · ')+'</b>'+(pots<total('pots')?'<small>Potion pouch full</small>':'')+'</div>'
 }
+
+// Travel follows the valleys between the two long rivers. One forest
+// can span both sides of a pass, so zones are distinct from biomes.
+const passages=(()=>{
+  const U=country.U,N=country.N,H=WORLD_H/U
+  const zones=new Uint8Array(N*H),edges=[],bins=new Map()
+  const order=[0,4,5,1,2,6,7,3]
+  const caps=[5,10,15,28,37,45,56,60]
+  const jobs=[
+    ['Flood debris','Defeat the Sluice Hydra in Briarbrook Sewers and report to Father. His crew can then clear the south road.','The south road is clear. Find Marin in Mossport.'],
+    ['Landslide','Bring the harbor bell back to Marin in Mossport. The quarry crew will clear the pass north of Briarbrook.','The quarry crew cleared the pass north of Briarbrook. Find Rowan in Emberleaf. I’ll send the woodcutters to Rosehaven.'],
+    ['Broken bridge','Return the amber seed to Rowan in Emberleaf. The woodcutters need sound timber to rebuild the mill bridges.','The mill bridges are repaired. Cross east to find Elder Mira in Sunmill.'],
+    ['The tangled oak','Marin sends the woodcutters once you return the bell to Mossport. Deliver Father’s letter, report home and finish Elder Mira’s trial in Sunmill. Her seal frees the oak’s roots.','The oak has released the road. Meet Captain Fern in Rosehaven.'],
+    ['Frozen pass','Meet Captain Fern, clear Moonpetal Shrine and return to her. The shrine flame melts the ice above Rosehaven.','The mountain pass is open. Find Una in Frostwatch.'],
+    ['Storm tide','Return the sunstone to Una in Frostwatch. Her beacon guides the bridge crew through the storm.','The coastal crossings are safe. Find Prince Dorian in Tidefall.'],
+    ['Nightspire ward','Bring the tide key back to Prince Dorian in Tidefall to break the ward across the northern roads.','Nightspire is open. Reach level 60 to enter Demon Castle.']
+  ]
+  const row=y=>clamp(Math.floor(y/U),0,H-1)
+  const column=x=>clamp(Math.floor(x/U),0,N-1)
+  const zone=o=>zones[row(o.y)*N+column(o.x)]
+  const locked=o=>!!o&&zone(o)>p.passage
+  const level=(x,y,base=trailLevel(x,y))=>Math.min(base,caps[zone({x,y})])
+  const town=i=>towns[order[i]][2]
+  const roadName=()=>town(p.passage+1)
+  const cut=(a,b,c,d)=>a+(b-a)*clamp(c/d,0,1)
+  function survey(){
+    const rivers=[0,1].map(id=>waterways.reaches.filter(r=>r.id===id))
+    for(let j=0;j<H;j++){
+      const y=(j+.5)*U
+      const [west,east]=rivers.map(list=>{
+        const s=list.find(r=>r.y+r.dy>=y)||list.at(-1)
+        return cut(s.x,s.x+s.dx,y-s.y,s.dy)
+      })
+      for(let i=0;i<N;i++){
+        const x=(i+.5)*U
+        const bend=144*Math.sin(x/550)+86*Math.sin(x/320)
+        let z
+        if(x<west){
+          z=y<7640+bend?2:y>12960+bend?1:0
+        }else if(x>east){
+          z=y<9650+bend?7:6
+        }else if(y<cut(3790,5690,x-11000,6200)+bend){
+          z=5
+        }else{
+          z=x>15600+240*Math.sin(y/840)+Math.max(0,y-12600)*.24?4:3
+        }
+        zones[j*N+i]=z
+      }
+    }
+    // Overlap each joint so diagonal steps, recoil and boats cannot slip
+    // through. The same short segments supply art, collision and inspection.
+    const rand=randomStream(1917)
+    function edge(x,y,a,b,vertical){
+      if(a===b)return
+      const low=Math.min(a,b),high=Math.max(a,b)
+      const w=vertical?38:U/2+2,h=vertical?U/2+2:38
+      const block={x0:x-w,x1:x+w,y0:y-h,y1:y+h,terrain:true,kind:'passage'}
+      const wet=waterways.bank(x,y)<10||overWater(x,y)
+      const road=distanceTo(roads,x,y)<76
+      const span=wet&&crossings.find(([u,v])=>Math.abs(x-u)<122&&Math.abs(y-v)<105)
+      const o={x,y,low,high,wet,road,span,seed:rand(),block}
+      edges.push(o)
+      const k=cell(x,y)
+      if(!bins.has(k))bins.set(k,[])
+      bins.get(k).push(o)
+    }
+    for(let j=0;j<H;j++)for(let i=0;i<N;i++){
+      const k=j*N+i,a=zones[k]
+      if(i)edge(i*U,(j+.5)*U,zones[k-1],a,true)
+      if(j)edge((i+.5)*U,j*U,zones[k-N],a,false)
+    }
+  }
+  const active=o=>o.low<=p.passage&&p.passage<o.high
+  const broken=(x,y)=>p&&locked({x:x-240,y})!==locked({x:x+240,y})
+  function nearbyEdges(o,r,fn){
+    for(let i=Math.floor((o.x-r)/CHUNK);i<=Math.floor((o.x+r)/CHUNK);i++)
+      for(let j=Math.floor((o.y-r)/CHUNK);j<=Math.floor((o.y+r)/CHUNK);j++){
+        const list=bins.get(chunkKey(i,j))
+        if(list)for(const e of list)if(active(e))fn(e)
+      }
+  }
+  function near(o,r=143){
+    let best
+    nearbyEdges(o,r,e=>{
+      const d=dist(o,e)
+      if(d<r){best=e;r=d}
+    })
+    return best
+  }
+  function sync(){
+    for(let i=townBlocks.length-1;i>=0;i--)if(townBlocks[i].kind==='passage')townBlocks.splice(i,1)
+    for(const e of edges)if(active(e))townBlocks.push(e.block)
+    obstacles.clear();indexLand()
+    groundCache.clear();relief.invalidate();cachedX=-1e5
+    target=null
+  }
+  function load(){
+    // Older adventures retain the furthest district actually reached,
+    // including mid-run saves and camps, without awarding any quests.
+    if(p.passage==null){
+      const seen=[p,...p.visited.map(i=>at(towns[i])),...p.camps.map(i=>outposts[i]),
+        ...dungeons.filter(d=>p.visits[d.id]||p.clears[d.id]||p.found?.[d.id]),
+        ...grottos.filter(g=>p.hollows[g.id]?.won),...p.loot.map(i=>treasures[i]&&at(treasures[i])),
+        ...errands.flatMap((t,i)=>p.side[i]?[at(t)]:[]),
+        ...setPieces.filter(s=>p.sites?.[s.type])]
+      p.passage=Math.max(p.q>=5?7:p.q>=3?4:p.q>=2?3:0,...seen.filter(Boolean).map(zone))
+      if(p.q&&p.clears[0])p.passage=Math.max(1,p.passage)
+      if(p.clears[10]&&p.q>=4)p.passage=Math.max(5,p.passage)
+    }
+    advance()
+    sync()
+  }
+  function advance(){
+    // The two boss reports are recorded only in conversation. The four
+    // errands already distinguish holding the item (2) from returning it (3).
+    const done=[p.southRoad,p.side[0]===3,p.side[1]===3,p.q>=3&&!p.promises[0],
+      p.shrineFlame,p.side[2]===3,p.side[3]===3]
+    while(done[p.passage])p.passage++
+  }
+  function report(i){
+    const before=p.passage
+    if(i===0&&p.q&&p.clears[0])p.southRoad=true
+    if(i===2&&p.q>=4&&p.clears[10])p.shrineFlame=true
+    advance()
+    if(before===p.passage)return ''
+    sync()
+    spawnEnemies()
+    return '<p><b>✦ '+town(p.passage)+' road open</b><br>'+jobs[p.passage-1][2]+'</p>'
+  }
+  function due(i){
+    return i===0&&p.passage===0&&p.clears[0]||i===2&&p.passage===4&&p.q>=4&&p.clears[10]
+  }
+  function step(){
+    const n=p.passage
+    if(n===7||!p.q||n>3&&p.q<4)return null
+    if(n===0)return p.clears[0]?[returnTo(0),npcAt(0)]:['Clear Briarbrook Sewers',gateStep(dungeons[0])]
+    if(n===1||n===2||n===5||n===6){
+      const i=order[n],j=i-4
+      if(p.side[j]===1)return ['Recover the '+errands[j][3],at(errands[j])]
+      return [p.side[j]===2?returnTo(i):'Find '+towns[i][3]+' · '+town(n),npcAt(i)]
+    }
+    if(n===4&&p.q===4)return p.clears[10]?[returnTo(2),npcAt(2)]:['Clear Moonpetal Shrine',gateStep(dungeons[10])]
+    return null
+  }
+  function guide(){
+    p.route=p.seek=p.track=p.expedition.tracking=-1
+    resume()
+  }
+  function inspect(dest,region){
+    if(p.passage>=7)return
+    const [name,why]=jobs[p.passage]
+    const route=region>p.passage+1?'<small>Later · '+town(region)+'</small><p>'+jobs[region-1][1]+'</p>':''
+    const place=dest||roadName()
+    const next=mainObjective()
+    show(place+' · Road closed','<small>Next road · '+roadName()+' · '+name+'</small><p>'+why+'</p>'+
+      '<p><b>'+next+'</b></p><button class="gold" onclick="passages.guide()">Track requirement</button><p></p>'+route)
+  }
+  function deny(o){
+    if(!locked(o))return false
+    inspect(town(zone(o)),zone(o))
+    return true
+  }
+  function tap(point){
+    const e=near(point,72)
+    if(!e&&!locked(point))return false
+    const z=e?.high??zone(point)
+    inspect(town(z),z)
+    return true
+  }
+  // A broken span has intact approaches, exposed ends and open water in
+  // the middle. It is rebuilt by the same state change as its collision.
+  function bridge(x,y,planks,box){
+    planks(x-50,y-17,25,34,false,true)
+    planks(x+25,y-17,25,34,false,true)
+    for(const side of [-1,1]){
+      for(const dy of [-15,13]){
+        for(let k=0;k<7;k++){
+          const drop=Math.floor(5*Math.sin(k*.48))
+          box(x+side*(25-k*3),y+dy+drop,3,2,'#64362c')
+          box(x+side*(25-k*3),y+dy+drop,3,1,'#ffd18a')
+        }
+      }
+      for(let i=0;i<4;i++){
+        const a=x+side*(21-2*(i%2)),b=y-11+i*6
+        box(a-2,b,6,6,'#653e35');box(a-1,b,4,4,'#e9a853');box(a-1,b,4,1,'#ffd38b')
+      }
+    }
+  }
+  function ward(e,now){
+    // A pulsing rune hangs between the two ruined bridge ends.
+    const [x,y]=e.span
+    const t=now/470
+    const sy=y+Math.round(4*Math.sin(t))
+    glow(x,sy,94,'#bb41ecb0')
+    for(let k=0;k<12;k++){
+      const a=x-66+k*12,b=sy+Math.round(5*Math.sin(k*.6+t))
+      ctx.fillStyle='#572169';ctx.fillRect(a-3,b-4,15,10)
+      ctx.fillStyle='#f2a1ff';ctx.fillRect(a,b,12,4)
+    }
+    for(let r=-10;r<=10;r++){
+      const w=3*(10-Math.abs(r))+3
+      ctx.fillStyle='#301a53';ctx.fillRect(x-w,sy+r*3,w*2,3)
+      if(w>6){ctx.fillStyle='#eb8dfc';ctx.fillRect(x-w+6,sy+r*3,w*2-12,3)}
+      if(w>12){ctx.fillStyle='#7131a7';ctx.fillRect(x-w+12,sy+r*3,w*2-24,3)}
+    }
+    sparkle(x,sy,15,'#fff3b0')
+  }
+  function collect(items,visible,now){
+    if(p.passage===7)return
+    nearbyEdges(p,Math.max(W*1.2,groundEnd,front)+470,e=>{
+      if(!visible(e.x,e.y))return
+      const {x,y,high,road,seed,wet,span}=e
+      const add=(img,dx,dy,h)=>items.push({img,x:x+dx,y:y+dy,h,flip:seed<.5})
+      const shift=Math.round(seed*34-17)
+      if(wet){
+        // Foam follows the current even in the gap between the bridge ends.
+        anchor(e)
+        const dark=high===7
+        for(let i=0;i<20;i++){
+          const t=(now/1140+seed+i*.37)%1
+          const a=x+Math.round(28*Math.sin(i*17+seed*30+t*3))
+          const b=y+Math.round(((t+i*.21)%1-.5)*98)
+          if(!overWater(a,b))continue
+          ctx.fillStyle=dark?(i%3?'#bf8cfa':'#fff0fc'):(i%3?'#8df7fa':'#ffffff')
+          ctx.fillRect(a,b,4+Math.floor(12*(1-t)),3)
+        }
+        if(span&&Math.abs(y-span[1])<80){
+          if(dark&&Math.abs(y-span[1])<=U/2&&Math.abs(x-span[0])<=U/2)ward(e,now)
+          return
+        }
+        if(dark)add('obsidian',shift,18,86+seed*52)
+        else if(high===5)add('crystal',shift,25,72+seed*49)
+        else if(seed>.56)add('rocks',shift,18,34+seed*33)
+        return
+      }
+      if(road&&high===4){
+        add('restoredOak',0,39,244)
+      }else if(high===5){
+        add('crystal',-12+shift,27,114+seed*62);add('crystal',33,44,65+seed*13)
+      }else if(high===7){
+        add('obsidian',shift,24,148+seed*48);add('crystal',29,41,59)
+      }else if(road||high===6){
+        add('rocks',-12+shift,15,83+seed*20);add('rocks',25,40,54+seed*16)
+      }else{
+        const tree=high===2?'autumn':high===4?'blossom':'oak'
+        add(tree,shift,19,135+seed*35)
+        if(seed>.45)add(seed<.8?'bush':'rocks',20,42,44+seed*10)
+      }
+    })
+  }
+  function signs(){
+    const e=near(p,298)
+    if(!e)return
+    anchor(e)
+    const name=e.high===7?'Dark ward':e.span?'Broken bridge':e.wet?'Rapids':e.high===4?'Tangled oak':e.high===5?'Ice wall':'Landslide'
+    const below=p.y<e.y-38
+    signText(e.x,e.y+(below?110:e.high===4&&e.road?-230:-155),name+' · '+town(e.high))
+  }
+  function pin(i){
+    return locked(at(towns[i]))?'<i aria-hidden="true">×</i>':''
+  }
+  function chart(g){
+    g.fillStyle='#14132d69'
+    for(let j=0;j<H;j++){
+      for(let i=0;i<N;){
+        if(zones[j*N+i]<=p.passage){i++;continue}
+        const a=i++
+        while(i<N&&zones[j*N+i]>p.passage)i++
+        g.fillRect(a*U,j*U,(i-a)*U,U+4)
+      }
+    }
+    for(const o of edges)if(active(o)){
+      g.fillStyle=o.road?'#ffe1a0':'#4c3044'
+      g.fillRect(o.x-52,o.y-52,104,104)
+      if(o.road){g.fillStyle='#b44c40';g.fillRect(o.x-38,o.y-38,76,76)}
+    }
+  }
+  return {survey,zone,locked,level,load,report,due,step,inspect,guide,deny,tap,near,broken,bridge,collect,signs,pin,chart,order,roadName}
+})()
 
 // The pack, workshop and ground renderer all use the same pixel art.
 const spriteTags=new WeakMap()
@@ -17732,7 +18045,7 @@ const stories=(()=>{
       ['Father','There you are. Let me see your hand.'],
       ['You','It doesn’t hurt. It feels like holding a little bit of sunshine.'],
       ['Father','Your mother drew that very mark on this letter. She made me promise to keep it until today.'],
-      ['Father','Find Elder Mira in Sunmill. And when you know what it means, come home and tell me.']
+      ['Father','This letter is for Elder Mira in Sunmill. First, clear the sewers and come back to me. We need the south road open.']
     ]},
     {name:'The sun mark',theme:'sunmill',lines:[
       ['Elder Mira','I know that handwriting. Your mother and I once stood watch together at Nightspire.'],
@@ -18363,11 +18676,17 @@ window.onkeyup=e=>{
   keys[k]=0
 }
 window.onblur=()=>{resetTouch();save()}
+// A canvas tap can open a panel on pointerdown. Don't let its synthesized
+// click activate a newly displayed button under the same finger.
+canvas.addEventListener('touchstart',e=>{
+  if(!overlay.hidden&&e.cancelable)e.preventDefault()
+},{passive:false})
 canvas.onpointerdown=e=>{
   if(!p||downed||!overlay.hidden)return
   if(delve)return pointInRun(e.clientX,e.clientY)
   if(inside)return roomPoint(e.clientX,e.clientY)
   const point=worldPoint(e.clientX,e.clientY)
+  if(passages.tap(point))return
   if(tapDrop(point))return
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(point,tunnelEnd(g))<60)
   if(tunnel)return headFor(tunnelEnd(tunnel),()=>travelTunnel(tunnel,false))

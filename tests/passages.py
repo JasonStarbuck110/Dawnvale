@@ -1,0 +1,136 @@
+"""Exercise road unlocks, collision, old saves and touch controls in the built game."""
+from pathlib import Path
+import shutil
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--no-sandbox'])
+    page = browser.new_page(viewport={'width': 960, 'height': 735}, is_mobile=True, has_touch=True)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(e.stack))
+    page.route('http://local.test/**', lambda r: r.fulfill(path=root/'Dawnvale.html',content_type='text/html'))
+    page.add_init_script('window.requestAnimationFrame=()=>0')
+    page.goto('http://local.test/')
+    page.wait_for_function('ready', polling=100, timeout=90000)
+    js = page.evaluate
+    js("""()=>{
+      begin(0);resume()
+      window.check=(ok,msg)=>{if(!ok)throw Error(msg)}
+      window.visit=i=>{
+        Object.assign(p,{x:npcAt(i).x,y:npcAt(i).y+48})
+        check(interaction()?.[0]==='Talk','Talk '+i)
+        interact();resume()
+      }
+      window.beat=id=>{
+        const d=dungeons[id]
+        Object.assign(p,gateStep(d));discoverTick();startRun(id)
+        check(delve?.d.id===id,'Enter '+id)
+        clearDelve();p.run.current=p.run.rooms.findIndex(r=>r.tag==='B')
+        prepareRoom()
+        const boss=delve.room.foes.find(e=>e.role===3)
+        boss.h=0;defeatFoe(boss);leaveRun()
+        check(p.clears[id]===1,'Clear '+id)
+      }
+      window.errand=j=>{
+        const n=p.passage
+        check(goal()===npcAt(j+4),'Guide to giver '+j+' '+objective())
+        visit(j+4);accept(j)
+        Object.assign(p,at(errands[j]));interact()
+        check(p.side[j]===2&&p.passage===n&&goal()===npcAt(j+4),'Return '+j)
+        visit(j+4)
+        check(p.side[j]===3&&p.passage===n+1,'Open '+j)
+      }
+      window.verify=n=>{
+        check(p.passage===n,'Expected '+n+' got '+p.passage)
+        save();start(readSave())
+        check(p.passage===n,'Reload '+n)
+        check(enemies.every(e=>!passages.locked(e)&&e.level<=[5,10,15,28,37,45,56,60][n]),'Enemy band '+n)
+        check(goal()&&!passages.locked(goal()),'Goal in locked district '+n+' '+objective())
+        for(const [j,i] of passages.order.entries()){
+          const o=at(towns[i])
+          check(passages.locked(o)===(j>n),'Town order '+i)
+          if(j>n)check(!walkRoute(p,o).length,'Tap bypass '+i)
+        }
+        // Flood from home with every water cell navigable, including the sea.
+        const step=24,w=WORLD_W/step,h=WORLD_H/step
+        const grid=new Int8Array(w*h),queue=new Int32Array(w*h)
+        for(const b of townBlocks)for(let j=Math.max(0,Math.floor(b.y0/step));j<=Math.min(h-1,Math.floor(b.y1/step));j++)
+          grid.fill(-1,Math.max(0,Math.floor(b.x0/step))+j*w,Math.min(w,Math.floor(b.x1/step)+1)+j*w)
+        const index=o=>Math.floor(o.x/step)+w*Math.floor(o.y/step)
+        const a=index({x:4500,y:10758})
+        let count=1;queue[0]=a;grid[a]=1
+        for(let i=0;i<count;i++){
+          const k=queue[i]
+          if(passages.locked({x:(k%w+.5)*step,y:(Math.floor(k/w)+.5)*step}))throw Error('Leak '+[n,k])
+          for(const m of [k-1,k+1,k-w,k+w]){
+            if(grid[m]||m%w<3||m%w>=w-3||m<w*3||m>=w*(h-3))continue
+            queue[count++]=m;grid[m]=1
+          }
+        }
+        const reachable=(o,name,r=4)=>{
+          if(passages.locked(o))return
+          const k=index(o)
+          for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)if(grid[k+i+w*j]>0)return
+          throw Error('Stranded '+[n,name])
+        }
+        for(const [i,t] of towns.entries())if(i!==3)reachable(npcAt(i),t[2])
+        for(const t of errands)reachable(at(t),t[2])
+        for(const d of dungeons)if(!relief.locked(d.id))reachable(gateStep(d),d.name)
+        for(const g of grottos)reachable({x:g.x,y:g.y+42},g.name)
+        for(const o of outposts)reachable(o,o.name,6)
+        for(const [x,y] of crossings){
+          if(passages.locked({x:x-240,y}))continue
+          const o={x:x-175,y}
+          walkStep(o,350,0)
+          if(passages.broken(x,y))check(o.x<x+100&&overWater(x,y),'Bridge bypass '+x)
+          else check(o.x===x+175&&!overWater(x,y),'Bridge repair '+x)
+        }
+        return [n,objective(),count,enemies.length]
+      }
+    }""")
+    print(js("verify(0)"), flush=True)
+    js("""()=>{
+      visit(0);check(p.passage===0&&goal().y===gateStep(dungeons[0]).y,'Sewer task')
+      Object.assign(p,{x:8870,y:9510});draw(300)
+    }""")
+    page.touchscreen.tap(*js("""()=>{const {dx,dy}=gridOrigin()
+      return [(9000*pixelScale+dx)*innerWidth/canvas.width,(projectedY(9000,9510)*pixelScale+dy)*innerHeight/canvas.height]}"""))
+    page.get_by_role('button',name='Track requirement').tap()
+    js("""()=>{
+      check(overlay.hidden&&objective().includes('Sewers'),'Tracking')
+      p.voyage={boat:true,remaining:4}
+      const bank={x:8800,y:9780}
+      walkStep(bank,480,0);check(bank.x<9200,'Boat bypass')
+      p.voyage=null
+      beat(0);check(!p.passage&&goal()===npcAt(0),'Father report')
+      visit(0)
+    }""")
+    for n, action in enumerate([
+        'errand(0)', 'errand(1)',
+        '''visit(1);check(goal()===npcAt(0),'Letter home')
+           for(let i=0;i<4;i++)freeSlime()
+           visit(1);check(p.passage===3&&goal()===npcAt(0),'Missing letter report')
+           visit(0);check(goal()===npcAt(2),'Road to Fern')''',
+        '''visit(2);beat(10);check(p.passage===4&&goal()===npcAt(2),'Fern report');visit(2)''',
+        'errand(2)', 'errand(3)'], 1):
+        print(js(f'verify({n})'),flush=True)
+        js('()=>{'+action+'}')
+    print(js('verify(7)'),flush=True)
+    js("""()=>{
+      Object.assign(p,gateStep(dungeons[19]));p.l=59;startRun(19)
+      check(!delve,'Castle level')
+      p.l=60;startRun(19);check(delve?.d.id===19,'Castle blocked');leaveRun()
+      const old=readSave();delete old.passage
+      old.q=1;old.side.fill(0);old.visits.fill(0);old.clears.fill(0)
+      old.visited=[0,6];old.found={};old.loot=[];old.sites={};Object.assign(old,at(towns[0]))
+      start(old);check(p.passage===5,'Old hero lost Frostwatch')
+      begin(1);resume();check(!p.passage&&passages.locked(at(towns[6])),'Fresh hero inherited travel')
+      mapPanel()
+    }""")
+    page.get_by_role('button',name='Rosehaven',exact=True).tap()
+    page.get_by_role('button',name='Requirements',exact=True).tap()
+    assert js("panel.textContent.includes('Mira')&&panel.textContent.includes('Sewers')")
+    assert not errors, errors
+    print('Travel, reports, castle, old and new heroes and touch controls passed')
+    browser.close()

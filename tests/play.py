@@ -33,7 +33,7 @@ with sync_playwright() as pw:
  page.set_default_timeout(5500)
  for i,(w,h) in enumerate([(390,844),(844,390),(320,568),(667,375),(768,1024),(1366,768)]):
   page.set_viewport_size({'width':w,'height':h})
-  js('begin(1);resume()')
+  js('begin(1);p.passage=7;passages.load();resume()')
   x,y=js("""id=>{
     const g=grottos[id];p.x=g.x;p.y=g.y+82;resume()
     const {dx,dy}=gridOrigin()

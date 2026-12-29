@@ -12,6 +12,24 @@ Open **Map** to see the [land around each town](docs/atlas.png). Zoom in and dra
 
 East of Briarbrook, take the first stone steps north from the main road. At the top, follow the bend east toward [Lantern Grotto](docs/grotto.png). Back at the crossroads, continue east for the descending stairs to Willow Lake.
 
+## Opening the roads
+
+The [world map](docs/first-road.png) shades regions you cannot reach yet. Select a town marked **×** and choose **Requirements**, or walk up to a barrier and press **E** or tap **Inspect**. **Track requirement** points the gold arrow at your next task. The journal also lists the next road.
+
+| Starting town | What to do | Road opened |
+| --- | --- | --- |
+| Briarbrook | Speak to Father, defeat the Sluice Hydra in the sewers and report back. | Mossport |
+| Mossport | Return the harbor bell to Marin. The quarry crew clears the landslide north of Briarbrook. | Emberleaf |
+| Emberleaf | Return the amber seed to Rowan to repair the mill bridges. | Sunmill |
+| Sunmill | Deliver the letter to Mira, report to Father and return to Mira after freeing four slimes. Her seal releases the tangled oak. | Rosehaven |
+| Rosehaven | Meet Captain Fern, clear Moonpetal Shrine and return to Fern to thaw the pass. | Frostwatch |
+| Frostwatch | Give Una the sunstone. Her beacon guides the bridge crew to the coast. | Tidefall |
+| Tidefall | Return the tide key to Prince Dorian to lift the ward. | Nightspire |
+
+[See the blocked and open roads](docs/passages.png). Swimming, boating and dodging follow the same boundaries. You can still explore the accessible countryside and revisit its dungeons. The early wilderness has a level 5 enemy limit. Dungeon bosses can exceed the local wilderness limit.
+
+Existing saves keep routes through the furthest region recorded by your discoveries, location and quests. You can still do unfinished errands and collect outstanding rewards. New heroes start in Briarbrook.
+
 ## Cloudperch and Frostwatch
 
 Look for [Cloudperch](docs/settlements.png) in Amber Woods. Both wooden bridges lead to the island inn, where the innkeeper restores your health. Follow the path south to the pier or cross the eastern bridge to the orchard keeper’s cottage.
@@ -201,7 +219,7 @@ If you saved inside an older dungeon, you can finish its original layout. The ex
 | 56 | Mirage Tomb | 59 |
 | 60 | Demon Castle | 65 |
 
-Demon Castle still requires level 60 and Captain Fern's quest. The level cap remains 75. Enemy levels increase with distance from Briarbrook.
+Demon Castle still requires level 60 and Captain Fern's quest. The level cap remains 75. Wilderness enemy levels increase with distance from Briarbrook up to each region’s limit.
 
 ## Dungeon mechanics
 

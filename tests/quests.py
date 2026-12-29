@@ -23,7 +23,7 @@ with sync_playwright() as pw:
         check(a?.[0]==='Talk'&&a[1]===i,'NPC '+i+' got '+a)
         interact()
       }
-      begin(0);resume()
+      begin(0);p.passage=7;passages.load();spawnEnemies();resume()
       visitGiver(0);resume()
       check(p.gold===8&&p.xp===0&&p.q===1,'letter assigned')
       visitGiver(1);resume()
@@ -60,7 +60,7 @@ with sync_playwright() as pw:
     }""")
     print('Story, wrong NPC, ending and legacy saves passed',flush=True)
     js("""()=>{
-      begin(1);resume();p.l=60;p.q=5;p.visited=[...expeditionTowns]
+      begin(1);p.passage=7;passages.load();spawnEnemies();resume();p.l=60;p.q=5;p.visited=[...expeditionTowns]
       for(let region=0;region<7;region++){
         const town=expeditionTowns[region],base=region*4
         const gold=p.gold,xp=p.xp
@@ -91,7 +91,7 @@ with sync_playwright() as pw:
     print('All 28 contracts, grouped payouts, reloads and return directions passed',flush=True)
     for i,(w,h) in enumerate([(390,844),(320,568),(667,375),(1366,768)]):
         page.set_viewport_size({'width':w,'height':h})
-        js('i=>{begin(2);resume();p.visited.push(4+i);visitGiver(4+i)}',i)
+        js('i=>{begin(2);p.passage=7;passages.load();resume();p.visited.push(4+i);visitGiver(4+i)}',i)
         page.get_by_role('button',name='Accept errand').tap()
         js("""i=>{
           Object.assign(p,at(errands[i]));interact()
