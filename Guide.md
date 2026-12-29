@@ -2,6 +2,10 @@
 
 Open **Dawnvale.html** in a current browser. The game is self-contained and works offline. Back up your previous copy before updating. To reuse a local browser save, replace the prior file at the same location (browser file-URL storage can differ by path and browser). The new systems initialize automatically in older saves.
 
+## Mouse cursor
+
+Press **Esc** while exploring and look for **Mouse cursor** beside the camera settings. **Normal** uses a 40-pixel arrow. **Large** increases it to 60 pixels. **System** uses your desktop pointer. The tip of the arrow is the click point at either size. You can also change it from the dungeon pause menu. Touch-only devices hide this setting.
+
 ## Reading the world map
 
 Open **Map** to see the [land around each town](docs/atlas.png). Zoom in and drag to look for breaks in a forest or a staircase along the south edge of a plateau. The gold roads lead between settlements. Smaller paths and hidden entrances are easiest to spot on foot. In the southern bays, step into deep water and launch the boat for long crossings.

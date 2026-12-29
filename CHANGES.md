@@ -1,3 +1,7 @@
+# Mouse cursor
+
+A gold pixel arrow with a white highlight and dark outline marks where you click. It turns cyan over buttons and becomes a gloved hand when you pan the world map. Open **Menu → Mouse cursor** for [Normal or Large](docs/cursor.png), or choose **System** to use your usual pointer. The browser remembers your choice independently of your hero.
+
 # Cliff corners
 
 The rock and grass now meet at [inside turns along the riverbank](docs/cliff-corners.png) and on raised ground throughout Dawnvale. Walking routes and elevation are unchanged.

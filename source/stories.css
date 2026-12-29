@@ -7,7 +7,7 @@
 #storyScene footer{background:linear-gradient(#213b61,#10203b);box-shadow:var(--rim);min-height:5.3em}
 #storySpeaker{display:block;color:var(--gold);margin-bottom:4px}
 #storyScene footer button{align-self:flex-end}
-#storyStage{display:block;width:100%;height:min(51dvh,90vw,455px);min-height:115px;flex:1 1 auto;image-rendering:pixelated;touch-action:manipulation;cursor:pointer}
+#storyStage{display:block;width:100%;height:min(51dvh,90vw,455px);min-height:115px;flex:1 1 auto;image-rendering:pixelated;touch-action:manipulation;cursor:var(--cursor-pointer,pointer)}
 @media(max-height:470px),(max-width:540px){
   #storyScene{font-size:18px}
   #storyScene header,#storyScene footer{padding:6px 10px;gap:9px}

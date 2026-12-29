@@ -1,3 +1,7 @@
+# Mouse cursor
+
+Run `python3 tests/cursor.py` to check pointer images and hotspots, click accuracy in both cameras, the map drag cursor, dungeon controls, and persistence across reloads. Pass an existing output directory for previews. Headless screenshots omit native pointers, so the preview places the computed cursor PNG at its declared hotspot. The test removes the preview before checking input. The touch-only check lives in `tests/play.py`.
+
 # Rivers, entrances and reward controls
 
 - Run `python3 tests/rivers.py` to compare the riverbanks across terrain boundaries and check roads, bridges, piers, islands, the sewer outfall and water travel. Pass an output directory for six landscape screenshots.

@@ -18,12 +18,13 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{overscroll-behavior:none}
+html{cursor:var(--cursor-default,auto)}
 body{margin:0;overflow:hidden;background:var(--ink);font:16px/1.5 system-ui,sans-serif;color:var(--cream);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #world,#cover,#overlay,#hud,#cover picture,:is(#coverArt,#titleScene){position:absolute;inset:0;width:100%;height:100%}
 #world,#hud,#stick,#hit{touch-action:none}
 img{pointer-events:none;object-fit:contain}
-button{font:bold 17px/1.16 Georgia,serif;color:var(--cream);padding:11px 17px;min-height:44px;border:2px solid #e9bf78;border-radius:10px;background:var(--face);box-shadow:var(--rim),var(--shadow);cursor:pointer;touch-action:manipulation;text-shadow:0 1px 1px #112438}
-button:disabled{opacity:.64;cursor:default}
+button{font:bold 17px/1.16 Georgia,serif;color:var(--cream);padding:11px 17px;min-height:44px;border:2px solid #e9bf78;border-radius:10px;background:var(--face);box-shadow:var(--rim),var(--shadow);cursor:var(--cursor-pointer,pointer);touch-action:manipulation;text-shadow:0 1px 1px #112438}
+button:disabled{opacity:.64;cursor:var(--cursor-default,default)}
 button:focus-visible{outline:3px solid white;outline-offset:3px}
 button.gold,#talk{color:#4a2817;background:linear-gradient(#fff1ad,#f7be54 62%,#d68434);border-color:#fff2af;box-shadow:inset 0 0 0 2px #b56a28,var(--shadow);text-shadow:0 1px #ffe396}
 @media(hover:hover){button:hover:not(:disabled){filter:brightness(1.18)}}
@@ -181,6 +182,13 @@ small{font:14px/1.45 system-ui;color:#c7dfeb}
 .camera{border:0;padding:0;margin:0;display:flex;justify-content:center;gap:8px}
 .camera legend{font:bold 17px Georgia;color:var(--cream);margin:auto;padding:6px 0}
 .camera button{min-width:105px}
+.view-options{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 20px}
+#panel .cursor-options{display:none}
+@media(any-pointer:fine){
+  #panel .cursor-options{display:flex;margin:0 auto 12px}
+  #panel .view-options .cursor-options{margin:0}
+  #panel .view-options button,#panel .cursor-options button{min-width:0;padding:9px 10px}
+}
 .camera [aria-pressed=true]{background:linear-gradient(#ffecaa,#e3a344);color:#4c2a18;text-shadow:none;border-color:#ffefad;box-shadow:inset 0 0 0 2px #b27027,var(--shadow)}
 @media(max-height:480px){
   #panel:has(.camera) p{margin:7px auto}
@@ -205,9 +213,9 @@ small{font:14px/1.45 system-ui;color:#c7dfeb}
 }
 #panel.atlas .atlas-view {
   position:relative;aspect-ratio:3/2;container-type:inline-size;overflow:hidden;
-  touch-action:none;cursor:grab
+  touch-action:none;cursor:var(--cursor-grab,grab)
 }
-#panel.atlas .atlas-view:active {cursor:grabbing}
+#panel.atlas .atlas-view:active {cursor:var(--cursor-grabbing,grabbing)}
 #panel.atlas .atlas-field {position:absolute}
 #panel.atlas .atlas-tools {display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 3px 4px}
 #panel.atlas .atlas-tools button {padding:5px 11px;min-width:44px;min-height:42px;font-size:18px}
@@ -220,7 +228,7 @@ small{font:14px/1.45 system-ui;color:#c7dfeb}
   margin:0;padding:0;border:none;box-shadow:none;
   min-width:44px;min-height:44px;width:10cqw;aspect-ratio:1;
   border-radius:50%;background:transparent;color:#fff9de;overflow:visible;
-  cursor:pointer;isolation:isolate;filter:none;transition:none;
+  cursor:var(--cursor-pointer,pointer);isolation:isolate;filter:none;transition:none;
 }
 #panel.atlas .atlas-pin img{
   width:100%;height:100%;min-width:0;max-width:none;object-fit:contain;
@@ -282,7 +290,7 @@ small{font:14px/1.45 system-ui;color:#c7dfeb}
 #panel.atlas .atlas-gate {
   position:absolute;transform:translate(-50%,-50%);width:7.5cqw;height:auto;aspect-ratio:1;
   margin:0;padding:0;min-height:0;min-width:0;display:grid;place-items:center;
-  border:none;box-shadow:none;background:none;cursor:pointer
+  border:none;box-shadow:none;background:none;cursor:var(--cursor-pointer,pointer)
 }
 #panel.atlas .atlas-gate canvas {
   position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
@@ -861,7 +869,7 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
 }
 #panel .bag-row.worn button{color:#a8efd5;border-color:#62b4a7}
 .bag-locations{color:#d9e0ef;font:13px/1.4 system-ui;padding:6px 8px;background:#191b31;margin-bottom:10px}
-.bag-locations summary{cursor:pointer;color:#ffdb88;font:17px var(--pixel);padding:5px 0}
+.bag-locations summary{cursor:var(--cursor-pointer,pointer);color:#ffdb88;font:17px var(--pixel);padding:5px 0}
 .bag-locations dl{display:grid;grid-template-columns:1fr 1.55fr;margin:5px 0;gap:5px}
 .bag-locations dt{color:#ffedca}
 .bag-locations dd{margin:0}
@@ -3664,7 +3672,7 @@ function pause(){
   </fieldset>`
   const village=inside?-1:currentDistrict(p)
   const guide=village<0||village===3?'':'<p><button class="gold" onclick="townMap('+village+')">Town map</button></p>'
-  show('Dawnvale',camera+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Browser storage unavailable. This adventure is temporary.':'Progress saves automatically in this browser.')+'</small><p><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></p>')
+  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Browser storage unavailable. This adventure is temporary.':'Progress saves automatically in this browser.')+'</small><p><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></p>')
 }
 function wallet(){
   return '<div class="wallet">'+pic('coin')+'<b>'+p.gold+' gold</b>　'+pic('potion')+p.pots+'/'+POTION_CAP+' potions</div>'
@@ -3755,6 +3763,7 @@ function enableOfflinePlay(){
   }).catch(()=>console.warn('Dawnvale offline loading is unavailable in this browser.'))
 }
 async function boot(){
+  gameCursor.init()
   resize()
   $('portraitCover').srcset=assets.portrait
   $('coverArt').src=assets.cover
@@ -9096,7 +9105,7 @@ function runPause(){
   const log=run.recent.map(row=>'<div><b>'+row.name+'</b> · '+row.drops.join(' · ')+'</div>').join('')
   show(d.name,'<small>Run '+p.visits[d.id]+' · '+run.kills+' foes · '+run.xp+' XP</small>'+
     '<p><button class="gold" onclick="floorMap()">Floor map</button><button onclick="relicBag()">Relics</button><button onclick="lootPanel(dungeons['+d.id+'],\'runPause()\')">Loot table</button></p>'+
-    dungeonTraits.guide(d)+'<p>'+controls()+'</p><small>Tap an enemy to attack or a door to walk through. Defeat the keepers to unlock the boss. Move clear of red circles to dodge.</small>'+
+    gameCursor.controls()+dungeonTraits.guide(d)+'<p>'+controls()+'</p><small>Tap an enemy to attack or a door to walk through. Defeat the keepers to unlock the boss. Move clear of red circles to dodge.</small>'+
     (log?'<h2>Recent loot</h2><div class="run-log">'+log+'</div>':'')+
     '<p><button onclick="exitQuestion()">Leave dungeon</button><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></p>')
 }
