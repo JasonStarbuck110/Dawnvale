@@ -6,7 +6,8 @@ const stories=(()=>{
       ['Father','There you are. Let me see your hand.'],
       ['You','It doesn’t hurt. It feels like holding a little bit of sunshine.'],
       ['Father','Your mother drew that very mark on this letter. She made me promise to keep it until today.'],
-      ['Father','This letter is for Elder Mira in Sunmill. First, clear the sewers and come back to me. We need the south road open.']
+      ['Father','Take this letter to Elder Mira. The rains have flooded the road to Mossport. A beaver dam is holding back the water.'],
+      ['Father','The sewer crew lost an iron hook to the Sluice Hydra. Bring it home and I’ll tie on a rope so you can open the dam.']
     ]},
     {name:'The sun mark',theme:'sunmill',lines:[
       ['Elder Mira','I know that handwriting. Your mother and I once stood watch together at Nightspire.'],

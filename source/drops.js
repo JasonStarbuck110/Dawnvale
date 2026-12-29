@@ -40,6 +40,7 @@ function leaveDrops(run,exit){
 }
 function bossSalvage(d,pack){
   const first=!p.clears[d.id],l=d.level
+  if(d.id===0&&!p.passage&&!p.bag.ironHook&&!flood.pending())pack.ironHook=true
   if(first){
     pack.gold+=l<25?16:8
     pack.pots+=l<25?2:l<45?1:0
@@ -67,6 +68,10 @@ function pickUpDrops(){
     for(const pack of bag.packs){
       addPackSprites(sprites,pack,p.pots<POTION_CAP)
       takeGoods(pack,names)
+      if(pack.ironHook&&!p.passage&&!p.bag.ironHook){
+        p.bag.ironHook='bare'
+        names.unshift('Iron Hook')
+      }
       if(pack.relic)names.unshift(...takeRelics(pack.relic))
       coins+=pack.gold||0
       const pots=gainPotions(pack.pots||0)
@@ -103,6 +108,7 @@ function resolveRelicRoll(owned,roll){
   return roll
 }
 function addPackSprites(out,pack,showPotion=true){
+  if(pack.ironHook)out.add(flood.icon())
   if(pack.gear){
     const [tier,roll]=pack.gear,slot=gearSlot(tier,roll)
     if(slot==null)out.add(goodsSprite('material',tier>=3?5:4))

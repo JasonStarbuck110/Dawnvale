@@ -1,6 +1,6 @@
 # Road progression
 
-Run `python3 tests/passages.py` after building. It tests all eight travel stages, walking and water boundaries, bridge repairs, town order, quest targets, both boss reports, four errands, returning to Father after the slime trial, enemy levels, castle requirements, old saves and the map’s touch controls. The test uses direct positioning and simulated boss defeats for quest transitions. It also checks each stage on a 24-unit grid with water treated as traversable.
+Run `python3 tests/passages.py` after building. It tests all eight travel stages, walking and water boundaries, bridge repairs, town order, quest targets, the Hydra drop, the trip back to Father, opening the dam, the shrine report, four errands, returning to Father after the slime trial, enemy levels, castle requirements, old saves and the map’s touch controls. The test uses direct positioning and simulated boss defeats for quest transitions. It also checks each stage on a 24-unit grid with water treated as traversable.
 
 The same test checks the artwork at all twelve overland crossings, the distance from trader patrols, the Mossport banner and the removal of each blockage. Compare the [closed and open roads](docs/passages.png) to check the visuals.
 

@@ -6,7 +6,7 @@ const passages=(()=>{
   const order=[0,4,5,1,2,6,7,3]
   const caps=[5,10,15,28,37,45,56,60]
   const jobs=[
-    ['Flood debris','Defeat the Sluice Hydra in Briarbrook Sewers and report to Father. His crew can then clear the south road.','The south road is clear. Find Marin in Mossport.'],
+    ['Flooded meadow','Rainwater has backed up behind a beaver dam south of Briarbrook. Recover the Iron Hook from the Sluice Hydra in Briarbrook Sewers, bring it to Father, then open the dam.','The south road is clear. Find Marin in Mossport.'],
     ['Landslide','Bring the harbor bell back to Marin in Mossport. The quarry crew will clear the pass north of Briarbrook.','The quarry crew cleared the pass north of Briarbrook. Find Rowan in Emberleaf. I’ll send the woodcutters to Rosehaven.'],
     ['Broken bridge','Return the amber seed to Rowan in Emberleaf. The woodcutters need sound timber to rebuild the mill bridges.','The mill bridges are repaired. Cross east to find Elder Mira in Sunmill.'],
     ['The tangled oak','Marin sends the woodcutters once you return the bell to Mossport. Deliver Father’s letter, report home and finish Elder Mira’s trial in Sunmill. Her seal frees the oak’s roots.','The oak has released the road. Meet Captain Fern in Rosehaven.'],
@@ -124,19 +124,18 @@ const passages=(()=>{
       if(p.q&&p.clears[0])p.passage=Math.max(1,p.passage)
       if(p.clears[10]&&p.q>=4)p.passage=Math.max(5,p.passage)
     }
+    flood.load()
     advance()
     sync()
   }
   function advance(){
-    // The two boss reports are recorded only in conversation. The four
-    // errands already distinguish holding the item (2) from returning it (3).
+    // The dam opens on site. The four errands require returning the item.
     const done=[p.southRoad,p.side[0]===3,p.side[1]===3,p.q>=3&&!p.promises[0],
       p.shrineFlame,p.side[2]===3,p.side[3]===3]
     while(done[p.passage])p.passage++
   }
   function report(i){
     const before=p.passage
-    if(i===0&&p.q&&p.clears[0])p.southRoad=true
     if(i===2&&p.q>=4&&p.clears[10])p.shrineFlame=true
     advance()
     if(before===p.passage)return ''
@@ -145,12 +144,12 @@ const passages=(()=>{
     return '<p><b>✦ '+town(p.passage)+' road open</b><br>'+jobs[p.passage-1][2]+'</p>'
   }
   function due(i){
-    return i===0&&p.passage===0&&p.clears[0]||i===2&&p.passage===4&&p.q>=4&&p.clears[10]
+    return i===0&&!p.passage&&p.bag.ironHook==='bare'||i===2&&p.passage===4&&p.q>=4&&p.clears[10]
   }
   function step(){
     const n=p.passage
     if(n===7||!p.q||n>3&&p.q<4)return null
-    if(n===0)return p.clears[0]?[returnTo(0),npcAt(0)]:['Clear Briarbrook Sewers',gateStep(dungeons[0])]
+    if(n===0)return flood.step()
     if(n===1||n===2||n===5||n===6){
       const i=order[n],j=i-4
       if(p.side[j]===1)return ['Recover the '+errands[j][3],at(errands[j])]
@@ -170,7 +169,7 @@ const passages=(()=>{
     const place=dest||roadName()
     const next=mainObjective()
     show(place+' · Road closed','<small>Next road · '+roadName()+' · '+name+'</small><p>'+why+'</p>'+
-      '<p><b>'+next+'</b></p><button class="gold" onclick="passages.guide()">Track requirement</button><p></p>'+route)
+      (p.passage===0&&p.q?'<small>'+flood.hint()+'</small>':'')+'<p><b>'+next+'</b></p><button class="gold" onclick="passages.guide()">Track requirement</button><p></p>'+route)
   }
   function deny(o){
     if(!locked(o))return false
@@ -240,13 +239,14 @@ const passages=(()=>{
         const [a,b]=site,u=a-x,v=b-y
         const place=(img,i,j,h)=>add(img,u+i,v+j,h)
         if(high===1){
+          // Reeds fringe the spillway. The water and dam use the same shore mask.
           if(a===4800){
-            place('reeds',-155,6,46);place('reeds',-255,25,34)
-            place('rocks',125,-20,29);place('bush',135,-32,47)
-            place('reeds',-111,-10,37);place('reeds',78,0,32)
+            place('reeds',-291,97,45);place('reeds',-269,105,38)
+            place('reeds',92,-4,46);place('reeds',130,-80,39)
+            place('reeds',-96,-116,48);place('reeds',-117,-121,34)
+          }else{
+            place('reeds',-77,-29,37);place('reeds',91,48,39)
           }
-          place('rocks',-70,35,32);place('rocks',-43,46,19)
-          place('rocks',71,-77,20)
         }else if(high===2){
           for(const [i,j,h] of [[21,-17,71],[-54,14,51],[14,39,46],[59,15,29],[-33,53,18],[-95,-7,24]])
             place('rocks',i,j,h)
@@ -259,6 +259,7 @@ const passages=(()=>{
           place('obsidian',-91,15,102);place('obsidian',86,13,71)
         }
       }
+      if(high===1&&flood.basin(x,y,70))continue
       if(site||e.wet||e.span||country.at(x,y)===1||terrainPools.some(q=>
         Math.abs(q.x-x)<q.w*tileUnit/2+30&&Math.abs(q.y-y)<q.h*tileUnit/2+26))continue
       if(sites.some(([a,b])=>Math.hypot(a-x,b-y)<137))continue
@@ -329,53 +330,8 @@ const passages=(()=>{
           put(x-a,y+i,2*a+1,1,c)
         }
       }
-      if(high===1){
-        // Runoff from the little basin has cut a narrow, silty channel.
-        const main=x===4800
-        for(let i=main?-55:-37;i<=40;i++){
-          const mid=Math.round((main?-.47:.31)*i+2*Math.sin(i*.17)-(main?Math.max(0,-i-19)*1.08:0))
-          const w=Math.round(Math.min((40-i)*.48,(i+(main?56:37))*.68,12+2*Math.sin(i*.23)+rand()*2))
-          if(w<2)continue
-          const top=mid-w
-          // Leave the banks open where the runoff joins the pond.
-          if(main&&i<-42){
-            put(i,top,1,2*w,'#63d2c1')
-            put(i,top+1,1,2*w-2,'#40b7cf')
-            continue
-          }
-          put(i,top-3,1,2*w+6,'#89533059')
-          put(i,top-1,1,2*w+3,'#945331')
-          put(i,top,1,2*w,'#e6a55e')
-          put(i,top+2,1,2*w-3,'#87e0c3')
-          if(w>4)put(i,top+3,1,2*w-6,'#40b7cf')
-          if(w>6&&i%9<4)put(i,top+4,1,1,'#b2f9dd')
-        }
-        // Snapped branch and the ringed end of the fallen trunk.
-        const bark='#532f2b',slope=main?-.51:.31
-        const branch=(a,b,dx,dy,n)=>{
-          for(let layer=0;layer<2;layer++)for(let k=0;k<n;k++){
-            const i=a+Math.round(k*dx),j=b+Math.round(k*dy)
-            if(!layer)put(i-2,j-2,5,5,bark)
-            else{put(i-1,j-1,3,3,'#ae6031');put(i,j-1,1,1,'#f5b65f')}
-          }
-        }
-        branch(4,-4,.35,-1,16);branch(7,-13,1,-.4,9)
-        branch(-7,4,.63,1,10)
-        for(let i=-29;i<=(main?23:30);i++){
-          const j=Math.round(slope*i)-3
-          put(i,j-5,1,15,'#3d252755');put(i,j-6,1,14,bark)
-          put(i,j-5,1,10,'#87432c');put(i,j-4,1,5,'#ba6834')
-          put(i,j-4,1,1,'#f5b65f')
-          if((i+30)%9<6)put(i,j+2,1,1,'#61332a')
-          if(i>14||i>-12&&i<0){
-            put(i,j-6,1,2+Math.floor(rand()*3),'#548c32')
-            put(i,j-6,1,1,'#aece4c')
-          }
-        }
-        const tip=main?23:-29,v=Math.round(tip*slope)-3
-        disk(tip,v,5,7,bark);disk(tip,v,4,5,'#ffd185');disk(tip,v,3,4,'#b96131')
-        disk(tip,v,2,3,'#eda653');put(tip-1,v-1,2,2,'#b96131')
-      }else if(high===5){
+      if(high===1)continue
+      if(high===5){
         // Scalloped wind drifts with a blue, fractured face and a snow lip.
         for(const [a,b,w,h] of [[-23,-12,17,12],[4,-1,22,19],[24,12,15,11],[-10,2,13,10]]){
           for(let i=-w;i<=w;i++){
@@ -425,7 +381,7 @@ const passages=(()=>{
       }
     })
   }
-  const label=e=>e.span&&e.high!==7?'Broken bridge':e.wet&&!e.span?'Rapids':jobs[e.high-1][0]
+  const label=e=>e===flood.dam?'Beaver dam':e.span&&e.high!==7?'Broken bridge':e.wet&&!e.span?'Rapids':jobs[e.high-1][0]
   function pin(i){
     return locked(at(towns[i]))?'<i aria-hidden="true">×</i>':''
   }

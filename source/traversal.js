@@ -6,6 +6,7 @@ function resetTravel(){
   if(p)p.voyage=null
 }
 function surface(o){
+  if(flood.wet(o.x,o.y))return 'wade'
   if(!overWater(o.x,o.y))return 'land'
   if(p.voyage?.boat)return 'boat'
   const depth=Math.max(-relief.depth(o.x,o.y),-shore(o.x,o.y),-waterways.bank(o.x,o.y))
@@ -34,7 +35,7 @@ function travelTick(now,dt){
   }else p.voyage.remaining=4
 }
 function launchSkiff(){
-  if(inside||delve||!overWater(p.x,p.y))return
+  if(inside||delve||flood.wet(p.x,p.y)||!overWater(p.x,p.y))return
   p.voyage={boat:true,remaining:4}
   save();note('Boat launched · Land to disembark')
 }
