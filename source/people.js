@@ -200,6 +200,193 @@ const people=(()=>{
     }
     return canvas
   }
+
+  // ---- Richer cast: 31 x 36 pixels with lit, rounded forms -----------------
+  // Light comes from the upper left. Every rounded part is a shaded blob with
+  // five tones, so heads, sleeves and hair read as solid shapes.
+  function paintRich(spec,pose=0){
+    const [hairName,coatName,trimName,skinId,style,hat,item,beard]=spec
+    const H=palette[hairName],C=palette[coatName],T=palette[trimName],S=skin[skinId]
+    const {gold:G,leather:L,steel:M,linen:W,forest:F,ruby:R}=palette
+    const walk=pose===1||pose===2,blink=pose===3
+    const width=31,height=36,pixels=Array.from({length:height},()=>Array(width))
+    const put=(x,y,c)=>{if(c&&x>=0&&y>=0&&x<width&&y<height)pixels[y][x]=c}
+    const rect=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)put(x+i,y+j,c)}
+    // Shaded ellipse. `lift` brightens or darkens the whole form by tones.
+    function blob(cx,cy,rx,ry,ramp,lift=0,flat=false,maxY=99){
+      for(let y=Math.floor(cy-ry);y<=Math.min(maxY,Math.ceil(cy+ry));y++)for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++){
+        const u=(x-cx)/(rx+.35),v=(y-cy)/(ry+.35),r=u*u+v*v
+        if(r>1)continue
+        let tone=2+lift
+        if(!flat){
+          const d=-(u*.62+v*.78)
+          tone+=d>.5?2:d>.12?1:d<-.62?-2:d<-.18?-1:0
+          if(r>.86)tone-=1
+        }
+        put(x,y,ramp[Math.max(0,Math.min(4,Math.round(tone)))])
+      }
+    }
+    // Shaded slab with a lit left edge and shadowed right edge.
+    function slab(x,y,w,h,ramp,lift=0){
+      for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+        let tone=2+lift
+        if(i===0)tone+=1
+        else if(i>=w-1)tone-=2
+        else if(i>=w-2&&w>4)tone-=1
+        if(j===0)tone+=1
+        if(j>=h-1&&h>3)tone-=1
+        put(x+i,y+j,ramp[Math.max(0,Math.min(4,tone))])
+      }
+    }
+    const cx=15
+    const bob=walk?(pose===1?1:0):0
+    // --- cloak behind the shoulders
+    const cloak=['sunStaff','sword','bow','crystal','rapier','spear','scroll','gem'].includes(item)
+    const apron=['grain','coins','basket','mug','flowers'].includes(item)
+    if(item==='pack'){blob(6,22,4,7,L,0);rect(4,18,5,2,T[3])}
+    if(cloak){
+      blob(cx,26,10,8,T,-1)
+      rect(5,31,21,2,T[1])
+    }
+    // --- legs and boots
+    for(const side of [-1,1]){
+      const x=cx+side*4-2,lead=walk&&side===(pose===1?1:-1)
+      slab(x,28,5,lead?4:5,M.map((c,i)=>i===0?C[0]:C[1+Math.min(2,i-1)]),-1)
+      slab(x-(side<0?1:0),lead?31:32,6,lead?3:3,L,0)
+      rect(x-(side<0?1:0),lead?33:34,6,1,L[0])
+    }
+    // --- torso
+    for(let j=0;j<11;j++){
+      const w=11+Math.round(j*.35),x=cx-Math.floor(w/2)
+      slab(x,17+j+bob,w,1,C,j<2?1:0)
+    }
+    // vertical shading and folds
+    for(let j=0;j<10;j++){
+      put(cx-4,19+j+bob,C[3]);put(cx+3,19+j+bob,C[1])
+      if(j%3===0){put(cx-1,20+j+bob,C[1]);put(cx+1,21+j+bob,C[3])}
+    }
+    put(cx-6,26+bob,C[1]);put(cx+6,26+bob,C[0])
+    if(apron){slab(cx-4,22+bob,9,7,W,0);rect(cx-4,22+bob,9,1,W[4])}
+    else if(!['sunStaff','crystal','gem','bell'].includes(item)){
+      rect(cx-6,25+bob,13,2,L[1]);rect(cx-6,25+bob,13,1,L[2]);rect(cx-1,24+bob,3,4,G[3]);rect(cx,25+bob,1,2,G[1])
+    }
+    if(coatName==='steel')for(const sx of [-1,1]){blob(cx+sx*7,19+bob,3.4,2.6,M,1)}
+    // collar and trim
+    slab(cx-5,16+bob,11,2,T,1);rect(cx-1,18+bob,3,3,T[3]);put(cx,19+bob,G[4])
+    if(cloak||item==='gem'){rect(cx-1,19+bob,3,2,G[3]);put(cx-1,19+bob,G[4])}
+    // --- arms
+    for(const side of [-1,1]){
+      const swing=walk&&side===(pose===1?-1:1)?-1:0
+      const ax=cx+side*8
+      blob(ax,22+bob+swing,2.6,5.2,C,0)
+      rect(ax-2,26+bob+swing,5,1,T[2])
+      blob(ax,28+bob+swing,2,1.7,S,0,false)
+    }
+    // --- head
+    const hy=10+bob
+    const long=style==='waves'||style==='braid'||style==='sweep'
+    if(long){blob(cx-6,hy+5,3.4,8,H,-1);blob(cx+6,hy+5,3.4,8,H,-2)}
+    if(style!=='none')blob(cx,hy-1.5,9.3,8.4,H,-1)
+    if(hat==='hood'||hat==='snow'||hat==='veil')blob(cx,hy-1,10.2,9,hat==='snow'?M:hat==='veil'?C:F,0)
+    blob(cx-8,hy+1,1.6,2,S,-1);blob(cx+8,hy+1,1.6,2,S,-2)   // ears
+    blob(cx,hy,8,7.2,S,0)
+    // eyes: white, iris, highlight
+    for(const side of [-1,1]){
+      const ex=cx+side*3-1
+      if(blink){rect(ex-1,hy+1,4,1,S[0]);continue}
+      rect(ex-1,hy,4,3,'#fff6ea');rect(ex,hy,3,3,'#fff6ea')
+      rect(ex+(side<0?0:1),hy,2,3,'#3b2a4e');put(ex+(side<0?0:1),hy,'#9a86c8')
+      rect(ex-1,hy-2,4,1,H[0])
+    }
+    put(cx,hy+3,S[1]);put(cx,hy+4,S[1]);put(cx-1,hy+4,S[1])
+    put(cx-1,hy+5,S[1]);put(cx,hy+6,'#b2574f');put(cx+1,hy+6,'#b2574f')
+    put(cx-6,hy+4,S[4]);put(cx-5,hy+4,'#ff9d8e');put(cx+5,hy+4,'#ff9d8e')
+    if(beard){
+      if(beard==='beard'){blob(cx,hy+6,6,4.2,H,-1);rect(cx-2,hy+5,5,1,S[2]);rect(cx-1,hy+6,3,1,'#b2574f')}
+      else{rect(cx-4,hy+4,9,2,H[2]);rect(cx-4,hy+4,9,1,H[3]);rect(cx-1,hy+4,3,1,H[1])}
+    }
+    // --- hair
+    const hairTop=blob
+    if(style!=='none'&&!['hood','snow','veil'].includes(hat)){
+      hairTop(cx,hy-3.5,8.6,5.4,H,0,false,hy-2)
+      if(style==='wild'){
+        for(const [dx,dy,r] of [[-8,-4,2.2],[-4,-8,2.4],[1,-9,2.4],[6,-7,2.4],[9,-3,2]])blob(cx+dx,hy+dy,r,r,H,0,false,hy-2)
+      }else if(style==='curls'){
+        for(const [dx,dy] of [[-8,-1],[-6,-5],[-2,-8],[3,-8],[7,-5],[9,-1]])blob(cx+dx,hy+dy,2.4,2.4,H,0,false,hy)
+      }else if(style==='braid'){
+        for(let j=0;j<8;j++)blob(cx+8,hy+4+j*1.6,1.4,1.1,H,j%2?-1:0)
+        rect(cx+7,hy+14,3,2,T[3])
+      }else if(style==='short'){
+        rect(cx-8,hy-1,2,3,H[1]);rect(cx+7,hy-1,2,3,H[0])
+      }
+      // fringe and a bright streak
+      for(let i=-6;i<=6;i++){
+        const f=Math.round(1.8+Math.abs(i)*.18+(i%3===0?1:0))
+        for(let j=0;j<f;j++)put(cx+i,hy-3+j,H[Math.max(0,2-(i>2?1:0)+(j===0?1:0))])
+      }
+      for(let i=0;i<4;i++)put(cx-5+i,hy-8+i,H[4])
+    }
+    // --- headwear
+    const hatBlob=(x,y,rx,ry,ramp,l=0)=>blob(x,y,rx,ry,ramp,l,false,hy-2)
+    if(hat==='crown'){
+      slab(cx-6,hy-8,13,3,G,0)
+      for(const dx of [-6,-2,2,6]){put(cx+dx,hy-10,G[3]);put(cx+dx,hy-9,G[3])}
+      put(cx-2,hy-10,G[4]);put(cx,hy-7,R[3]);put(cx+4,hy-7,'#7fe9ff')
+    }else if(hat==='straw'||hat==='road'){
+      hatBlob(cx,hy-4,13,3.4,G,0);hatBlob(cx,hy-7,6.5,4.2,G,1)
+      rect(cx-6,hy-6,13,2,T[2]);rect(cx-6,hy-6,13,1,T[3])
+    }else if(hat==='helm'){
+      hatBlob(cx,hy-4,8.6,6,M,0);rect(cx-1,hy-11,3,5,T[2]);rect(cx-1,hy-11,1,5,T[3])
+      rect(cx-8,hy-1,17,2,M[1]);rect(cx-1,hy-1,3,5,M[1])
+    }else if(hat==='hood'||hat==='snow'||hat==='veil'){
+      const hood=hat==='snow'?M:hat==='veil'?C:F
+      if(hat==='snow'){rect(cx-9,hy-6,19,2,M[4]);rect(cx-9,hy+6,19,2,M[4])}
+    }else if(hat==='diadem'||hat==='circlet'){
+      rect(cx-6,hy-6,13,1,G[3]);rect(cx-2,hy-8,5,2,G[3]);put(cx,hy-8,G[4]);put(cx,hy-7,'#7fe9ff')
+    }else if(hat==='turban'){
+      hatBlob(cx,hy-5,9,5.6,T,0)
+      for(let i=0;i<6;i++)put(cx-6+i*2,hy-8+(i%2),T[4])
+      rect(cx-2,hy-6,4,3,G[3]);put(cx-1,hy-6,G[4])
+    }else if(hat==='feather'||hat==='sailor'||hat==='band'||hat==='linen'){
+      const cloth=hat==='linen'?W:hat==='sailor'?M:hat==='band'?R:T
+      hatBlob(cx,hy-6,9,4.6,cloth,0);rect(cx-9,hy-4,19,2,cloth[1])
+      if(hat==='feather'){for(let i=0;i<6;i++)put(cx+6+Math.floor(i*.6),hy-9-i,W[i%2?3:4])}
+      if(hat==='sailor')rect(cx-1,hy-4,3,2,G[3])
+    }else if(hat==='wing'||hat==='leaf'||hat==='rose'||hat==='ribbon'){
+      const trim=hat==='leaf'?F:hat==='wing'?W:T
+      if(hat==='wing'||hat==='leaf'){for(let i=0;i<6;i++){put(cx+6+i,hy-8-Math.floor(i*.7),trim[3]);put(cx+6+i,hy-7-Math.floor(i*.7),trim[2])}}
+      else{blob(cx+6,hy-6,2.4,2,trim,0);blob(cx+9,hy-5,2.4,2,trim,0);rect(cx+7,hy-6,2,2,G[3])}
+    }
+    // --- held item
+    const hy2=26+bob
+    if(item==='sunStaff'||item==='spear'){
+      rect(cx+10,hy2-18,2,28,item==='spear'?M[2]:G[1]);rect(cx+10,hy2-18,1,28,item==='spear'?M[3]:G[3])
+      if(item==='spear'){for(let j=0;j<5;j++)rect(cx+10-(j<2?0:0),hy2-24+j,2,1,M[4-Math.min(j,2)]);put(cx+11,hy2-25,M[4])}
+      else{blob(cx+11,hy2-22,3.6,3.6,G,1);blob(cx+11,hy2-22,1.8,1.8,W,2)}
+      blob(cx+10,hy2+1,2,1.6,S,0)
+    }else if(item==='bow'){
+      for(let j=0;j<20;j++){const t=j/19,x=cx+11+Math.round(Math.sin(t*Math.PI)*3);put(x,hy2-10+j,L[3]);put(x+1,hy2-10+j,L[1])}
+      rect(cx+11,hy2-9,1,18,W[3])
+    }else if(item==='letter'||item==='scroll'){
+      slab(cx+6,hy2-1,8,6,W,1);rect(cx+9,hy2+1,2,2,R[2])
+    }else if(item==='bell'){blob(cx+9,hy2+1,3,3.2,G,1);rect(cx+8,hy2+3,3,1,G[1])}
+    else if(item==='basket'||item==='flowers'){slab(cx+5,hy2+1,10,5,L,0);rect(cx+5,hy2+1,10,1,L[4]);blob(cx+8,hy2-1,2.4,2.2,R,0);blob(cx+12,hy2-1,2.4,2.2,item==='flowers'?W:F,1)}
+    else if(item==='sword'||item==='rapier'){rect(cx+8,hy2-2,5,1,G[3]);rect(cx+10,hy2-1,1,3,L[1]);rect(cx+10,hy2+2,2,9,M[3]);rect(cx+10,hy2+2,1,9,M[4])}
+    // --- outline pass: dark tinted ink around the silhouette
+    const canvas=document.createElement('canvas')
+    canvas.width=width;canvas.height=height
+    const g=canvas.getContext('2d')
+    const filled=(x,y)=>!!(pixels[y]&&pixels[y][x])
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      let c=pixels[y][x]
+      if(!c){
+        const near=[[-1,0],[1,0],[0,-1],[0,1]].map(([a,b])=>pixels[y+b]?.[x+a]).find(Boolean)
+        if(near)c=ink
+      }
+      if(c){g.fillStyle=c;g.fillRect(x,y,1,1)}
+    }
+    return canvas
+  }
   function frame(name,pose=0){
     const id=name+':'+pose
     if(!cache.has(id))cache.set(id,paint(cast[name],pose))
@@ -233,5 +420,5 @@ const people=(()=>{
   function idle(name,now,offset=0){
     return !reduced.matches&&(now+offset*731)%3900>3750?frame(name,3):art[name]
   }
-  return {install,frame,host,trader,idle}
+  return {install,frame,host,trader,idle,rich:(name,pose=0)=>paintRich(cast[name],pose)}
 })()
