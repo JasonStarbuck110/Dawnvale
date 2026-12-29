@@ -3924,7 +3924,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='2d6d03131413e097'
+  const build='88615155bbd8b30f'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -13460,9 +13460,13 @@ const country=(()=>{
       const k=j*N+i
       if(!top(k))continue
       const north=!top(k-N),south=!top(k+N),edge=!top(k+side)
-      // Only outline exposed edges. Bevel the outside turns and run the
-      // side masonry into the next lower face on a stepped inside turn.
-      if(!north&&!south&&(!edge||r>=8))continue
+      // A missing diagonal leaves an inside bend in a solid tile. Carry
+      // the seven bands around the corner even with no exposed sides.
+      const sideRim=edge&&r<7,inside=!edge&&r<7
+      const rearTurn=inside&&!north&&!top(k+side-N)
+      const frontTurn=inside&&!south&&!top(k+side+N)
+      const rim=north||sideRim||rearTurn||frontTurn
+      if(!south&&!rim)continue
       const zone=region(i*U+48,(j+1)*U),z=zone<0?7:zone
       const [ink,dim,base,mid,light]=relief.stone[z],grass=regionColors[z]
       const y=j*P,cut=edge?max(0,6-r):0
@@ -13470,11 +13474,15 @@ const country=(()=>{
       const start=north?y+cut:y
       const end=south?lip:row
       const bank=[ink,dim,base,mid,grass[3],grass[1],grass[2]]
-      if(north||edge&&r<7){
+      if(rim){
         for(let v=start;v<end;v++){
-          const h=north?v-start:99
+          const h=north?v-y:99
           const w=edge?r:99
-          const d=min(w,h,edge&&north?floor((r+v-y-6)*.71):99)
+          let d=min(w,h,edge&&north?floor((r+v-y-6)*.71):99)
+          // Measure from the shared vertex to the pixel centre. Using the
+          // projected grid here keeps clipped chunks and mirrored turns equal.
+          if(rearTurn&&v<y+7)d=floor(Math.hypot(r+.5,v-y+.5))
+          if(frontTurn&&v>=row-7)d=floor(Math.hypot(r+.5,row-v-.5))
           if(d>=7)continue
           let c=bank[d]
           if(d===2&&(v+X)%9<2)c=light

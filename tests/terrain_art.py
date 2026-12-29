@@ -59,6 +59,33 @@ with sync_playwright() as pw:
           corners++
         }
       }
+      // The last ridge tile is a vertical face. Only the tiles above it
+      // meet the upper rim. Test both hands of rear and front inside turns.
+      const top=k=>grid[k]===2&&grid[k+N]===2
+      const turns=[0,0,0,0]
+      for(let k=N;k<grid.length-N;k++){
+        if(!top(k))continue
+        for(const side of [-1,1])for(const dy of [-N,N]){
+          if(!top(k+side)||!top(k+dy)||top(k+side+dy))continue
+          const X=(k%N)*P+(side===1?P-1:0)
+          const Y=Math.floor(k/N)*P+(dy>0?P-1:0)
+          const index=(side===1?1:0)+(dy>0?2:0)
+          turns[index]++
+          for(let r=0;r<7;r++){
+            const x=X-side*r
+            const ink=new Map()
+            country.contour(x,Y-10,21,(v,c)=>ink.set(v,c))
+            // The corner connects the full horizontal and vertical
+            // bands. A four-pixel square at its heart must also be solid.
+            for(let h=0;h<7;h++){
+              if(r&&h&&(r>3||h>3))continue
+              const v=Y-Math.sign(dy)*h
+              check(ink.get(v),'open inside corner '+[k,side,dy,r,h])
+            }
+          }
+        }
+      }
+      check(turns.every(n=>n>0),'missing inside corner orientations')
       const exits=artboard(4*150,5*100)
       for(const d of districts)for(const gate of d.gates){
         const {x,y,dx,dy}=gate
@@ -111,7 +138,7 @@ with sync_playwright() as pw:
         samples.drawImage(canvas,ox,oy,320,224,flooded%2*320,Math.floor(flooded/2)*224,320,224)
         flooded++
       }
-      return {counts:{stairs:stairs.size,corners,joints,flooded},
+      return {counts:{stairs:stairs.size,corners,turns,joints,flooded},
         images:[exits,ridge,samples].map(g=>g.canvas.toDataURL())}
     }""")
     print(result['counts'])

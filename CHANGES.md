@@ -1,3 +1,7 @@
+# Cliff corners
+
+The rock and grass now meet at [inside turns along the riverbank](docs/cliff-corners.png) and on raised ground throughout Dawnvale. Walking routes and elevation are unchanged.
+
 # Reward buttons and browser updates
 
 - **Gather loot** has its own row below the instructions on [desktop](docs/keeper-desktop.png) and [phones](docs/keeper-phone.png). Both exit buttons line up with the settings below them.
