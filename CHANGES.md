@@ -1,3 +1,9 @@
+# Road scenery
+
+- A fallen trunk and a channel of runoff mark the Mossport washout. The road through Amber Woods has a small rockslide, and the frozen pass has snowdrifts between the firs.
+- Each overland crossing has its own placement. Forest edges follow local vegetation, and broken bridges have splintered decks over moving water.
+- The area banner names nearby obstacles. Use **Inspect** to see the route and quest details. The unlock order and saved progress are unchanged.
+
 # Roads between towns
 
 [Seven roads](docs/passages.png) now open through local quests. The journey starts with the Sluice Hydra and a report to Father in Briarbrook. The south road opens first. The [travel guide](Guide.md#opening-the-roads) lists every requirement.

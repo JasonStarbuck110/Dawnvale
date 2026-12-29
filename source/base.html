@@ -2760,6 +2760,7 @@ function flatChunk(i,j){
   paintHeights(box,outside)
   country.paint(box,x0,y0,size)
   treeBeds(x0,y0,size,box)
+  passages.paint(box,outside,x0,y0,size)
   for(const district of districts)drawDistrict(g,district,outside)
   function planks(x,y,w,h,vertical,bridge){
     if(outside(x-7,y-9,w+14,h+20))return
@@ -3478,7 +3479,6 @@ function drawScene(now){
     else drawCharacter(o,now)
   }
   drawGates(now);drawCampSigns(now);caveLights(now);relief.sealsAt()
-  passages.signs()
   anchor(p);weather(now,X,Y)
   for(let o of showTown){
     let {x,y,npc:i}=o
@@ -3760,7 +3760,8 @@ function refreshHUD(){
   $text('hpTxt',p.hp+' / '+max)
   $text('level','Lv '+p.l)
   $text('count',String(p.pots))
-  $text('locality',delve?delve.d.name:mapLocation(p))
+  const barrier=a?.[0]==='Inspect'&&typeof a[1]==='object'&&a[1]
+  $text('locality',delve?delve.d.name:barrier?passages.label(barrier):mapLocation(p))
   healthHearts(p.hp/max)
   $('xpBar').style.width=(p.l>=75?100:p.xp/xpGoal()*100)+'%'
   $('status').classList.toggle('notice',p.pts>0)
@@ -10253,7 +10254,11 @@ function setupOutposts(){
       }
     }
     if(!options.length)continue
-    const t=options[Math.floor(options.length/2)]
+    // Keep the full patrol clear of roadblocks, preferring the old midpoint.
+    const mid=options[Math.floor(options.length/2)]
+    options.sort((a,b)=>dist(a,mid)-dist(b,mid))
+    const t=options.find(o=>passages.sites.every(([x,y])=>Math.hypot(o.x-x,o.y-y)>385))
+    if(!t)continue
     traders.push({...t,look:traders.length,name:names[traders.length%names.length],phase:0,merchant:true})
   }
 }
