@@ -28,13 +28,13 @@ const waterways=(()=>{
   // In wider pools the flow splits around a low grassy bar.
   const islands=[[8684,8280,51,111],[9565,16215,59,82],[21005,3230,52,96],
                  [21973,9130,53,112],[2010,8650,94,42],[2680,13420,42,83],[3270,16940,62,60]]
-  const bins=new Map(),reaches=[],T=tileUnit
+  const bins=new Map(),reaches=[],lakes=[],T=tileUnit
   const {round,floor,sqrt,min,max,abs,sin,cos}=Math
   function spline(a,b,c,d,t){
     return b+.5*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(3*(b-c)+d-a)))
   }
   function bucket(key){
-    if(!bins.has(key))bins.set(key,{links:[],bars:[],details:[]})
+    if(!bins.has(key))bins.set(key,{links:[],bars:[],details:[],lakes:[]})
     return bins.get(key)
   }
   function index(x,y,w,h,field,obj){
@@ -67,6 +67,11 @@ const waterways=(()=>{
 
   // Signed shore distance in world units. The same value drives water
   // contact, wading depth, planting clearance and the cached terrain.
+  function addLake(site,depth){
+    const lake={...site,depth}
+    lakes.push(lake)
+    index(site.x,site.y,site.rx+85,site.ry+85,'lakes',lake)
+  }
   function bank(x,y,list=bins.get(cell(x,y))){
     if(!list)return Infinity
     let best=Infinity
@@ -75,6 +80,7 @@ const waterways=(()=>{
       const dx=u-t*s.dx,dy=v-t*s.dy
       best=min(best,sqrt(dx*dx+dy*dy)-s.radius-s.delta*t)
     }
+    if(list.lakes)for(const lake of list.lakes)best=min(best,lake.depth(x-lake.x,y-lake.y))
     if(best>49)return best
     for(const [a,b,w,h] of list.bars){
       const u=(x-a)/w,v=(y-b)/h
@@ -86,9 +92,18 @@ const waterways=(()=>{
   // Chunks contain just enough river for rasterizing the shore. Large
   // placement queries (trees, traders, etc.) also need more distant reaches.
   function clearance(x,y){
-    return bank(x,y,{links:reaches,bars:[]})
+    return bank(x,y,{links:reaches,bars:[],lakes})
   }
   function chart(g){
+    // Sample the same shoreline at atlas resolution, leaving the island dry.
+    for(const {x,y,rx,ry,depth} of lakes){
+      for(let v=-ry;v<ry;v+=12)for(let u=-rx;u<rx;u+=12){
+        const d=depth(u,v)
+        if(d>10)continue
+        g.fillStyle=d>0?'#fede98':d>-30?'#4cc8cf':'#3398c0'
+        g.fillRect(x+u-6,y+v-6,13,13)
+      }
+    }
     for(const [extra,ink] of [[31,'#916547'],[19,'#fede98'],[4,'#d6fff5'],[-7,'#4cc8cf'],[-46,'#3398c0']]){
       g.strokeStyle=ink
       for(const s of reaches){
@@ -104,13 +119,13 @@ const waterways=(()=>{
   // Seed small groups along the water's edge. Sample the actual shoreline
   // so the plants stay in the shallows even around tight bends.
   const ripples=[]
+  function add(kind,x,y){
+    const u=round(x/T),v=round(y/T)
+    const seed=groundHash(u,v,741)
+    index(u*T,v*T,90,80,'details',{kind,u,v,seed})
+  }
   function dress(){
     const rand=randomStream(6845)
-    function add(kind,x,y){
-      const u=round(x/T),v=round(y/T)
-      const seed=groundHash(u,v,741)
-      index(u*T,v*T,90,80,'details',{kind,u,v,seed})
-    }
     for(const s of reaches){
       const f=sqrt(s.k),a=s.dx*f,b=s.dy*f
       const {x,y,radius:r}=s
@@ -218,5 +233,5 @@ const waterways=(()=>{
       }
     }
   }
-  return {bank,chart,dress,paint,rapids,bins,clearance,reaches,islands}
+  return {bank,chart,dress,addLake,add,paint,rapids,bins,clearance,reaches,islands}
 })()

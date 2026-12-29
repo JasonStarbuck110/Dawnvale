@@ -12,6 +12,12 @@ Open **Map** to see the [land around each town](docs/atlas.png). Zoom in and dra
 
 East of Briarbrook, take the first stone steps north from the main road. At the top, follow the bend east toward [Lantern Grotto](docs/grotto.png). Back at the crossroads, continue east for the descending stairs to Willow Lake.
 
+## Cloudperch and Frostwatch
+
+Look for [Cloudperch](docs/settlements.png) in Amber Woods. Both wooden bridges lead to the island inn, where the innkeeper restores your health. Follow the path south to the pier or cross the eastern bridge to the orchard keeper’s cottage.
+
+At Frostwatch, follow the lanterns north between the firs to reach Una in the square.
+
 ## Finding the sewers
 
 Follow the road south from Briarbrook’s square. At the foot of the stairs, turn left toward the river. The short path curves back to the [arched doorway under the town](docs/riverlands.png). Walk up to the door to discover Briarbrook Sewers. When you leave, follow the path back to the stairs to climb into town.

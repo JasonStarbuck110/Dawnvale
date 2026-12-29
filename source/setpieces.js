@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // Landscape set pieces: rope-bridge gorge, waterfall, giant forest, jungle and
-// a village in the sky. Placed deterministically in empty country.
+// an island village. Placed deterministically in empty country.
 // ---------------------------------------------------------------------------
 const setPieces=[]
 function sampleOk(x,y){
@@ -29,7 +29,7 @@ function findSite(rx,ry,regions,seed){
   return null
 }
 // Overlap adjoining solid slabs. A zero-width seam is otherwise considered
-// a valid place for freePosition to recover a save inside Cloudperch.
+// a valid place for freePosition to recover a save between obstacles.
 const R4=(x0,y0,x1,y1)=>({x0:x0-.01,y0:y0-.01,x1:x1+.01,y1:y1+.01,pieceBlock:true})
 const defs=[
   {type:'gorge',name:'Hollowrift Gorge',rx:420,ry:820,regions:[2,3,0],seed:41,blocks:(x,y)=>[R4(x-150,y-760,x+150,y-48),R4(x-150,y+48,x+150,y+760)]},
@@ -37,11 +37,7 @@ const defs=[
     R4(x-400,y-470,x+400,y-250),R4(x-190,y-250,x-90,y-130),R4(x-420,y-130,x+130,y+30),R4(x+270,y-130,x+420,y+30)]},
   {type:'giant',name:'The Elderwood',rx:720,ry:640,regions:[0,2],seed:113,blocks:()=>[]},
   {type:'jungle',name:'Verdant Tangle',rx:800,ry:650,regions:[4,5,1],seed:151,blocks:()=>[]},
-  {type:'sky',name:'Cloudperch',rx:700,ry:360,regions:[3,5,2],seed:199,blocks:(x,y)=>[
-    R4(x-650,y-300,x+650,y-220),R4(x-650,y+220,x+650,y+300),
-    R4(x-650,y-220,x-200,y-44),R4(x-650,y+44,x-200,y+220),
-    R4(x+200,y-220,x+420,y-44),R4(x+200,y+44,x+420,y+220),
-    R4(x+420,y-220,x+650,y-130),R4(x+420,y+130,x+650,y+220)]}
+  {type:'sky',name:'Cloudperch',rx:700,ry:360,regions:[3,5,2],seed:199,blocks:()=>[]}
 ]
 try{
   for(const d of defs){
@@ -64,6 +60,73 @@ function makeGiant(){
 function makeFern(){
   const c=foeCanvas(22,16,({R,L})=>{for(const [x,y] of [[2,4],[6,1],[11,0],[16,1],[20,4]])L(11,15,x,y,'#3aa04a',2)},({R})=>{R(10,12,3,3,'#2a7a38')})
   c.src=c.toDataURL();return c
+}
+// Keep the original discovery key and placement seed for existing saves.
+const cloudperch=setPieces.find(s=>s.type==='sky')
+function buildCloudperch(s){
+  const T=tileUnit,X=u=>s.x+u*T,Y=v=>s.y+v*T
+  // Two coves, an island and a low finger of the eastern bank. Negative
+  // distance is water, so swimming and the drawn shore share one contour.
+  waterways.addLake(s,(dx,dy)=>{
+    const u=dx/T,v=dy/T
+    const oval=(x,y,w,h)=>(Math.hypot((u-x)/w,(v-y)/h)-1)*Math.min(w,h)
+    const water=Math.min(oval(-112,2,89,87),oval(-21,-6,143,98),oval(86,13,99,91),oval(8,58,64,48))
+    const land=Math.min(oval(-31,-6,69,76),oval(28,-12,64,60),oval(200,-8,60,55))
+    return Math.max(water,-land)*T
+  })
+  const deck=(u,v,w,h,bridge=false)=>docks.push([X(u),Y(v),w,h,bridge])
+  deck(-213,-15,125,30,true)
+  deck(78,-15,75,30,true)
+  deck(-25,52,24,34)
+  const paths=[
+    [[-231,3],[-211,0],[161,0],[190,6],[216,23]],
+    [[-44,0],[-44,-29]],[[38,0],[38,-28]],[[182,6],[182,-18]],
+    [[-4,0],[-12,24],[-13,60]],[[-12,24],[-43,41]]
+  ]
+  gateSegments.push(...segments(paths.map(line=>line.map(([u,v])=>[X(u),Y(v)]))))
+  // Reuse the autumn district's foundations, shadows and interiors without
+  // registering another fast travel town or adding doors to Emberleaf's map.
+  const plan=s.plan={i:5,x:Math.round(s.x/T),y:Math.round(s.y/T),l:-15,r:15,t:-8,b:8,
+    grid:new Map(),gates:[],lots:[],objects:[],grounds:[]}
+  function place(name,u,v,half=0,depth=0,flip=false){
+    const x=X(u),y=Y(v),o=prop(name,x,y,0,0,flip)
+    o.inTown=true
+    plan.objects.push({name,u,v})
+    if(half)townBlocks.push(R4(x-half*T,y-depth*T,x+half*T,y+4))
+    return o
+  }
+  function house(kind,u,v,line){
+    const w=art[kind].width,h=w===64?39:50
+    const o=place(kind,u,v,w/2-2,h)
+    o.door={x:o.x,y:o.y,kind,i:plan.i,site:s.name,line}
+    doors.push(o.door)
+    plan.lots.push({kind,u,v,w,h,style:'plaza'})
+  }
+  house('hut',-44,-29,'I chart these coves from my little boat. When the lake is still, the clouds look close enough to touch.')
+  house('inn',38,-28,'You can hear the planks creak from here when someone crosses the bridge. Come in and rest your feet.')
+  house('cottage',182,-18,'I row the apples across to the inn every autumn. The cook always saves me the first slice of pie.')
+  place('well',-43,34,12,15)
+  place('boat',20,87)
+  place('barrel',-47,54,6,7)
+  for(const [u,v] of [[-78,-15],[68,-15],[-32,59]])place('lantern',u,v,3,7)
+  for(const [u,v] of [[-185,-55],[-162,-69],[-2,-49],[173,-50],[211,-39],
+                       [-192,67],[-169,84],[-78,36],[50,36],[196,54],[176,73]]){
+    place('autumn',u,v,8,12,u<0)
+  }
+  for(const [u,v] of [[-62,46],[-71,41],[31,37],[195,23],[-181,75]])place('bush',u,v)
+  for(const [u,v,w,h] of [[-72,16,10,8],[9,17,22,11],[-31,23,8,7],[156,18,17,9]]){
+    plan.grounds.push({kind:'flowers',u,v,w,h,color:0})
+  }
+  for(const [u,v] of [[-188,-35],[-148,80],[-103,24],[-81,-57],[91,25],[142,-37],[159,72],[65,99]]){
+    prop('reeds',X(u),Y(v),52,0,u<0)
+  }
+  for(const [u,v] of [[-155,-38],[-118,56],[-58,78],[105,-36],[124,67],[59,69]])waterways.add('pads',X(u),Y(v))
+  for(const [u,v] of [[-123,-66],[-184,42],[84,50],[136,37]])waterways.add('rocks',X(u),Y(v))
+  const rand=randomStream(s.seed)
+  for(let i=0;i<140;i++){
+    const x=X(rand()*400-200),y=Y(rand()*210-105)
+    if(overWater(x,y)&&waterways.bank(x,y)<-30)riverSparkles.push([x,y,rand()*TAU])
+  }
 }
 const lastInit2=initTerrain
 initTerrain=function(){
@@ -93,12 +156,7 @@ initTerrain=function(){
     if(s.type==='gorge'){
       for(const dy of [-110,110]){prop('fence',s.x-215,s.y+dy,0);prop('fence',s.x+215,s.y+dy,0)}
     }
-    if(s.type==='sky'){
-      const hut=(dx,dy)=>{const q=at(dx,dy);prop('hut',q.x,q.y,0);townBlocks.push({x0:q.x-70,x1:q.x+70,y0:q.y-96,y1:q.y+5})}
-      hut(-110,-60);hut(70,-70);hut(-40,110);hut(540,-20)
-      for(const [dx,dy] of [[-170,60],[150,40],[0,-150],[470,70],[600,-40]])prop('lantern',s.x+dx,s.y+dy,0)
-      prop('well',s.x+60,s.y+90,0);townBlocks.push({x0:s.x+30,x1:s.x+90,y0:s.y+60,y1:s.y+92})
-    }
+    if(s===cloudperch)buildCloudperch(s)
   }
   indexLand()
 }
@@ -157,25 +215,7 @@ function paintSetPieces(g,x0,y0,size){
       for(let k=0;k<900;k++){const a=rnd()*6.283,r=Math.sqrt(rnd());B(s.x+Math.cos(a)*r*s.rx,s.y+Math.sin(a)*r*s.ry*.9,s.x+Math.cos(a)*r*s.rx+tileUnit*(2+rnd()*5),s.y+Math.sin(a)*r*s.ry*.9+tileUnit*(1+rnd()*3),col[k%3])}
       for(let k=0;k<160;k++){const a=rnd()*6.283,r=Math.sqrt(rnd());const cx=s.x+Math.cos(a)*r*s.rx,cy=s.y+Math.sin(a)*r*s.ry*.9;B(cx,cy,cx+tileUnit,cy+tileUnit,s.type==='giant'?'#d9a64a':'#ff8fb0')}
     }
-    if(s.type==='sky'){
-      const {x,y}=s
-      B(x-650,y-300,x+650,y+300,'#9fc8ea')
-      for(let k=0;k<260;k++){const xx=x-650+rnd()*1300,yy=y-300+rnd()*600;B(xx,yy,xx+tileUnit*(6+rnd()*14),yy+tileUnit*(2+rnd()*3),rnd()<.5?'#e8f4ff':'#c4def4')}
-      for(let k=0;k<30;k++){const xx=x-640+rnd()*1280,yy=y-290+rnd()*580;B(xx,yy,xx+tileUnit*3,yy+tileUnit,'#ffffff')}
-      B(x-650,y-304,x+650,y-296,'#ffffff66');B(x-650,y+296,x+650,y+304,'#ffffff66')
-      const island=(cx0,cy0,cx1,cy1)=>{
-        B(cx0-14,cy0-10,cx1+14,cy1+30,'#3a2c3c');B(cx0-6,cy0-4,cx1+6,cy1+22,'#6a5a62')
-        for(let k=0;k<60;k++){const xx=cx0+rnd()*(cx1-cx0);B(xx,cy1+rnd()*20,xx+tileUnit*2,cy1+22,'#4a3c48')}
-        B(cx0,cy0,cx1,cy1,'#5fa845');B(cx0+8,cy0+8,cx1-8,cy1-8,'#6cb84e')
-        for(let k=0;k<220;k++){const xx=cx0+rnd()*(cx1-cx0),yy=cy0+rnd()*(cy1-cy0);B(xx,yy,xx+tileUnit,yy+tileUnit,rnd()<.5?'#86d062':'#4a9238')}
-        for(let k=0;k<26;k++){const xx=cx0+rnd()*(cx1-cx0),yy=cy0+rnd()*(cy1-cy0);B(xx,yy,xx+tileUnit,yy+tileUnit,'#ffe27a')}
-        B(cx0,cy1-6,cx1,cy1,'#8b6a48')
-      }
-      island(x-200,y-220,x+200,y+220);island(x+420,y-130,x+650,y+130)
-      for(const [xa,xb] of [[x-660,x-196],[x+196,x+424]])deckH(xa,xb,y,26)
-      // wood paths between huts
-      B(x-130,y-30,x+120,y+22,'#c8a05a55')
-    }
+    if(s.plan)drawDistrict(g,s.plan,(x,y,w,h)=>x+w<x0||y+h<y0||x>x0+size||y>y0+size)
   }
 }
 // first-visit banner
