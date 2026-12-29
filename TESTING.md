@@ -1,3 +1,9 @@
+# Road progression
+
+Run `python3 tests/passages.py` after building. It tests all eight travel stages, walking and water boundaries, bridge repairs, town order, quest targets, both boss reports, four errands, returning to Father after the slime trial, enemy levels, castle requirements, old saves and the map’s touch controls. The test uses direct positioning and simulated boss defeats for quest transitions. It also checks each stage on a 24-unit grid with water treated as traversable.
+
+Terrain and subsystem tests that need the whole map set the travel stage explicitly. The geography test then verifies every destination using the game's collision solver.
+
 # Cloudperch and Frostwatch
 
 Run `python3 tests/settlements.py` after building. It walks both bridges in both directions, checks the lake and pier, visits all three houses, rests at the inn, reloads the discovery and tests access to Frostwatch’s plaza and Una.

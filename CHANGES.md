@@ -1,3 +1,11 @@
+# Roads between towns
+
+[Seven roads](docs/passages.png) now open through local quests. The journey starts with the Sluice Hydra and a report to Father in Briarbrook. The south road opens first. The [travel guide](Guide.md#opening-the-roads) lists every requirement.
+
+- Tap an obstacle, choose **Inspect** or select a closed town on the map to track the next task.
+- Wilderness enemies spawn only in accessible regions. Each region has its own maximum enemy level.
+- Returning heroes keep access through their furthest recorded region. Town travel still requires a personal visit.
+
 # Cloudperch and Frostwatch
 
 - [See both settlements before and after](docs/settlements.png). Cloudperch now sits on a swimmable lake in Amber Woods. Two bridges connect the shores, with a short pier south of the well. Visit the cartographer, rest at the inn or talk to the orchard keeper on the east bank.

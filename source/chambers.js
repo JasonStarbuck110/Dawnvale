@@ -14,7 +14,7 @@ const runeNames=['Sun','Moon','Leaf','Star']
 const sigilInks=['#ffce56','#73dcff','#9ae169','#fa9ac2']
 const plateX=[42,78,114,150]
 function hollow(g){return p.hollows[g.id]??={value:0,open:false,won:false}}
-function approachLevel(g){return g.id===0?2:Math.max(3,trailLevel(g.x,g.y))}
+function approachLevel(g){return g.id===0?2:Math.max(3,passages.level(g.x,g.y))}
 function directions(v){
   return v.type==='echo'?'Follow the symbols from left to right.':v.type==='mirror'?'Follow the symbols from right to left.':'Match the four lights above. Each press flips that tile and its immediate neighbors.'
 }
@@ -163,8 +163,9 @@ function tunnelMarkers(now){
 function travelTunnel(g,north){
   if(delve||!p.hollows[g.id]?.won)return
   if(north?inside?.cave!==g:inside||dist(p,tunnelEnd(g))>93)return
-  clearRoom()
   const dest=north?tunnelEnd(g):{x:g.x,y:g.y+44}
+  if(passages.deny(dest))return
+  clearRoom()
   Object.assign(p,freePosition(dest))
   backFacing=north;sideFacing=false;effects=[];sky=null;p.route=-1
   resume();note(g.name+' · '+(north?'North exit':'South exit'))
@@ -238,7 +239,7 @@ function grottoJournal(){
   show('Grotto trails','<p>Follow the arrow to the south face. Light both lanterns, defeat the guards and open the chest to reveal the seal. Defeat the keeper beyond it to open a tunnel.</p>'+rows,'journal()')
 }
 function trackGrotto(i){
-  if(delve||!grottos[i])return
+  if(delve||!grottos[i]||passages.deny(grottos[i]))return
   if(inside)clearRoom()
   p.expedition.tracking=p.track=p.seek=-1
   p.route=-2-i

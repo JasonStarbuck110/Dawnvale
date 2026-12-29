@@ -60,7 +60,7 @@ with sync_playwright() as pw:
         assert js("relief.z(p.x,p.y)>45 && surface(p)==='land'")
         print('South stair, tap, discovery, sewer entry, exit, reload and climb passed', width, height, flush=True)
     print(js("""()=>{
-      begin(0);resume();enemies=[];p.side.fill(3);relief.sync()
+      begin(0);p.passage=7;passages.load();resume();enemies=[];p.side.fill(3);relief.sync()
       let cliffs=0,doors=0
       const size=CHUNK/tileUnit,missing=new Set()
       for(const d of dungeons){

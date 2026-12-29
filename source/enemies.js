@@ -155,7 +155,7 @@ const foeTables=[
   [['bat',1,30,2],['skeleton',8,65,4],['wraith',18,65,4],['imp',12,65,3],['spider',5,45,2],['golem',15,65,2],['direwolf',25,65,2]]
 ]
 function pickFoe(a,b,r,start,rand){
-  const level=trailLevel(a,b)
+  const level=passages.level(a,b)
   if(start&&level<=3)return 'slime'
   const tbl=foeTables[r]||foeTables[0];const pool=tbl.filter(([k,lo,hi])=>level>=lo&&level<=hi)
   const list=pool.length?pool:tbl.slice(-1)

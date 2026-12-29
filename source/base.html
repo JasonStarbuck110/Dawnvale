@@ -1741,7 +1741,7 @@ function shore(x,y){
 }
 function overWater(x,y){
   if(docks.some(([u,v,w,h])=>x>=u&&x<u+w*tileUnit&&y>=v&&y<v+h*tileUnit))return false
-  if(crossings.some(([u,v])=>Math.abs(x-u)<160&&Math.abs(y-v)<52))return false
+  if(crossings.some(([u,v])=>Math.abs(x-u)<160&&Math.abs(y-v)<52&&(Math.abs(x-u)>=80||!passages.broken(u,v))))return false
   return shore(x,y)<0||waterways.bank(x,y)<0||ready&&relief.depth(x,y)<0
 }
 function linePath(lines){
@@ -2807,7 +2807,12 @@ function flatChunk(i,j){
   for(const [u,v,w,h,bridge=false] of docks)planks(Math.round(u*pixelScale),Math.round(v*pixelScale),Math.round(w),Math.round(h),h>w,bridge)
   relief.moorings(box,outside)
   relief.blackwake(box,outside,g)
-  for(const [u,v] of crossings)planks(Math.round(u*pixelScale)-50,Math.round(v*pixelScale)-17,100,34,false,true)
+  for(const [u,v] of crossings){
+    const x=Math.round(u*pixelScale),y=Math.round(v*pixelScale)
+    if(outside(x-55,y-30,110,65))continue
+    if(passages.broken(u,v))passages.bridge(x,y,planks,box)
+    else planks(x-50,y-17,100,34,false,true)
+  }
   groundCache.set(key,tile)
   if(groundCache.size>32)groundCache.delete(groundCache.keys().next().value)
   return tile
@@ -2834,7 +2839,7 @@ function save(){
   try{localStorage.setItem(key,JSON.stringify(p));saveFailed=false}catch{saveFailed=true}
 }
 function begin(i){
-  start({version:2,land:1,path:-1,i,x:towns[0][0],y:towns[0][1]+108,hp:50,gold:8,pots:3,l:1,xp:0,pts:0,sp:0,s:[0,0,0],skills:[0,0,0,0],gear:[0,0],q:0,k:0,visited:[0]})
+  start({version:2,land:1,passage:0,path:-1,i,x:towns[0][0],y:towns[0][1]+108,hp:50,gold:8,pots:3,l:1,xp:0,pts:0,sp:0,s:[0,0,0],skills:[0,0,0,0],gear:[0,0],q:0,k:0,visited:[0]})
   show('A letter at sunrise',pic(heroNames[i],'portrait')+'<p>For thirteen years your world has been the orchards of Briarbrook. This morning, a golden sun appeared on your palm.</p><p>Father is waiting by the well.</p><small>'+controls()+'</small><p><button class="gold" onclick="tutorialStart()">Set out</button></p>','')
 }
 function start(data){
@@ -2876,6 +2881,7 @@ function start(data){
     }
   }
   relief.sync()
+  passages.load()
   for(const bag of p.ground||[])Object.assign(bag,freePosition(bag))
   Object.assign(p,freePosition(p))
   cover.hidden=true;hud.hidden=false;effects=[];last=0;backFacing=sideFacing=left=false;hurt=0
@@ -2888,8 +2894,10 @@ function spawnEnemies(){
   enemies=[]
   const rand=randomStream(1102)
   function add(x,y,kind){
-    const level=trailLevel(x,y)
+    if(passages.locked({x,y})||passages.near({x,y},100))return
     ;({x,y}=freePosition({x,y}))
+    if(passages.locked({x,y}))return
+    const level=passages.level(x,y)
     const h=Math.round(({slime:36,wolf:42,bat:35,golem:67}[kind])*(1+.39*(level-1)+.007*(level-1)**2)*enemyScale)
     enemies.push({x,y,X:x,Y:y,level,kind,h,max:h,next:0,hit:0})
   }
@@ -2910,6 +2918,8 @@ function spawnEnemies(){
   errands.forEach(([x,y],i)=>add(x+157,y+71,['wolf','bat','golem','golem'][i]))
 }
 function mainObjective(){
+  const need=passages.step()
+  if(need)return need[0]
   const giver=storyGiver()
   if(giver>=0)return returnTo(giver)
   if(p.q===1)return 'Find Mira · Sunmill (Lv 15)'
@@ -2935,6 +2945,8 @@ function goal(){
   if(p.route>=0)return outposts[p.route]
   if(p.seek>=0)return dungeons[p.seek]
   if(p.track>=0)return p.side[p.track]===1?at(errands[p.track]):npcAt(4+p.track)
+  const need=passages.step()
+  if(need)return need[1]
   const giver=storyGiver()
   if(giver>=0)return npcAt(giver)
   if(p.q===2){
@@ -2947,7 +2959,7 @@ function goal(){
   return npcAt([0,1,1,2][p.q])
 }
 function travel(i){
-  if(delve||i===3||!p.visited.includes(i))return
+  if(delve||i===3||!p.visited.includes(i)||passages.deny(at(towns[i])))return
   clearRoom()
   Object.assign(p,at(towns[i]));p.y+=108;p.home=i;backFacing=sideFacing=left=false;effects=[];sky=null;resume()
 }
@@ -2955,6 +2967,8 @@ function nearbyTown(radius=294){return towns.findIndex((t,i)=>i!==3&&dist(at(t),
 function interaction(){
   if(delve)return runInteraction()
   if(inside)return roomInteraction()
+  const edge=passages.near(p,129)
+  if(edge)return ['Inspect',edge]
   const barrier=relief.blockedNear()
   if(barrier)return ['Inspect',barrier.d.id]
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(p,tunnelEnd(g))<93)
@@ -2990,7 +3004,7 @@ function interact(){
   const a=interaction()
   if(!a)return
   let [verb,i]=a
-  if(verb==='Inspect')return relief.inspect(i)
+  if(verb==='Inspect')return typeof i==='number'?relief.inspect(i):passages.inspect(towns[passages.order[i.high]][2],i.high)
   if(verb==='Boat')return launchSkiff()
   if(verb==='Tunnel')return travelTunnel(i,false)
   if(verb==='Explore')return enterCave(i)
@@ -3089,6 +3103,7 @@ function pursueTerrain(e,goal,d,now){
   if(e.nav.length){const q=e.nav[0];move(e,q.x-e.x,q.y-e.y,Math.min(d,dist(e,q)))}
 }
 function headFor(point,arrive=null){
+  if(passages.deny(point))return
   const path=walkRoute(p,point)
   target={...point,path,arrive}
 }
@@ -3452,6 +3467,7 @@ function drawScene(now){
   treasures.forEach(([x,y],id)=>{if(id<25&&!p.loot.includes(id)&&visible(x,y))items.push({x,y,treasure:true})})
   for(const bag of groundLoot())if(visible(bag.x,bag.y))items.push(bag)
   for(let e of enemies)if(e.h>0&&visible(e.x,e.y))items.push(e)
+  passages.collect(items,visible,now)
   items.sort((a,b)=>projectedY(a.x,a.y)-projectedY(b.x,b.y))
   for(let o of items){
     anchor(o)
@@ -3462,13 +3478,14 @@ function drawScene(now){
     else drawCharacter(o,now)
   }
   drawGates(now);drawCampSigns(now);caveLights(now);relief.sealsAt()
+  passages.signs()
   anchor(p);weather(now,X,Y)
   for(let o of showTown){
     let {x,y,npc:i}=o
     if(Math.abs(p.y-y)>365)continue
     anchor(o)
-    const keyNPC=waitingAt(i)||i===[0,1,-1,2][p.q]||i>3&&p.side[i-4]===0
-    if(keyNPC)alertIcon(x,y-(overhead?124:143),now,waitingAt(i)?'?':'!')
+    const keyNPC=waitingAt(i)||passages.due(i)||i===[0,1,-1,2][p.q]||i>3&&p.side[i-4]===0
+    if(keyNPC)alertIcon(x,y-(overhead?124:143),now,waitingAt(i)||passages.due(i)?'?':'!')
 
   }
   anchor(p);drawEffects(now);drawPickupFlights(now);drawDirection(now);anchor(p)
@@ -3692,8 +3709,8 @@ function journal(){
   function entry(i,img,name,info,enabled){
     return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()?'<em>✦</em>':'')+'</button>'
   }
-  const next=frontier.map(g=>dungeons[g.id]).filter(d=>d.level<=p.l).at(-1)
-  show('Quest journal','<button onclick="grottoJournal()">Grotto trails</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Enemies grow stronger farther from Briarbrook. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
+  const next=frontier.map(g=>dungeons[g.id]).filter(d=>d.level<=p.l&&!passages.locked(d)&&!relief.locked(d.id)).at(-1)
+  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="grottoJournal()">Grotto trails</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Open roads by reporting back to each town. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
     const t=towns[4+i]
     return entry(i,locals[4+i],job[2],['Talk to '+t[3]+' in '+t[2],'Recover the '+job[3],'Return to '+t[3],'Completed'][p.side[i]],p.side[i]===1||p.side[i]===2)
   }).join('')+'<button onclick="dungeonAtlas()">Dungeons</button>')
@@ -3781,6 +3798,7 @@ async function boot(){
   }))
   await document.fonts.load('20px Dawnfont')
   initTerrain()
+  passages.survey()
   people.install()
   ready=true;title()
   requestAnimationFrame(frame)
@@ -3792,7 +3810,7 @@ async function boot(){
 </script>
 <script>// The static painting is shared across visits. Live markers stay in CSS pixels for touch.
 const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
-  let painting
+  let painting,paintedPassage
   function paintAtlas() {
     const canvas=document.createElement('canvas')
     canvas.width=2160
@@ -3829,6 +3847,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
       for(let i=-1;i<=1;i+=2)g.drawImage(art.pillar,x+(i*95-65)*unit,y-120*unit,130*unit,210*unit)
     }
     drawRangeMap(g)
+    passages.chart(g)
     g.drawImage(art.compass,270*unit,252*unit,620*unit,620*unit)
     return canvas
   }
@@ -3860,7 +3879,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
   function mountAtlas(){
     panel.classList.add('atlas')
     const field=panel.querySelector('.atlas-field'),view=field.parentElement
-    if(!painting)painting=paintAtlas()
+    if(!painting||paintedPassage!==p.passage){painting=paintAtlas();paintedPassage=p.passage}
     field.prepend(painting)
     const [minus,reset,plus,home]=panel.querySelectorAll('.atlas-tools button')
     let focus=p
@@ -3954,9 +3973,9 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
     if(delve)return floorMap()
     tutorialEvent('map')
     const quest=goal(), visited=i=>i!==3&&p.visited.includes(i)
-    const side=i=>i>=4 && p.side[i-4]===0
+    const side=i=>i>=4&&!passages.locked(at(towns[i]))&&p.side[i-4]===0
     const buttons=towns.map(([x,y,name],i)=>{
-      const pin=waitingAt(i)?'<i>?</i>':side(i)?'<i>!</i>':''
+      const pin=passages.pin(i)||((waitingAt(i)||passages.due(i))?'<i>?</i>':side(i)?'<i>!</i>':'')
       return '<button class="atlas-pin" style="'+location(x,y)+'" aria-label="'+name+'"><img alt="" src="'+art[landmarks[i]].src+'"><span>'+name+'</span>'+pin+'</button>'
     }).join('')
     const marker=quest?point(quest,'atlas-objective'+(towns.some(t=>dist(at(t),quest)<260)||dist(p,quest)<480?' atlas-lift':'')):''
@@ -3965,7 +3984,8 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
         <div class="atlas-legend">
           <span><i class="atlas-you"></i>You</span>
           ${quest?'<span><i class="atlas-objective"></i>Quest</span>':''}
-          ${towns.some((_,i)=>waitingAt(i))?'<span><i class="atlas-errand">?</i>Return</span>':''}
+          ${p.passage<7?'<span><i class="atlas-errand">×</i>Closed</span>':''}
+          ${towns.some((_,i)=>waitingAt(i)||passages.due(i))?'<span><i class="atlas-errand">?</i>Return</span>':''}
           ${towns.some((_,i)=>side(i))?'<span><i class="atlas-errand">!</i>Errand</span>':''}
         </div>
         <div class="atlas-task">${objective()}</div>
@@ -3985,9 +4005,11 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
       pins.forEach((button,j)=>button.setAttribute('aria-pressed',i===j))
       destination.querySelector('img').src=art[landmarks[i]].src
       destination.querySelector('strong').textContent=towns[i][2]
-      destination.querySelector('small').textContent=i===3?'Demon stronghold':!visited(i)?'Visit to unlock travel':side(i)?'Errand available':'Travel unlocked'
-      go.disabled=!visited(i)
-      go.onclick=()=>{if(visited(i))travel(i)}
+      const locked=passages.locked(at(towns[i]))
+      destination.querySelector('small').textContent=locked?'Closed · '+passages.roadName()+' next':i===3?'Demon stronghold':!visited(i)?'Visit to unlock travel':side(i)?'Errand available':'Travel unlocked'
+      go.disabled=!locked&&!visited(i)
+      go.textContent=locked?'Requirements':'Fast travel'
+      go.onclick=()=>locked?passages.inspect(towns[i][2],passages.zone(at(towns[i]))):travel(i)
     }
     let closest=Infinity, selected=0
     const focus=quest||p
@@ -4058,9 +4080,10 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
       const tiles=Math.round(dist(d,p)/lot)
       const direction=['east','southeast','south','southwest','west','northwest','north','northeast'][(8+Math.round(Math.atan2(d.y-p.y,d.x-p.x)*4/Math.PI))%8]
       find('.atlas-distance span').textContent=tiles<=1?'You are here':tiles+' tiles '+direction+' of you'
-      track.textContent=tracked===i?'Stop tracking':'Track on foot'
-      track.onclick=()=>{(camp?trackCamp:trackDungeon)(tracked===i?-1:i)}
-      fast.hidden=!visited(i)
+      const closed=passages.locked(camp?d:dungeons[i])
+      track.textContent=closed?'Requirements':tracked===i?'Stop tracking':'Track on foot'
+      track.onclick=()=>closed?passages.inspect(d.name):(camp?trackCamp:trackDungeon)(tracked===i?-1:i)
+      fast.hidden=closed||!visited(i)
       fast.onclick=()=>{(camp?travelCamp:returnToGate)(i)}
       if(!camp)find('.atlas-loot').onclick=()=>lootPanel(d,'dungeonAtlas('+i+')')
     }
@@ -4580,6 +4603,7 @@ function navigationFor(boxSet,xMin,yMin,xMax,yMax,attackBoxes=boxSet){
   // Keep the exact visibility search for long taps, but let movement and
   // rendering continue between slices. Small dungeon paths finish immediately.
   function walkRoute(from,to){
+    if(boxSet===townBlocks&&p&&passages.locked(to)!==passages.locked(from))return []
     const search=routeSearch(from,to)
     const path=[]
     function advance(){
@@ -5971,14 +5995,14 @@ function nearestGate(){
   return dungeons.find(d=>Math.abs(p.x-d.x)<92&&p.y>=d.y&&p.y<d.y+128)
 }
 function trackDungeon(id){
-  if(delve)return
+  if(delve||id>=0&&passages.deny(dungeons[id]))return
   clearRoom()
   p.route=-1;p.seek=id
   resume()
   note(id<0?'Quest tracking resumed':'Follow the arrow to '+dungeons[id].name)
 }
 function returnToGate(id){
-  if(delve||!p.visits[id])return
+  if(delve||!p.visits[id]||passages.deny(dungeons[id]))return
   clearRoom()
   p.route=-1;p.seek=-1
   Object.assign(p,gateStep(dungeons[id]))
@@ -5990,7 +6014,7 @@ function drawGates(now){
     if(Math.abs(d.x-p.x)>W*.6+100||d.y<p.y-groundEnd+40||d.y>p.y+front+200)continue
     anchor(d)
     const mark=art['gate'+d.id].height*tileUnit
-    const tracked=p.seek===d.id||p.route===-1&&p.seek<0&&p.track<0&&p.q===4&&d.id===19
+    const tracked=p.seek===d.id||p.route===-1&&p.seek<0&&p.track<0&&p.q===4&&p.passage===7&&d.id===19
     const banner=d.y-mark-12
     const hudTop=innerWidth<520?104:83
     const belowHud=ctx.getTransform().transformPoint({x:d.x,y:banner}).y>hudTop*dpr+14
@@ -6003,6 +6027,7 @@ function drawGates(now){
   }
 }
 function gatePanel(id){
+  if(passages.deny(dungeons[id]))return
   if(relief.locked(id))return relief.inspect(id)
   const d=dungeons[id],sealed=id===19&&p.q<4
   const flags=[d.total+' rooms',d.chests+(d.chests===1?' vault':' vaults'),d.sigils+(d.sigils===1?' sigil':' sigils')]
@@ -8444,7 +8469,7 @@ function generateRun(d){
   return {id:d.id,seed,rooms,current:rooms.findIndex(r=>r.tag==='S'),x:160,y:170,kills:0,found:0,keys:0,xp:0,done:false,recent:[]}
 }
 function startRun(id){
-  if(!p||!dungeons[id]||relief.locked(id)||id===19&&(p.q<4||p.l<60))return
+  if(!p||!dungeons[id]||passages.locked(dungeons[id])||relief.locked(id)||id===19&&(p.q<4||p.l<60))return
   if(!delve&&nearestGate()?.id!==id||delve&&(!delve.run.done||delve.d.id!==id))return
   const d=dungeons[id]
   Object.assign(p,gateStep(d))
@@ -10236,13 +10261,13 @@ function campNear(o,range){
   return outposts.findIndex(t=>dist(t,o)<range)
 }
 function trackCamp(i){
-  if(delve)return
+  if(delve||i>=0&&passages.deny(outposts[i]))return
   clearRoom()
   p.route=i;p.seek=-1;resume()
   note(i<0?'Quest tracking resumed':'Follow the arrow to '+outposts[i].name)
 }
 function travelCamp(i){
-  if(delve||!p.camps.includes(i))return
+  if(delve||!p.camps.includes(i)||passages.deny(outposts[i]))return
   clearRoom()
   const o=outposts[i]
   p.x=o.x;p.y=o.y+54
@@ -10266,7 +10291,7 @@ function restAtCamp(){
 }
 function updateCamps(dt){
   const i=campNear(p,189)
-  if(i>=0&&(!p.camps.includes(i)||p.route===i)){
+  if(i>=0&&!passages.locked(outposts[i])&&(!p.camps.includes(i)||p.route===i)){
     if(!p.camps.includes(i)){p.camps.push(i);reward(expeditionXP(outposts[i].level,.20))}
     if(p.route===i)p.route=-1
     save();note(outposts[i].name+' · Fast travel unlocked')
@@ -10360,9 +10385,9 @@ const {tutorialStart,tutorialEvent,tutorialTick}=(()=>{
           'Tap to walk or drag the stick. Tap Father by the well.':
           'Click or use WASD to walk. Press E by Father at the well.',talk.hidden||talk.getAttribute('aria-label')!=='Talk'?'#questLog':'#talk']
       case 1:
-        return ['Find Sunmill','map',touch?
-          'Tap Map and find Sunmill east of Briarbrook. Follow the gold quest arrow.':
-          'Press M and find Sunmill east of Briarbrook. Follow the gold quest arrow.','#menu [aria-label="Map"]']
+        return ['Open the south road','map',touch?
+          'Tap Map. Clear the sewers south of town, then return to Father.':
+          'Press M. Clear the sewers south of town, then return to Father.','#menu [aria-label="Map"]']
       case 2:
         return ['First battle','slime',g.attacked?
           (touch?'Keep attacking until the foe falls. Tap the potion to heal.':'Keep attacking until the foe falls. Press Q to drink a potion.'):
@@ -10802,8 +10827,10 @@ function pressRuinRune(i,n){
 }
 const baseSpawn=spawnEnemies;
 spawnEnemies=function(){baseSpawn();ensureExpedition();
- for(const b of expeditionBosses){if(p.expedition.bosses.includes(b.id))continue;const point=freePosition({x:b.x,y:b.y});
-   const level=b.level,h=Math.round((80+level*40)*(1+level/62)*enemyScale);
+ for(const b of expeditionBosses){if(p.expedition.bosses.includes(b.id)||passages.locked(b))continue
+   const point=freePosition({x:b.x,y:b.y})
+   if(passages.locked(point))continue
+   const level=passages.level(b.x,b.y,b.level),h=Math.round((80+level*40)*(1+level/62)*enemyScale);
    enemies.push({...point,X:point.x,Y:point.y,level,kind:b.kind,h,max:h,next:0,hit:0,miniboss:b.id,name:b.name});
  }
 };
@@ -11021,11 +11048,17 @@ window.onkeyup=e=>{
   keys[k]=0
 }
 window.onblur=()=>{resetTouch();save()}
+// A canvas tap can open a panel on pointerdown. Don't let its synthesized
+// click activate a newly displayed button under the same finger.
+canvas.addEventListener('touchstart',e=>{
+  if(!overlay.hidden&&e.cancelable)e.preventDefault()
+},{passive:false})
 canvas.onpointerdown=e=>{
   if(!p||downed||!overlay.hidden)return
   if(delve)return pointInRun(e.clientX,e.clientY)
   if(inside)return roomPoint(e.clientX,e.clientY)
   const point=worldPoint(e.clientX,e.clientY)
+  if(passages.tap(point))return
   if(tapDrop(point))return
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(point,tunnelEnd(g))<60)
   if(tunnel)return headFor(tunnelEnd(tunnel),()=>travelTunnel(tunnel,false))

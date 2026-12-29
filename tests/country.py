@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     page.wait_for_function('ready')
     js = page.evaluate
     result = js("""()=>{
-      begin(0);resume();enemies=[];p.q=1;changeCamera(true)
+      begin(0);p.passage=7;passages.load();resume();enemies=[];p.q=1;changeCamera(true)
       const {grid,stairs,U,N}=country,fail=[]
       const counts=[0,0,0,0]
       let faces=0, samples=0

@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     page.wait_for_function('ready', polling=100, timeout=90000)
     js = page.evaluate
     print(js("""()=>{
-      begin(0);resume();changeCamera(true);p.q=1;enemies=[];p.voyage=null
+      begin(0);p.passage=7;passages.load();resume();changeCamera(true);p.q=1;enemies=[];p.voyage=null
       const check=(ok,msg)=>{if(!ok)throw Error(msg)}
       const {bank,reaches,islands}=waterways,all={links:reaches,bars:islands}
       let samples=0,road=0

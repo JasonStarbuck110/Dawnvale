@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     js=page.evaluate
     print(js("""()=>{
       window.check=(ok,msg)=>{if(!ok)throw Error(msg)}
-      begin(0);resume();enemies=[]
+      begin(0);p.passage=7;passages.load();resume();enemies=[]
       let count=0
       for(const s of relief.landforms){
         for(let x=s.l+7;x<s.r;x+=37)for(let y=s.t;y<s.b;y+=23){
