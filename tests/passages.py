@@ -228,6 +228,21 @@ with sync_playwright() as pw:
       start(bankSave)
       check(bankScene(now+2600)===wetBank,'Trees changed on return to the dam')
       check(!flood.wet(4780,13110)&&!flood.wet(1700,12870),'Flood persists')
+      // The water settles into one wading pond west of the trail.
+      check(flood.wet(4040,13440)&&!flood.deep(4040,13440),'Pond missing')
+      check(!flood.wet(4500,13440)&&!flood.wet(4775,13400)&&!flood.wet(3700,13440),'Pond outside its bank')
+      let crossings=0
+      for(let k=0;k<64;k++){
+        const a=k*Math.PI/32;let was=true,flips=0
+        for(let r=0;r<=400;r+=8){
+          const now=flood.wet(4040+Math.cos(a)*r,13440+Math.sin(a)*r*.6)
+          if(now!==was)flips++;was=now
+        }
+        check(flips===1,'Pond shoreline breaks at angle '+k+': '+flips);crossings+=flips
+      }
+      const pool={x:4040,y:13440};Object.assign(p,pool);p.hp=p.hp||1
+      check(surface(p)==='wade','Pond is not wadeable: '+surface(p))
+      Object.assign(p,at(towns[0]))
       const road={x:4775,y:13005}
       walkStep(road,75,230);check(road.y===13235,'Mossport road blocked')
       const pack={stock:{},pots:0};bossSalvage(dungeons[0],pack)
