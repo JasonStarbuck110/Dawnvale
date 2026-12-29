@@ -52,6 +52,15 @@ with sync_playwright() as pw:
           check(passages.locked(o)===(j>n),'Town order '+i)
           if(j>n)check(!walkRoute(p,o).length,'Tap bypass '+i)
         }
+        for(const [x,y,high] of passages.sites){
+          const here={x,y},e=passages.near(here,80)
+          if(n===high-1){
+            check(e?.high===high,'Missing barrier '+[x,y])
+            check(e.site?.[0]===x&&e.plants?.length,'Missing site artwork '+[x,y])
+            for(const t of traders)check(dist(t.home,here)>385,'Trader on barrier '+t.name)
+          }
+          if(n>=high)check(!e,'Stale barrier '+[x,y])
+        }
         // Flood from home with every water cell navigable, including the sea.
         const step=24,w=WORLD_W/step,h=WORLD_H/step
         const grid=new Int8Array(w*h),queue=new Int32Array(w*h)
@@ -91,6 +100,9 @@ with sync_playwright() as pw:
     }""")
     print(js("verify(0)"), flush=True)
     js("""()=>{
+      Object.assign(p,{x:4760,y:13010})
+      refreshHUD()
+      check(interaction()?.[0]==='Inspect'&&$('locality').textContent==='Flood debris','Mossport label')
       visit(0);check(p.passage===0&&goal().y===gateStep(dungeons[0]).y,'Sewer task')
       Object.assign(p,{x:8870,y:9510});draw(300)
     }""")

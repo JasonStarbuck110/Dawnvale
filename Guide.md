@@ -14,11 +14,11 @@ East of Briarbrook, take the first stone steps north from the main road. At the 
 
 ## Opening the roads
 
-The [world map](docs/first-road.png) shades regions you cannot reach yet. Select a town marked **×** and choose **Requirements**, or walk up to a barrier and press **E** or tap **Inspect**. **Track requirement** points the gold arrow at your next task. The journal also lists the next road.
+The [world map](docs/first-road.png) shades regions you cannot reach yet. Select a town marked **×** and choose **Requirements**, or walk up to a barrier and press **E** or tap **Inspect**. **Track requirement** points the gold arrow at your next task. When you’re close enough to inspect a blockage, its name appears in the area banner. The journal lists the next road.
 
 | Starting town | What to do | Road opened |
 | --- | --- | --- |
-| Briarbrook | Speak to Father, defeat the Sluice Hydra in the sewers and report back. | Mossport |
+| Briarbrook | Speak to Father, defeat the Sluice Hydra in the sewers and report back. His crew clears the fallen timber south of town. | Mossport |
 | Mossport | Return the harbor bell to Marin. The quarry crew clears the landslide north of Briarbrook. | Emberleaf |
 | Emberleaf | Return the amber seed to Rowan to repair the mill bridges. | Sunmill |
 | Sunmill | Deliver the letter to Mira, report to Father and return to Mira after freeing four slimes. Her seal releases the tangled oak. | Rosehaven |
