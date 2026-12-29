@@ -12,7 +12,7 @@
 #mixer::backdrop{background:#09173088}
 #mixer h2{font-size:27px;text-align:center;margin:0 0 8px;color:var(--gold)}
 #mixer output{float:right;color:var(--gold)}
-#mixer input{display:block;width:100%;height:36px;accent-color:#ffce5b;touch-action:none;margin:0 0 4px;cursor:pointer}
+#mixer input{display:block;width:100%;height:36px;accent-color:#ffce5b;touch-action:none;margin:0 0 4px;cursor:var(--cursor-pointer,pointer)}
 #mixer div{display:flex;gap:12px;margin-top:10px}
 #mixer button{flex:1;padding:6px}
 @media(max-height:370px){#mixer{padding:8px 18px}#mixer input{height:26px}}
@@ -21,7 +21,7 @@
 #songCard{position:relative;flex:1;text-align:center;background:#0d1c35;box-shadow:inset 0 0 0 2px #537397;padding:7px 3px;font-size:19px;line-height:1.15}
 #songArea{display:block;font-size:16px;color:var(--gold);margin-bottom:3px}
 #songArea:after{content:' ▾';font:12px sans-serif}
-#songList{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:16px}
+#songList{position:absolute;inset:0;opacity:0;cursor:var(--cursor-pointer,pointer);width:100%;height:100%;font-size:16px}
 #songCard:focus-within{outline:2px solid white}
 @media(max-width:380px){#mixer{padding:12px}#songCard{font-size:16px}}
 @media(max-height:430px) and (min-width:480px){

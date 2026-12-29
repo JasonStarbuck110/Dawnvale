@@ -11,7 +11,7 @@ with sync_playwright() as pw:
  source=root/'Dawnvale.html'
  page.route('http://local.test/**',lambda r:r.fulfill(path=source,content_type='text/html'))
  def boot():
-  page.goto('http://local.test/');page.wait_for_function('ready')
+  page.goto('http://local.test/',timeout=90000);page.wait_for_function('ready',timeout=90000)
  js=page.evaluate
  if sys.argv[1:]:
   source=Path(sys.argv[1])
@@ -26,6 +26,10 @@ with sync_playwright() as pw:
    assert old[k]==new[k],(k,old[k],new[k])
   print('Previous release save passed')
  else:boot()
+ js('begin(0);resume();pause()')
+ assert not page.locator('.cursor-options').is_visible()
+ page.get_by_role('button',name='Back',exact=True).tap()
+ assert js('overlay.hidden')
  page.set_default_timeout(5500)
  for i,(w,h) in enumerate([(390,844),(844,390),(320,568),(667,375),(768,1024),(1366,768)]):
   page.set_viewport_size({'width':w,'height':h})

@@ -18,12 +18,13 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{overscroll-behavior:none}
+html{cursor:var(--cursor-default,auto)}
 body{margin:0;overflow:hidden;background:var(--ink);font:16px/1.5 system-ui,sans-serif;color:var(--cream);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #world,#cover,#overlay,#hud,#cover picture,:is(#coverArt,#titleScene){position:absolute;inset:0;width:100%;height:100%}
 #world,#hud,#stick,#hit{touch-action:none}
 img{pointer-events:none;object-fit:contain}
-button{font:bold 17px/1.16 Georgia,serif;color:var(--cream);padding:11px 17px;min-height:44px;border:2px solid #e9bf78;border-radius:10px;background:var(--face);box-shadow:var(--rim),var(--shadow);cursor:pointer;touch-action:manipulation;text-shadow:0 1px 1px #112438}
-button:disabled{opacity:.64;cursor:default}
+button{font:bold 17px/1.16 Georgia,serif;color:var(--cream);padding:11px 17px;min-height:44px;border:2px solid #e9bf78;border-radius:10px;background:var(--face);box-shadow:var(--rim),var(--shadow);cursor:var(--cursor-pointer,pointer);touch-action:manipulation;text-shadow:0 1px 1px #112438}
+button:disabled{opacity:.64;cursor:var(--cursor-default,default)}
 button:focus-visible{outline:3px solid white;outline-offset:3px}
 button.gold,#talk{color:#4a2817;background:linear-gradient(#fff1ad,#f7be54 62%,#d68434);border-color:#fff2af;box-shadow:inset 0 0 0 2px #b56a28,var(--shadow);text-shadow:0 1px #ffe396}
 @media(hover:hover){button:hover:not(:disabled){filter:brightness(1.18)}}
@@ -181,6 +182,13 @@ small{font:14px/1.45 system-ui;color:#c7dfeb}
 .camera{border:0;padding:0;margin:0;display:flex;justify-content:center;gap:8px}
 .camera legend{font:bold 17px Georgia;color:var(--cream);margin:auto;padding:6px 0}
 .camera button{min-width:105px}
+.view-options{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 20px}
+#panel .cursor-options{display:none}
+@media(any-pointer:fine){
+  #panel .cursor-options{display:flex;margin:0 auto 12px}
+  #panel .view-options .cursor-options{margin:0}
+  #panel .view-options button,#panel .cursor-options button{min-width:0;padding:9px 10px}
+}
 .camera [aria-pressed=true]{background:linear-gradient(#ffecaa,#e3a344);color:#4c2a18;text-shadow:none;border-color:#ffefad;box-shadow:inset 0 0 0 2px #b27027,var(--shadow)}
 @media(max-height:480px){
   #panel:has(.camera) p{margin:7px auto}
@@ -205,9 +213,9 @@ small{font:14px/1.45 system-ui;color:#c7dfeb}
 }
 #panel.atlas .atlas-view {
   position:relative;aspect-ratio:3/2;container-type:inline-size;overflow:hidden;
-  touch-action:none;cursor:grab
+  touch-action:none;cursor:var(--cursor-grab,grab)
 }
-#panel.atlas .atlas-view:active {cursor:grabbing}
+#panel.atlas .atlas-view:active {cursor:var(--cursor-grabbing,grabbing)}
 #panel.atlas .atlas-field {position:absolute}
 #panel.atlas .atlas-tools {display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 3px 4px}
 #panel.atlas .atlas-tools button {padding:5px 11px;min-width:44px;min-height:42px;font-size:18px}
@@ -220,7 +228,7 @@ small{font:14px/1.45 system-ui;color:#c7dfeb}
   margin:0;padding:0;border:none;box-shadow:none;
   min-width:44px;min-height:44px;width:10cqw;aspect-ratio:1;
   border-radius:50%;background:transparent;color:#fff9de;overflow:visible;
-  cursor:pointer;isolation:isolate;filter:none;transition:none;
+  cursor:var(--cursor-pointer,pointer);isolation:isolate;filter:none;transition:none;
 }
 #panel.atlas .atlas-pin img{
   width:100%;height:100%;min-width:0;max-width:none;object-fit:contain;
@@ -282,7 +290,7 @@ small{font:14px/1.45 system-ui;color:#c7dfeb}
 #panel.atlas .atlas-gate {
   position:absolute;transform:translate(-50%,-50%);width:7.5cqw;height:auto;aspect-ratio:1;
   margin:0;padding:0;min-height:0;min-width:0;display:grid;place-items:center;
-  border:none;box-shadow:none;background:none;cursor:pointer
+  border:none;box-shadow:none;background:none;cursor:var(--cursor-pointer,pointer)
 }
 #panel.atlas .atlas-gate canvas {
   position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
@@ -861,7 +869,7 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
 }
 #panel .bag-row.worn button{color:#a8efd5;border-color:#62b4a7}
 .bag-locations{color:#d9e0ef;font:13px/1.4 system-ui;padding:6px 8px;background:#191b31;margin-bottom:10px}
-.bag-locations summary{cursor:pointer;color:#ffdb88;font:17px var(--pixel);padding:5px 0}
+.bag-locations summary{cursor:var(--cursor-pointer,pointer);color:#ffdb88;font:17px var(--pixel);padding:5px 0}
 .bag-locations dl{display:grid;grid-template-columns:1fr 1.55fr;margin:5px 0;gap:5px}
 .bag-locations dt{color:#ffedca}
 .bag-locations dd{margin:0}
@@ -1284,7 +1292,7 @@ body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
 #mixer::backdrop{background:#09173088}
 #mixer h2{font-size:27px;text-align:center;margin:0 0 8px;color:var(--gold)}
 #mixer output{float:right;color:var(--gold)}
-#mixer input{display:block;width:100%;height:36px;accent-color:#ffce5b;touch-action:none;margin:0 0 4px;cursor:pointer}
+#mixer input{display:block;width:100%;height:36px;accent-color:#ffce5b;touch-action:none;margin:0 0 4px;cursor:var(--cursor-pointer,pointer)}
 #mixer div{display:flex;gap:12px;margin-top:10px}
 #mixer button{flex:1;padding:6px}
 @media(max-height:370px){#mixer{padding:8px 18px}#mixer input{height:26px}}
@@ -1293,7 +1301,7 @@ body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
 #songCard{position:relative;flex:1;text-align:center;background:#0d1c35;box-shadow:inset 0 0 0 2px #537397;padding:7px 3px;font-size:19px;line-height:1.15}
 #songArea{display:block;font-size:16px;color:var(--gold);margin-bottom:3px}
 #songArea:after{content:' ▾';font:12px sans-serif}
-#songList{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:16px}
+#songList{position:absolute;inset:0;opacity:0;cursor:var(--cursor-pointer,pointer);width:100%;height:100%;font-size:16px}
 #songCard:focus-within{outline:2px solid white}
 @media(max-width:380px){#mixer{padding:12px}#songCard{font-size:16px}}
 @media(max-height:430px) and (min-width:480px){
@@ -1314,7 +1322,7 @@ body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
 #storyScene footer{background:linear-gradient(#213b61,#10203b);box-shadow:var(--rim);min-height:5.3em}
 #storySpeaker{display:block;color:var(--gold);margin-bottom:4px}
 #storyScene footer button{align-self:flex-end}
-#storyStage{display:block;width:100%;height:min(51dvh,90vw,455px);min-height:115px;flex:1 1 auto;image-rendering:pixelated;touch-action:manipulation;cursor:pointer}
+#storyStage{display:block;width:100%;height:min(51dvh,90vw,455px);min-height:115px;flex:1 1 auto;image-rendering:pixelated;touch-action:manipulation;cursor:var(--cursor-pointer,pointer)}
 @media(max-height:470px),(max-width:540px){
   #storyScene{font-size:18px}
   #storyScene header,#storyScene footer{padding:6px 10px;gap:9px}
@@ -3851,7 +3859,7 @@ function pause(){
   </fieldset>`
   const village=inside?-1:currentDistrict(p)
   const guide=village<0||village===3?'':'<p><button class="gold" onclick="townMap('+village+')">Town map</button></p>'
-  show('Dawnvale',camera+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Browser storage unavailable. This adventure is temporary.':'Progress saves automatically in this browser.')+'</small><p><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></p>')
+  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Browser storage unavailable. This adventure is temporary.':'Progress saves automatically in this browser.')+'</small><p><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></p>')
 }
 function wallet(){
   return '<div class="wallet">'+pic('coin')+'<b>'+p.gold+' gold</b>　'+pic('potion')+p.pots+'/'+POTION_CAP+' potions</div>'
@@ -3924,7 +3932,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='88615155bbd8b30f'
+  const build='8340aa3d5ff81ead'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -3942,6 +3950,7 @@ function enableOfflinePlay(){
   }).catch(()=>console.warn('Dawnvale offline loading is unavailable in this browser.'))
 }
 async function boot(){
+  gameCursor.init()
   resize()
   $('portraitCover').srcset=assets.portrait
   $('coverArt').src=assets.cover
@@ -9291,7 +9300,7 @@ function runPause(){
   const log=run.recent.map(row=>'<div><b>'+row.name+'</b> · '+row.drops.join(' · ')+'</div>').join('')
   show(d.name,'<small>Run '+p.visits[d.id]+' · '+run.kills+' foes · '+run.xp+' XP</small>'+
     '<p><button class="gold" onclick="floorMap()">Floor map</button><button onclick="relicBag()">Relics</button><button onclick="lootPanel(dungeons['+d.id+'],\'runPause()\')">Loot table</button></p>'+
-    dungeonTraits.guide(d)+'<p>'+controls()+'</p><small>Tap an enemy to attack or a door to walk through. Defeat the keepers to unlock the boss. Move clear of red circles to dodge.</small>'+
+    gameCursor.controls()+dungeonTraits.guide(d)+'<p>'+controls()+'</p><small>Tap an enemy to attack or a door to walk through. Defeat the keepers to unlock the boss. Move clear of red circles to dodge.</small>'+
     (log?'<h2>Recent loot</h2><div class="run-log">'+log+'</div>':'')+
     '<p><button onclick="exitQuestion()">Leave dungeon</button><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></p>')
 }
@@ -17113,6 +17122,125 @@ const dungeonTraits=(()=>{
     if(f.guard>t&&s.shield>0)ring(run.x,run.y-11,17,gold,t,18)
   }
   return {guide,setup,portal,blink,update,speed,fall,hint,paint}
+})()
+
+// Native PNG cursors track the mouse between game frames. Their hotspots
+// are in image pixels, independent of canvas scaling and camera projection.
+const gameCursor=(()=>{
+  const key='dawnvale.cursor'
+  const arrow=[
+    '##',
+    '#w##',
+    '#www##',
+    '.#wwww##',
+    '.#wwllww##',
+    '..#wlgglww##',
+    '..#wlgggglww##',
+    '...#wlggggglww##',
+    '...#wlgggggggaww##',
+    '....#wlggggaaaaaa#',
+    '....#wlgga########',
+    '.....#wlga#wa#',
+    '.....#wlga#gwg#',
+    '......#wga##gwg#',
+    '......#wga#.#gwg#',
+    '.......#wa#..#ga##',
+    '.......#wa#...##wc#',
+    '........#a#....#cb#',
+    '........###.....##'
+  ]
+  const hand=[
+    '.......##',
+    '....###ww#.##',
+    '...#ww#wl##ww#',
+    '...#wl#wl#wl#',
+    '...#wl#wl#wl#.##',
+    '....#l#ll#ll##ww#',
+    '.##.#llllllllwl#',
+    '#ww##lllllllll#',
+    '#wlwllllllllll#',
+    '.#wlllllllllla#',
+    '..#wllllllllla#',
+    '...#wllllllla#',
+    '....#wlllllaa#',
+    '.....########',
+    '.....#ggwcgg#',
+    '.....#aagbaa#',
+    '.....########'
+  ]
+  const fist=[
+    '','','','','',
+    '.....##.##.##',
+    '....#ww#ww#ww###',
+    '....#wl#wl#wl#ww#',
+    '..###ll#ll#ll#ll#',
+    '.#www########la#',
+    '.#lllwllallllla#',
+    '..#lllllalllla#',
+    '...#wllllllla#',
+    '....#wllllaa#',
+    '....#########',
+    '....#gggwcgg#',
+    '....#aaagbaa#',
+    '....#########'
+  ]
+  const gold={'#':'#151127',w:'#ffffff',l:'#fffaab',g:'#ffce37',a:'#d66c20',c:'#46feff',b:'#1876da'}
+  const blue={...gold,l:'#bfffff',g:'#27ebff',a:'#2383da',c:'#ffda39',b:'#e57725'}
+  const glove={...gold,l:'#fff0cb',a:'#c48659'}
+  let mode='Normal'
+  const modes=['Normal','Large','System']
+  function apply(name){
+    mode=modes.includes(name)?name:'Normal'
+    const scale=mode==='Large'?3:2
+    function set(kind,rows,palette,x,y){
+      const style=document.documentElement.style
+      if(mode==='System'){
+        style.removeProperty('--cursor-'+kind)
+        return
+      }
+      const sprite=document.createElement('canvas')
+      sprite.width=sprite.height=20*scale
+      const g=sprite.getContext('2d')
+      // Seal the diagonal gaps in the dark silhouette at either scale.
+      g.fillStyle=palette['#']
+      rows.forEach((row,j)=>[...row].forEach((pixel,i)=>{
+        if(pixel!=='.'&&pixel!=='#')g.fillRect((i-1)*scale,(j-1)*scale,3*scale,3*scale)
+      }))
+      rows.forEach((row,j)=>[...row].forEach((pixel,i)=>{
+        if(pixel==='.'||pixel==='#')return
+        g.fillStyle=palette[pixel]
+        g.fillRect(i*scale,j*scale,scale,scale)
+      }))
+      style.setProperty('--cursor-'+kind,'url('+sprite.toDataURL()+') '+(x*scale+1)+' '+(y*scale+1)+', '+kind)
+    }
+    try{
+      set('default',arrow,gold,0,0)
+      set('pointer',arrow,blue,0,0)
+      set('grab',hand,glove,9,10)
+      set('grabbing',fist,glove,9,10)
+    }catch{
+      // Some private browsing configurations block canvas export.
+      if(mode!=='System')apply('System')
+    }
+  }
+  function init(){
+    if(!document.documentElement)return
+    let saved
+    try{saved=localStorage.getItem(key)}catch{}
+    apply(saved)
+  }
+  function choose(button){
+    apply(button.value)
+    try{localStorage.setItem(key,mode)}catch{}
+    for(const b of button.parentElement.querySelectorAll('button'))
+      b.setAttribute('aria-pressed',b.value===mode)
+  }
+  function controls(){
+    return '<fieldset class="camera cursor-options"><legend>Mouse cursor</legend>'+
+      modes.map(m=>'<button value="'+m+'" aria-pressed="'+(mode===m)+'" onclick="gameCursor.choose(this)">'+m+'</button>').join('')+
+      '</fieldset>'
+  }
+  return {init,choose,controls}
 })()
 
 // Town cast. One pixel grid serves the map, cutscenes, shops and dialogue.
