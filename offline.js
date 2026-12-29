@@ -1,4 +1,5 @@
-const integrity = 'sha256-KTNG1ygiePBioHZ56ZMxvGgFVsFvvu8+CmGqxZDOJ5g='
+const integrity = 'sha256-x2uzq458QKe3eDEb66O/TEXajrSktTFIH9VsNmBwFAU='
+const release = '2d6d03131413e097'
 // Each release gets one verified copy of the self-contained game. The
 // browser's localStorage holds the heroes separately and is never touched.
 const base = self.registration.scope
@@ -24,6 +25,8 @@ self.addEventListener('activate', event => {
     await Promise.all(keys.filter(key => key.startsWith(prefix) && key !== current)
       .map(key => caches.delete(key)))
     await self.clients.claim()
+    const tabs = await self.clients.matchAll({type: 'window'})
+    for (const tab of tabs) tab.postMessage({type: 'dawnvale-ready', release})
   })())
 })
 
@@ -34,7 +37,9 @@ async function loadGame(request) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 3000)
   try {
-    const response = await fetch(request, {signal: controller.signal})
+    // Pages allows fresh browser cache hits for ten minutes. Revalidate
+    // even on a normal navigation so stale HTML cannot beat a new backup.
+    const response = await fetch(request, {signal: controller.signal, cache: 'no-cache'})
     if (!response.ok) return backup
     await response.clone().arrayBuffer()
     return response

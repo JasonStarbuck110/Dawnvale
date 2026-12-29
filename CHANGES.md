@@ -1,3 +1,8 @@
+# Reward buttons and browser updates
+
+- **Gather loot** has its own row below the instructions on [desktop](docs/keeper-desktop.png) and [phones](docs/keeper-phone.png). Both exit buttons line up with the settings below them.
+- Opening the game online checks for changes even during the browser’s ten-minute cache window. When a new version finishes downloading during an adventure, **Load game update** appears on the title screen. The game waits for you to choose when to reload.
+
 # River bends and dungeon entrances
 
 - Briarbrook stands above the river. Walk south from the square, descend the stairs, then turn left to reach the sewer arch. Water spills from the cliff into the river.

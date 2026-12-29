@@ -2,7 +2,7 @@
 
 - Run `python3 tests/rivers.py` to compare the riverbanks across terrain boundaries and check roads, bridges, piers, islands, the sewer outfall and water travel. Pass an output directory for six landscape screenshots.
 - Run `python3 tests/entrances.py` for the south stair, tap navigation, sewer discovery, dungeon entry and reload in both camera modes. It also checks the terrain at each new doorway and the landing and interaction prompt at all 20 dungeons.
-- Run `python3 tests/rewards.py` to check keeper and boss dialogs with and without loot on seven screen sizes. Pass an existing directory for screenshots.
+- Run `python3 tests/rewards.py` to check keeper and boss dialogs with and without loot on nine screen sizes, including 1917 × 876 and its equivalent at 125% zoom. Pass an existing directory for screenshots.
 
 # Sewer water and terrain edges
 
@@ -34,7 +34,7 @@ Run `python3 tests/foley.py` to check attack cues across three classes and nine 
 
 # Offline startup
 
-Run `python3 tests/offline.py` after building. Use `python3 tests/offline.py firefox chromium` to include Playwright Firefox. The loopback server simulates a stalled connection, an interrupted download, a server error, offline mode and a new online release. Each game route must restore the same character. The suite also checks the release digest, unrelated caches and a missing page.
+Run `python3 tests/offline.py` after building. Use `python3 tests/offline.py firefox chromium` to include Playwright Firefox. The loopback server simulates ten-minute browser caching, stalled and interrupted downloads, a server error and offline mode. It deploys a new release during play and checks that a player can load the update from the title screen after going offline. Each game route must restore the same character. The suite also checks the release digest, unrelated caches and a missing page.
 
 # Hero animations
 
