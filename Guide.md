@@ -51,6 +51,8 @@ Choose **Continue** in your usual browser. If you have two saves, pick a hero by
 
 ## Playing through a connection outage
 
+If a new version downloads during play, choose **Title screen** when you’re ready. Use **Load game update**, then **Continue**. If you still see an older layout, save and press **Ctrl+Shift+R** in your usual desktop browser. Keep your site data so the browser can find your hero.
+
 After the game opens online, a supported browser keeps a verified copy of Dawnvale for this site. Wait a few seconds on the title screen the first time so the download can finish. If a later request fails or stalls for three seconds, the saved copy opens automatically. Use the original address and the same browser profile to access **Continue**. The first visit still needs a working connection. Private browsing, blocked service workers or an evicted cache can prevent offline startup.
 
 If you use Waterfox and the page times out before it opens, try **Clear DNS Cache** at `about:networking#dns`, then reopen the original address. This refreshes address lookups. Keep cookies and site data intact to preserve your heroes. If needed, try **Help → Troubleshoot Mode** temporarily to test without extensions.

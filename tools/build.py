@@ -39,10 +39,14 @@ if html.count(marker)!=1: raise SystemExit('marker missing')
 html=html.replace(marker,'<script>/* Dawnvale expansion */\n'+code+'\n</script>\n'+marker)
 # Keep the site root playable even if a redirect or the bookmarked file
 # fails. Both URLs share browser storage and run the same standalone build.
+# Identify the page before embedding the ID. The worker still verifies the
+# complete final bytes with the independent integrity value below.
+release=hashlib.sha256(html.encode('utf-8')).hexdigest()[:16]
+sub('__DAWNVALE_BUILD__',release)
 for output in ('Dawnvale.html', 'index.html'):
     (root/output).write_text(html,encoding='utf-8')
 # The worker changes with the game and accepts only the matching release.
 digest=base64.b64encode(hashlib.sha256((root/'Dawnvale.html').read_bytes()).digest()).decode()
 worker=(src/'offline.js').read_text(encoding='utf-8')
-(root/'offline.js').write_text(f"const integrity = 'sha256-{digest}'\n"+worker,encoding='utf-8')
+(root/'offline.js').write_text(f"const integrity = 'sha256-{digest}'\nconst release = '{release}'\n"+worker,encoding='utf-8')
 print('built',len(html))

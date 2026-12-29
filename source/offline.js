@@ -23,6 +23,8 @@ self.addEventListener('activate', event => {
     await Promise.all(keys.filter(key => key.startsWith(prefix) && key !== current)
       .map(key => caches.delete(key)))
     await self.clients.claim()
+    const tabs = await self.clients.matchAll({type: 'window'})
+    for (const tab of tabs) tab.postMessage({type: 'dawnvale-ready', release})
   })())
 })
 
@@ -33,7 +35,9 @@ async function loadGame(request) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 3000)
   try {
-    const response = await fetch(request, {signal: controller.signal})
+    // Pages allows fresh browser cache hits for ten minutes. Revalidate
+    // even on a normal navigation so stale HTML cannot beat a new backup.
+    const response = await fetch(request, {signal: controller.signal, cache: 'no-cache'})
     if (!response.ok) return backup
     await response.clone().arrayBuffer()
     return response

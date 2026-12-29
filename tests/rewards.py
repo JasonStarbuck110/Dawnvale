@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     errors = []
     page.on('pageerror', lambda e: errors.append(e.stack))
     page.route('http://local.test/**', lambda r: r.fulfill(path=root/'Dawnvale.html', content_type='text/html'))
-    page.goto('http://local.test/')
+    page.goto('http://local.test/', timeout=90000)
     page.wait_for_function('ready', timeout=90000)
     js = page.evaluate
     js('document.fonts.ready')
@@ -37,10 +37,10 @@ with sync_playwright() as pw:
         const box=b=>b.getBoundingClientRect()
         for(const row of rows){
           const a=[...row.children].map(box)
-          const stacked=innerWidth<=540&&a.length===3
+          const stacked=a.length===3
           if(stacked)check(a[0].bottom<a[1].top&&a[0].width>a[1].width,'primary row')
           for(let i=stacked?2:1;i<a.length;i++){
-            check(a[i].top===a[i-1].top&&a[i].left>a[i-1].right,'wrapping or overlap')
+            check(a[i].top===a[i-1].top&&a[i].left>=a[i-1].right+10,'wrapping or overlap')
           }
         }
         if(rows.length>1)check(box(rows[0]).bottom<box(rows[1]).top,'secondary row')
@@ -58,10 +58,10 @@ with sync_playwright() as pw:
     page.get_by_role('button', name='Gather loot').wait_for(timeout=10000)
 
     def check_viewports(labels, name):
-        for width, height in [(1102, 796), (844, 390), (568, 320), (541, 720), (540, 720), (320, 568), (390, 844)]:
+        for width, height in [(1917, 876), (1534, 701), (1102, 796), (844, 390), (568, 320), (541, 720), (540, 720), (320, 568), (390, 844)]:
             page.set_viewport_size({'width': width, 'height': height})
             js('layout', labels)
-            if len(sys.argv)>1 and width in [1102, 320, 390, 568]:
+            if len(sys.argv)>1 and width in [1534, 1102, 320, 390, 568]:
                 page.screenshot(path=Path(sys.argv[1])/f'{name}-{width}.png')
 
     check_viewports('Gather loot|North exit|Grotto|Sound|Title screen', 'keeper')
@@ -83,5 +83,5 @@ with sync_playwright() as pw:
     page.get_by_role('button', name='Return outside').tap()
     assert js('!delve&&!p.run')
     assert not errors, errors
-    print('Keeper and boss rewards passed at seven viewport sizes, including keyboard and touch actions.')
+    print('Keeper and boss rewards passed at nine viewport sizes, including keyboard and touch actions.')
     browser.close()

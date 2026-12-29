@@ -1261,14 +1261,13 @@ body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
 }
 </style>
 <style>
-#panel .reward-actions{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:10px;margin:15px auto 0;max-width:490px}
-#panel .reward-actions.secondary{max-width:322px;padding-top:12px;border-top:1px solid #e9bf7859}
+#panel .reward-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:15px auto 0;max-width:360px}
+#panel .reward-actions.secondary{padding-top:14px;border-top:1px solid #e9bf7859}
 #panel .reward-actions button{min-width:0;margin:0;padding:9px 4px;min-height:44px;white-space:nowrap}
+#panel .reward-actions .gold:first-child:nth-last-child(3){grid-column:1/-1}
+#updateGame{position:relative;margin-bottom:14px;font-size:18px;padding:8px 16px;color:var(--gold)}
 @media(max-width:540px){
-  #panel .reward-actions{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));max-width:360px}
-  #panel .reward-actions button:first-child:nth-last-child(3){grid-column:1/-1}
   #panel .reward-actions button{font-size:clamp(16px,4.5vw,18px)}
-  #panel .reward-actions.secondary{max-width:360px}
 }
 </style>
 <style>#titleScene{pointer-events:none;image-rendering:pixelated}
@@ -1371,6 +1370,7 @@ body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
     <path class="quiet" d="M10 5h1v1h1v1h1V6h1V5h1v2h-1v2h1v2h-1v-1h-1V9h-1v1h-1v1h-1V9h1V7h-1z"/>
   </svg>
 </button>
+<button id="updateGame" hidden>Load game update</button>
 <div id="titleControls">Loading Dawnvale…</div></div>
 <dialog id="mixer" aria-labelledby="soundHeading">
   <h2 id="soundHeading">Sound</h2>
@@ -3920,6 +3920,27 @@ function refreshHUD(){
   $('status').classList.toggle('notice',p.pts>0)
   $('menu').firstElementChild.classList.toggle('notice',p.path<0?p.sp>0:[0,1,2,3].some(canLearn))
 }
+// Updates are offered only on the title screen, once the new worker has
+// verified a complete copy. Never reload a running adventure.
+function enableOfflinePlay(){
+  const workers=navigator.serviceWorker
+  const build='2d6d03131413e097'
+  workers.addEventListener('message',event=>{
+    const {type,release}=event.data||{}
+    if(type!=='dawnvale-ready'||event.source!==workers.controller)return
+    const button=$('updateGame')
+    button.hidden=release===build
+    button.onclick=()=>location.reload()
+  })
+  workers.register('./offline.js',{updateViaCache:'none'}).then(registration=>{
+    let lastCheck=Date.now()
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden||Date.now()-lastCheck<60000)return
+      lastCheck=Date.now()
+      registration.update().catch(()=>{}) // A connection is optional.
+    })
+  }).catch(()=>console.warn('Dawnvale offline loading is unavailable in this browser.'))
+}
 async function boot(){
   resize()
   $('portraitCover').srcset=assets.portrait
@@ -3935,8 +3956,7 @@ async function boot(){
   requestAnimationFrame(frame)
   // A failed registration (for example in private browsing) is nonfatal.
   if(location.pathname.startsWith('/Dawnvale/') && 'serviceWorker' in navigator && location.protocol!=='file:'){
-    navigator.serviceWorker.register('./offline.js',{updateViaCache:'none'})
-      .catch(()=>console.warn('Dawnvale offline loading is unavailable in this browser.'))
+    enableOfflinePlay()
   }
 }
 </script>
