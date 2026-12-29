@@ -2,6 +2,7 @@
 
 - Both flooded crossings now use the normal four-second breath meter. Swim past the old roadblock or walk along the eastern bank to the cliff. The deep water is too wide to cross before opening the dam.
 - The map shows the flooded shoreline. Trees stay rooted along the banks as the water recedes, revealing grass, pebbles and the old trail. Boats and dash skills are unavailable in floodwater.
+- The flood does not vanish. It settles into a [large wading pond](docs/pond.png) in the meadow west of the trail, with a continuous shoreline and reeds along the bank. The road stays dry. The pond replaces any small pool it covers.
 - Collect the **Iron Hook** from the Sluice Hydra in Briarbrook Sewers. Father ties on a rope so you can [pull the dam open](docs/beaver-dam.gif) and watch the water recede.
 - The quest arrow tracks a missed hook outside the sewers. Older saves keep open roads, and heroes who already defeated the Hydra can visit Father without repeating the fight.
 
