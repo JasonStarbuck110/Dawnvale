@@ -376,6 +376,14 @@ small{font:14px/1.45 system-ui;color:#c7dfeb}
   #panel.atlas .atlas-directory {gap:4px}
   #panel.atlas .atlas-count {display:none}
 }
+#panel.atlas .atlas-tabs {display:grid;grid-template-columns:1fr 1fr;gap:5px}
+@media (max-height:574px) and (orientation:landscape) {
+  #panel.atlas .atlas-tabs button {min-height:35px;padding:4px 2px}
+}
+@media (max-width:599px) and (orientation:portrait), (max-width:515px) {
+  #panel.atlas .atlas-tabs {display:flex;gap:4px}
+  #panel.atlas .atlas-tabs button {padding-inline:1px;font-size:clamp(12px,3.7vw,15px)}
+}
 @media (max-height:770px) and (max-width:599px) and (orientation:portrait){
   #panel.atlas.atlas-depths .atlas-frame {max-width:max(278px,calc(142dvh - 564px))}
   #panel.atlas.atlas-depths .atlas-boss canvas {display:none}
@@ -1740,6 +1748,7 @@ function shore(x,y){
   return Math.min(x+50*Math.sin(y/168),WORLD_W-x+40*Math.cos(y/132),y+45*Math.cos(x/191),WORLD_H-y+54*Math.sin(x/205))-245
 }
 function overWater(x,y){
+  if(ready&&monuments.deck(x,y))return false
   if(docks.some(([u,v,w,h])=>x>=u&&x<u+w*tileUnit&&y>=v&&y<v+h*tileUnit))return false
   if(crossings.some(([u,v])=>Math.abs(x-u)<160&&Math.abs(y-v)<52&&(Math.abs(x-u)>=80||!passages.broken(u,v))))return false
   return shore(x,y)<0||waterways.bank(x,y)<0||ready&&(relief.depth(x,y)<0||flood.wet(x,y))
@@ -2819,6 +2828,7 @@ function flatChunk(i,j){
     if(passages.broken(u,v))passages.bridge(x,y,planks,box)
     else planks(x-50,y-17,100,34,false,true)
   }
+  monuments.paint(g,x0,y0,size)
   groundCache.set(key,tile)
   if(groundCache.size>32)groundCache.delete(groundCache.keys().next().value)
   return tile
@@ -2935,6 +2945,7 @@ function mainObjective(){
 }
 function objective(){
   if(delve)return runTask()
+  if(monuments.tracked())return monuments.tracked().name
   if(p.route<=-2)return grottos[-2-p.route].name
   if(p.route>=0)return outposts[p.route].name
   if(p.seek>=0)return dungeons[p.seek].name
@@ -2947,6 +2958,7 @@ function objective(){
 }
 
 function goal(){
+  if(monuments.tracked())return monuments.tracked().step
   if(p.route<=-2)return grottos[-2-p.route]
   if(p.route>=0)return outposts[p.route]
   if(p.seek>=0)return dungeons[p.seek]
@@ -3001,6 +3013,8 @@ function interaction(){
   if(i>=0){
     if(dist(p,npcAt(i))<165)return ['Talk',i]
   }
+  const site=monuments.reach(p)
+  if(site)return [site.verb,site]
   const local=neighbors.find(o=>dist(o,p)<86)
   return local?['Chat',local]:null
 }
@@ -3011,6 +3025,7 @@ function interact(){
   const a=interaction()
   if(!a)return
   let [verb,i]=a
+  if(i?.monument)return monuments.use(i)
   if(i===flood.dam)return flood.inspect()
   if(verb==='Inspect')return typeof i==='number'?relief.inspect(i):passages.inspect(towns[passages.order[i.high]][2],i.high)
   if(verb==='Boat')return launchSkiff()
@@ -3479,12 +3494,14 @@ function drawScene(now){
   treasures.forEach(([x,y],id)=>{if(id<25&&!p.loot.includes(id)&&visible(x,y))items.push({x,y,treasure:true})})
   for(const bag of groundLoot())if(visible(bag.x,bag.y))items.push(bag)
   for(let e of enemies)if(e.h>0&&visible(e.x,e.y))items.push(e)
+  monuments.collect(items,visible)
   passages.collect(items,visible,now)
   items.sort((a,b)=>projectedY(a.x,a.y)-projectedY(b.x,b.y))
   for(let o of items){
     anchor(o)
     if(o.packs)drawDrop(o,now)
     else if(o.fall)drawFall(o,now)
+    else if(o.monument)monuments.draw(o,now)
     else if(o.img)scenery(o,now)
     else if(o.treasure)chestAt(o,now)
     else drawCharacter(o,now)
@@ -3756,6 +3773,8 @@ function mapLocation(o){
   const district=currentDistrict(o)
   if(district>=0)return towns[district][2]
   if(cloudperch&&Math.abs(o.x-cloudperch.x)<cloudperch.rx&&Math.abs(o.y-cloudperch.y)<cloudperch.ry)return cloudperch.name
+  const site=monuments.near(o)
+  if(site)return site.name
   const pass=relief.label(o)
   if(pass)return pass
   if(flood.wet(o.x,o.y))return 'Flooded meadow'
@@ -3822,7 +3841,7 @@ async function boot(){
 }
 </script>
 <script>// The static painting is shared across visits. Live markers stay in CSS pixels for touch.
-const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
+const {mapPanel,dungeonAtlas,outpostAtlas,landmarkAtlas} = (() => {
   let painting,paintedPassage
   function paintAtlas() {
     const canvas=document.createElement('canvas')
@@ -3876,6 +3895,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
         <button aria-pressed="${layer==='town'}" onclick="mapPanel()">Towns</button>
         <button aria-pressed="${layer==='camp'}" onclick="outpostAtlas()">Outposts</button>
         <button aria-pressed="${layer==='gate'}" onclick="dungeonAtlas()">Dungeons</button>
+        <button aria-pressed="${layer==='site'}" onclick="landmarkAtlas()">Landmarks</button>
       </nav>
       <div class="atlas-frame">
         <div class="atlas-view" tabindex="0" aria-label="Explore the map. Drag to pan or use arrow keys.">
@@ -4043,21 +4063,23 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
   }
   function dungeonAtlas(id){directory(id,false)}
   function outpostAtlas(id){directory(id,true)}
-  function directory(id,camp){
+  function landmarkAtlas(id){directory(id,false,true)}
+  function directory(id,camp,site=false){
     if(delve)return floorMap()
-    const places=camp?outposts:dungeons
-    const order=places.map((_,i)=>i).sort((a,b)=>places[a].level-places[b].level)
-    const tracked=camp?p.route:p.seek
-    const visited=i=>camp?p.camps.includes(i):p.visits[i]>0
-    const kind=camp?'outpost':'dungeon'
-    const pins=places.map((site,i)=>{
-      const state=((camp?visited(i):p.clears[i])?' cleared':'')+(tracked===i?' tracked':'')
-      return `<button class="atlas-gate${state}" aria-label="${site.name}" title="${site.name}" style="${location(site.x,site.y)}">
+    const places=site?monuments.sites:camp?outposts:dungeons.map(d=>isFound(d.id)?d:{...d,...rumorPoint(d.id),name:'Unknown ruin',hidden:true})
+    const order=places.map((_,i)=>i)
+    if(!site)order.sort((a,b)=>places[a].level-places[b].level)
+    const tracked=site?places.indexOf(monuments.tracked()):camp?p.route:p.seek
+    const visited=i=>site?!!p.sites?.[places[i].id]:camp?p.camps.includes(i):p.visits[i]>0
+    const kind=site?'landmark':camp?'outpost':'dungeon'
+    const pins=places.map((place,i)=>{
+      const state=((camp||site?visited(i):p.clears[i])?' cleared':'')+(tracked===i?' tracked':'')
+      return `<button class="atlas-gate${state}" aria-label="${place.name}" title="${place.name}" style="${location(place.x,place.y)}">
           <canvas aria-hidden="true"></canvas>
         </button>`
     }).join('')
     const caption='<span class="atlas-caption" aria-hidden="true"></span>'
-    show('World map',`${mapFrame(pins+caption,camp?'camp':'gate')}
+    show('World map',`${mapFrame(pins+caption,site?'site':camp?'camp':'gate')}
       <div class="atlas-directory">
         <div class="atlas-pager">
           <button aria-label="Previous ${kind}"><i></i></button>
@@ -4067,7 +4089,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
         <div class="atlas-rank"></div>
         <div class="atlas-boss"><canvas aria-hidden="true"></canvas><span></span></div>
         <div class="atlas-distance"><i class="atlas-you"></i><span></span></div>
-        <div class="atlas-buttons"><button class="atlas-track gold"></button>${camp?'':'<button class="atlas-loot">Loot</button>'}</div>
+        <div class="atlas-buttons"><button class="atlas-track gold"></button>${camp||site?'':'<button class="atlas-loot">Loot</button>'}</div>
       </div>
       <p class="atlas-buttons"><button class="atlas-return">Fast travel</button><button onclick="resume()">Back</button></p>`,'')
     panel.classList.add('atlas-depths')
@@ -4077,6 +4099,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
     const track=find('.atlas-track'),fast=find('.atlas-return')
     const closest=pos=>places.reduce((a,b,i)=>dist(places[a],pos)<=dist(b,pos)?a:i,0)
     const tent=i=>art['tent'+i]||art.tent
+    const icon=i=>site?monuments.pin(places[i]):camp?tent(i):places[i].hidden?art['hid'+i]:art['gate'+i]||art.keep
     let selected
     function select(i){
       selected=i
@@ -4086,22 +4109,28 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
       find('.atlas-caption').textContent=d.name
       find('.atlas-pager small').textContent=(order.indexOf(i)+1)+' / '+places.length
       find('.atlas-pager strong').textContent=d.name
-      const clears=p.clears[i]||0
-      find('.atlas-rank').textContent='Lv '+d.level+' · '+(camp?(visited(i)?'Visited':'Undiscovered'):clears+(clears===1?' clear':' clears'))
-      paintSprite(find('.atlas-boss canvas'),camp?tent(i):foeSprite(d,3))
-      find('.atlas-boss span').textContent=camp?(visited(i)?'Travel unlocked':'Visit to unlock travel'):d.foes[3]
+      if(site){
+        find('.atlas-rank').textContent=places.filter((_,j)=>visited(j)).length+' of '+places.length+' landmarks discovered'
+        paintSprite(find('.atlas-boss canvas'),icon(i))
+        find('.atlas-boss span').textContent=d.area+(visited(i)?' · Visited':'')
+      }else{
+        const clears=p.clears[i]||0
+        find('.atlas-rank').textContent='Lv '+d.level+' · '+(camp?(visited(i)?'Visited':'Undiscovered'):d.hidden?'Undiscovered · somewhere near the marker':clears+(clears===1?' clear':' clears'))
+        paintSprite(find('.atlas-boss canvas'),camp?tent(i):d.hidden?art['hid'+i]:foeSprite(d,3))
+        find('.atlas-boss span').textContent=camp?(visited(i)?'Travel unlocked':'Visit to unlock travel'):d.hidden?'Hidden · search the area':d.foes[3]
+      }
       const tiles=Math.round(dist(d,p)/lot)
       const direction=['east','southeast','south','southwest','west','northwest','north','northeast'][(8+Math.round(Math.atan2(d.y-p.y,d.x-p.x)*4/Math.PI))%8]
       find('.atlas-distance span').textContent=tiles<=1?'You are here':tiles+' tiles '+direction+' of you'
-      const closed=passages.locked(camp?d:dungeons[i])
+      const closed=passages.locked(site||camp?d:dungeons[i])
       track.textContent=closed?'Requirements':tracked===i?'Stop tracking':'Track on foot'
-      track.onclick=()=>closed?passages.inspect(d.name):(camp?trackCamp:trackDungeon)(tracked===i?-1:i)
-      fast.hidden=closed||!visited(i)
+      track.onclick=()=>closed?passages.inspect(d.name,passages.zone(d)):(site?monuments.track:camp?trackCamp:trackDungeon)(tracked===i?-1:i)
+      fast.hidden=site||closed||!visited(i)
       fast.onclick=()=>{(camp?travelCamp:returnToGate)(i)}
-      if(!camp)find('.atlas-loot').onclick=()=>lootPanel(d,'dungeonAtlas('+i+')')
+      if(!camp&&!site)find('.atlas-loot').onclick=()=>lootPanel(d,'dungeonAtlas('+i+')')
     }
     markers.forEach((pin,i)=>{
-      paintSprite(pin.querySelector('canvas'),camp?tent(i):art['gate'+i]||art.keep)
+      paintSprite(pin.querySelector('canvas'),icon(i))
       pin.onclick=e=>{if(!e.detail)select(i)}
     })
     // Use the closest gate within a fingertip, including the gaps between
@@ -4118,7 +4147,7 @@ const {mapPanel,dungeonAtlas,outpostAtlas} = (() => {
     find('.atlas-pager button:last-child').onclick=()=>change(1)
     select(places[id]?id:places[tracked]?tracked:closest(p))
   }
-  return {mapPanel,dungeonAtlas,outpostAtlas}
+  return {mapPanel,dungeonAtlas,outpostAtlas,landmarkAtlas}
 })();
 
 // A local guide uses the actual street tiles and building positions. A door on
@@ -11133,7 +11162,7 @@ canvas.onpointerdown=e=>{
   }
   const ward=ruins.findIndex((r,i)=>!p.expedition.ruins.includes(i)&&dist(at(r),point)<100)
   if(ward>=0)return headFor(freePosition(at(ruins[ward])),()=>{if(ruinAt()===ward)ruinPanel(ward)})
-  headFor(point)
+  if(!monuments.tap(point))headFor(point)
 }
 setInterval(save,3000);window.onpagehide=()=>downed?finishDefeat():save()
 boot().catch(e=>{titleControls.textContent='Loading failed. Please refresh.';console.error(e)})

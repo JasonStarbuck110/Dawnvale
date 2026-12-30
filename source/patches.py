@@ -79,11 +79,6 @@ sub("kind:['slime','wolf','wolf','slime','bat','golem','golem'][i]","kind:['gobl
 sub("  return dungeons.find(d=>Math.abs(p.x-d.x)<92&&p.y>=d.y&&p.y<d.y+128)","  return dungeons.find(d=>Math.abs(p.x-d.x)<92&&p.y>=d.y&&p.y<d.y+128&&isFound(d.id))")
 sub("    anchor(d)\n    const mark=art['gate'+d.id].height*tileUnit","    anchor(d)\n    if(!isFound(d.id)){hiddenHint(d,now);continue}\n    const mark=art['gate'+d.id].height*tileUnit")
 sub("  if(p.seek>=0)return dungeons[p.seek]\n","  if(p.seek>=0)return isFound(p.seek)?dungeons[p.seek]:rumorPoint(p.seek)\n")
-sub("    const places=camp?outposts:dungeons\n","    const places=camp?outposts:dungeons.map(d=>isFound(d.id)?d:{...d,...rumorPoint(d.id),name:'Unknown ruin',hidden:true})\n")
-sub("paintSprite(find('.atlas-boss canvas'),camp?tent(i):foeSprite(d,3))","paintSprite(find('.atlas-boss canvas'),camp?tent(i):d.hidden?art['hid'+i]:foeSprite(d,3))")
-sub("(visited(i)?'Travel unlocked':'Visit to unlock travel'):d.foes[3]","(visited(i)?'Travel unlocked':'Visit to unlock travel'):d.hidden?'Hidden · search the area':d.foes[3]")
-sub("paintSprite(pin.querySelector('canvas'),camp?tent(i):art['gate'+i]||art.keep)","paintSprite(pin.querySelector('canvas'),camp?tent(i):places[i].hidden?art['hid'+i]:art['gate'+i]||art.keep)")
-sub("(camp?(visited(i)?'Visited':'Undiscovered'):clears+(clears===1?' clear':' clears'))","(camp?(visited(i)?'Visited':'Undiscovered'):d.hidden?'Undiscovered · somewhere near the marker':clears+(clears===1?' clear':' clears'))")
 
 # ---- landscape set pieces -----------------------------------------------------
 sub("  for(const [x,y] of crossings)reserve(x,y,172,70)\n","  for(const [x,y] of crossings)reserve(x,y,172,70)\n  for(const s of setPieces)reserve(s.x,s.y,s.rx,s.ry)\n")

@@ -2,6 +2,21 @@
 
 Open **Dawnvale.html** in a current browser. The game is self-contained and works offline. Back up your previous copy before updating. To reuse a local browser save, replace the prior file at the same location (browser file-URL storage can differ by path and browser). The new systems initialize automatically in older saves.
 
+## Landmarks
+
+Open **Map → Landmarks**, select a picture or use the arrows, then choose **Track on foot**. The compass points to the place to stand. Your quest resumes when you arrive. A closed road shows its requirements. Your save remembers each place you discover.
+
+Tap a landmark to approach it, or stand nearby and press **E** or the action button. Try these [six places](docs/landmarks.png).
+
+| Landmark | Where to look | What to try |
+| --- | --- | --- |
+| Briar Mill | West end of the Briar Meadows bridge | Turn the wheel and watch the spray. |
+| Willow Orrery | Follow the stairs east of Briarbrook down to Willow Lake. Take the left branch of the pier. | Align the rings and watch the stars spread out. |
+| Wayfarer Bell | Bell Hill, north of Mossport | Stand between the pillars and ring the bell. |
+| Petal Gate | Warden Hill, north of Rosehaven | Make a wish under the lanterns. |
+| Rimefang Spring | The cliff above Frostfang Pass, east of Frostwatch | Listen at the basin and watch the ice light up. |
+| Glasswater Light | The right branch of the Glasswater pier southeast of Tidefall | Light the beacon and watch the beam sweep the water. |
+
 ## Mouse cursor
 
 Press **Esc** while exploring and look for **Mouse cursor** beside the camera settings. **Normal** uses a 40-pixel arrow. **Large** increases it to 60 pixels. **System** uses your desktop pointer. The tip of the arrow is the click point at either size. You can also change it from the dungeon pause menu. Touch-only devices hide this setting.

@@ -1,3 +1,9 @@
+# Landmarks along the roads
+
+- Discover [six animated landmarks](docs/landmarks.png). Walk under two hillside arches, follow stone paths to a working mill and an icy spring, or step off the Willow Lake and Glasswater piers onto new circular quays.
+- Open **Map → Landmarks** to check discoveries and follow the compass to each site. The usual road requirements apply.
+- Tap a landmark or use the nearby action button to trigger its animation and sound. These discoveries are optional and carry no quest or level requirements of their own.
+
 # The flooded road to Mossport
 
 - Both flooded crossings now use the normal four-second breath meter. Swim past the old roadblock or walk along the eastern bank to the cliff. The deep water is too wide to cross before opening the dam.

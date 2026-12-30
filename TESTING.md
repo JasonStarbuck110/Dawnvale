@@ -1,3 +1,7 @@
+# Landmarks
+
+Run `python3 tests/landmarks.py` after building. It checks the six interaction points, solid foundations, clear archways and dry pier connections. It also tests both camera modes, save data, closed roads, tracking, map tabs and touch actions in Chromium.
+
 # Road progression
 
 Run `python3 tests/passages.py` after building. It tests all eight travel stages, walking and water boundaries, bridge repairs, town order, quest targets, the Hydra drop, the trip back to Father, opening the dam, the drained pond (wadeable, one unbroken shoreline, dry road), the shrine report, four errands, returning to Father after the slime trial, enemy levels, castle requirements, old saves and the map’s touch controls. The test uses direct positioning and simulated boss defeats for quest transitions. It checks each stage on a 24-unit grid with ordinary water treated as traversable. For the flooded meadow and western ford it also searches an 8-unit grid with diagonal movement, a full breath at every shallow and a four-step safety margin. Movement tests cover the east bank, direct and tap swimming, dodge and boat restrictions, mid-swim saves and returning to dry land.
