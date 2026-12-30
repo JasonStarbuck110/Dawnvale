@@ -2,6 +2,14 @@
 
 Open **Dawnvale.html** in a current browser. The game is self-contained and works offline. Back up your previous copy before updating. To reuse a local browser save, replace the prior file at the same location (browser file-URL storage can differ by path and browser). The new systems initialize automatically in older saves.
 
+## People to come home to
+
+Meet **Kit** by the blue shop or **Nell** by the western cottage in Briarbrook. Tap a neighbor or approach and press **E**. Choose a lantern color, then use **Find** to walk to the other neighbor. Help hang the lights and visit the inn to hear what people think. Leave town, go exploring and come back for a letter.
+
+Open **Quest journal → Neighbors** to see who you’ve met, find the next person locally, or reread a letter. Some conversations change after a road opens, a landmark visit, or a meeting in a different town. Try asking Hal in Frostwatch about his son, then look for Finn in Tidefall.
+
+Each of the [seven friendly towns](docs/neighbors.png) has an optional project and an animal you can pet. Tap the animal or press **E** when the action says **Pet**. Your choices stay with your hero. You can finish the main story without doing any of these activities.
+
 ## Landmarks
 
 Open **Map → Landmarks**, select a picture or use the arrows, then choose **Track on foot**. The compass points to the place to stand. Your quest resumes when you arrive. A closed road shows its requirements. Your save remembers each place you discover.

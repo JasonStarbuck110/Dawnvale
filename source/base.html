@@ -1136,6 +1136,10 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
 .quest-receipt b{display:block;margin-top:4px;font:19px/1.2 var(--pixel)}
 .expedition-job.ready{border-color:var(--gold);background:#303955}
 .expedition-job.ready .job-status{color:#ffdf85}
+#panel.neighbor-talk #localTip{margin-left:5px}
+#panel.neighbor-talk .choice{margin:4px}
+#panel.neighbor-talk p:has(button){display:inline-block;margin:8px 4px}
+#panel.neighbor-talk small{color:#ffda8d}
 #panel.turn-in{margin-top:64px;max-height:calc(100dvh - var(--t) - var(--b) - 64px)}
 @media(max-width:550px),(max-height:550px){
   #panel.turn-in{padding:12px}
@@ -2864,6 +2868,7 @@ function start(data){
   clearDelve()
   clearRoom()
   p=data
+  neighborhood.load()
   p.promises??={}
 
   p.hollows??={};edgeHold=landing=null
@@ -3009,14 +3014,17 @@ function interaction(){
   if(id!==-1)return ['Open',id]
   id=errands.findIndex((t,i)=>p.side[i]===1&&dist(p,at(t))<145)
   if(id!==-1)return ['Collect',id]
+  const friend=neighborhood.closest()
   const i=nearbyTown(412)
+  if(friend&&dist(p,friend)<55&&(i<0||dist(p,friend)<dist(p,npcAt(i))))return ['Chat',friend]
   if(i>=0){
     if(dist(p,npcAt(i))<165)return ['Talk',i]
   }
   const site=monuments.reach(p)
   if(site)return [site.verb,site]
-  const local=neighbors.find(o=>dist(o,p)<86)
-  return local?['Chat',local]:null
+  if(friend)return ['Chat',friend]
+  const pet=neighborhood.animal()
+  return pet?['Pet',pet]:null
 }
 function interact(){
   if(downed)return
@@ -3036,7 +3044,8 @@ function interact(){
   if(verb==='Dungeon')return gatePanel(i)
   if(verb==='Enter')return enterRoom(i)
   if(verb==='Town map')return townMap(i)
-  if(verb==='Chat')return show(towns[i.i][2],pic(i.imgName,'portrait')+'<p>'+i.speech+'</p>')
+  if(verb==='Pet')return neighborhood.pet(i)
+  if(verb==='Chat')return neighborhood.chat(i)
   if(verb==='Open'){
     p.loot.push(i);const loot=chestDrop(i);save()
     note('Treasure · '+loot.join(' · '));return
@@ -3173,14 +3182,7 @@ function update(now,dt){
   }
   travelTick(now,dt)
   updateCamps(dt)
-  for(const o of neighbors){
-    if(dist(p,o)>1100)continue
-    if(dist(p,o)<80||target?.citizen===o){o.walking=false;continue}
-    const phase=o.phase=((o.phase??o.i*3.7)+dt/1.8)%(2*Math.PI)
-    o.x=o.home.x+(o.end.x-o.home.x)*clamp(.5-Math.cos(phase)*.61,0,1)
-    o.left=phase>Math.PI
-    o.walking=o.x>o.home.x&&o.x<o.end.x
-  }
+  neighborhood.update(dt)
   let i=nearbyTown()
   if(i>=0){
     p.home=i
@@ -3494,6 +3496,7 @@ function drawScene(now){
   treasures.forEach(([x,y],id)=>{if(id<25&&!p.loot.includes(id)&&visible(x,y))items.push({x,y,treasure:true})})
   for(const bag of groundLoot())if(visible(bag.x,bag.y))items.push(bag)
   for(let e of enemies)if(e.h>0&&visible(e.x,e.y))items.push(e)
+  neighborhood.collect(items,visible)
   monuments.collect(items,visible)
   passages.collect(items,visible,now)
   items.sort((a,b)=>projectedY(a.x,a.y)-projectedY(b.x,b.y))
@@ -3501,6 +3504,7 @@ function drawScene(now){
     anchor(o)
     if(o.packs)drawDrop(o,now)
     else if(o.fall)drawFall(o,now)
+    else if(o.localArt)neighborhood.draw(o,now)
     else if(o.monument)monuments.draw(o,now)
     else if(o.img)scenery(o,now)
     else if(o.treasure)chestAt(o,now)
@@ -3508,6 +3512,7 @@ function drawScene(now){
   }
   drawGates(now);drawCampSigns(now);caveLights(now);relief.sealsAt()
   anchor(p);weather(now,X,Y)
+  neighborhood.greet(now)
   for(let o of showTown){
     let {x,y,npc:i}=o
     if(Math.abs(p.y-y)>365)continue
@@ -3738,7 +3743,7 @@ function journal(){
     return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()?'<em>✦</em>':'')+'</button>'
   }
   const next=frontier.map(g=>dungeons[g.id]).filter(d=>d.level<=p.l&&!passages.locked(d)&&!relief.locked(d.id)).at(-1)
-  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="grottoJournal()">Grotto trails</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Follow local quests to open roads. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
+  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="grottoJournal()">Grotto trails</button><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Follow local quests to open roads. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
     const t=towns[4+i]
     return entry(i,locals[4+i],job[2],['Talk to '+t[3]+' in '+t[2],'Recover the '+job[3],'Return to '+t[3],'Completed'][p.side[i]],p.side[i]===1||p.side[i]===2)
   }).join('')+'<button onclick="dungeonAtlas()">Dungeons</button>')
@@ -3786,7 +3791,7 @@ function refreshHUD(){
   $('leaveRoom').hidden=!inside
   talk.hidden=!a||a[0]==='Leave'
   talk.setAttribute('aria-label',a?.[0]||'Talk')
-  if(a)$text('talk',a[0]==='Talk'?'Talk · '+towns[a[1]][3]:a[0]==='Enter'?'Enter · '+homeNames[a[1].kind]:a[0])
+  if(a)$text('talk',a[0]==='Chat'?'Chat · '+a[1].name:a[0]==='Talk'?'Talk · '+towns[a[1]][3]:a[0]==='Enter'?'Enter · '+homeNames[a[1].kind]:a[0])
   $text('task',objective())
   $text('hpTxt',p.hp+' / '+max)
   $text('level','Lv '+p.l)
@@ -3831,6 +3836,7 @@ async function boot(){
   await document.fonts.load('20px Dawnfont')
   initTerrain()
   passages.survey()
+  neighborhood.install()
   people.install()
   ready=true;title()
   requestAnimationFrame(frame)
@@ -5166,7 +5172,7 @@ function useRoom(){
     shrine:'When I ring the bronze bell, those pink petals drift against the wind. They say each one carries a wish to the sun.',
     palace:'Our banners bear the mark of the dawn. I’ve spent years stitching that very symbol onto the king’s robes.'
   }
-  const line=inside.line||tales[kind]?.[i]||stories[kind]||'Warm yourself by the hearth. The road can wait.'
+  const line=inside.line||neighborhood.hearth(i,kind)||tales[kind]?.[i]||stories[kind]||'Warm yourself by the hearth. The road can wait.'
   const rest=kind==='inn'
   if(rest){p.hp=stats()[1];save()}
   show(roomHosts[kind][1],'<img alt="" class="portrait" src="'+inside.host.toDataURL()+'"><p>'+line+'</p>'+(rest?'<small>Health restored</small>':''))
@@ -11156,13 +11162,12 @@ canvas.onpointerdown=e=>{
   if(person)return headFor({x:person.x,y:person.y+56},()=>{if(interaction()?.[0]==='Talk')interact()})
   const citizen=neighbors.find(o=>Math.abs(point.x-o.x)<33&&point.y>o.y-90&&point.y<o.y+4)
   if(citizen){
-    headFor({x:citizen.x,y:citizen.y},()=>show(towns[citizen.i][2],pic(citizen.imgName,'portrait')+'<p>'+citizen.speech+'</p>'))
-    target.citizen=citizen
+    neighborhood.approach(citizen)
     return
   }
   const ward=ruins.findIndex((r,i)=>!p.expedition.ruins.includes(i)&&dist(at(r),point)<100)
   if(ward>=0)return headFor(freePosition(at(ruins[ward])),()=>{if(ruinAt()===ward)ruinPanel(ward)})
-  if(!monuments.tap(point))headFor(point)
+  if(!neighborhood.tap(point)&&!monuments.tap(point))headFor(point)
 }
 setInterval(save,3000);window.onpagehide=()=>downed?finishDefeat():save()
 boot().catch(e=>{titleControls.textContent='Loading failed. Please refresh.';console.error(e)})
