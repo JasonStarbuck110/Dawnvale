@@ -158,6 +158,7 @@ initTerrain=function(){
     }
     if(s===cloudperch)buildCloudperch(s)
   }
+  monuments.build()
   indexLand()
 }
 // --- ground painting (chunk space: 1 px = tileUnit world units) -------------
@@ -222,6 +223,7 @@ function paintSetPieces(g,x0,y0,size){
 function siteBanner(){
   if(!p||delve||inside)return
   p.sites=p.sites||{}
+  monuments.discover()
   for(const s of setPieces)if(!p.sites[s.type]&&Math.hypot(p.x-s.x,p.y-s.y)<Math.max(s.rx,s.ry)+250){p.sites[s.type]=1;note('You discovered '+s.name)}
 }
 const preSite=update
