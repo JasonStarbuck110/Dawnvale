@@ -2,6 +2,18 @@
 
 Open **Dawnvale.html** in a current browser. The game is self-contained and works offline. Back up your previous copy before updating. To reuse a local browser save, replace the prior file at the same location (browser file-URL storage can differ by path and browser). The new systems initialize automatically in older saves.
 
+## A year in Dawnvale
+
+Open **Menu → Calendar**, press **C** in the overworld or tap the clock on larger screens. New heroes and returning saves without a calendar begin at 8 am on First Bloom. A day runs from dawn to dawn and takes twelve minutes of active play. Menus and time away from the game pause the clock. Each season lasts three days.
+
+On day one, tap the decorations, talk to a neighbor or join from the calendar while outdoors in town. Toss petals at **First Bloom**, let the fireflies out on **Firefly Night**, break bread at **Harvest Supper** and send up paper stars at **Starwake**. One celebration per festival day is enough. **Keepsakes** records your first host and town for each festival. Visit that neighbor on a later day to hear what happened afterward.
+
+Use **Next dusk**, **Next morning** or **Next festival** outdoors in town to pass time. The baker and angler turn in early. Hal keeps watch at night. You can still speak to a neighbor at their home stop. Quest givers and shops keep their usual availability.
+
+Check the local news in the calendar. The first two distinct dungeon victories near a friendly town each bring a visible improvement. In Emberleaf, clear the local dungeon and restore the guardian oak. Earlier victories count. You can see [four towns in different seasons](docs/seasons.png).
+
+Look for deer and hares along the verges by day, then return at night to spot foxes, owls and moths. Check **Calendar → Wildlife** for your first sightings and hints about the species you still have to find.
+
 ## People to come home to
 
 Meet **Kit** by the blue shop or **Nell** by the western cottage in Briarbrook. Tap a neighbor or approach and press **E**. Choose a lantern color, then use **Find** to walk to the other neighbor. Help hang the lights and visit the inn to hear what people think. Leave town, go exploring and come back for a letter.
@@ -71,7 +83,7 @@ The shallows are safe to wade in. In the darker water, watch the **Breath** mete
 
 The Sluice Hydra always drops the **Iron Hook** while you still need it. Walk up to the loot to pick it up. If you leave it behind, look outside the sewer entrance. Take the hook to Father in Briarbrook so he can tie on a rope.
 
-Follow the south road to the flooded pond. Stand near the sticks beside the flooded trail, press **E** or tap **Inspect**, then choose **Pull with the hook**. Once [the water drains](docs/beaver-dam.gif), head south to meet Marin in Mossport.
+Follow the south road to the flooded pond. Stand near the sticks beside the flooded trail, press **E** or tap **Inspect**, then choose **Pull with the hook**. Watch [the trail emerge](docs/beaver-dam.gif), then follow the bend south to meet Marin in Mossport. Most of [Beaver Pond](docs/pond.png) remains on both sides of the road. It’s safe to wade there after the dam opens. The smaller western ford drains completely.
 
 ## Exploring the high roads
 

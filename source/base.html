@@ -1136,6 +1136,20 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
 .quest-receipt b{display:block;margin-top:4px;font:19px/1.2 var(--pixel)}
 .expedition-job.ready{border-color:var(--gold);background:#303955}
 .expedition-job.ready .job-status{color:#ffdf85}
+#dateHud{left:50%;transform:translateX(-50%);top:calc(var(--t) + 49px);color:#fff1bf;font-size:15px;
+  padding:4px 10px;background:#20243bef;border:1px solid #eab259;box-shadow:0 2px #4e2e39;min-height:0}
+#hud:is(.indoors,.delving,.teaching) #dateHud{display:none}
+@media(max-width:790px),(max-height:520px){#dateHud{display:none}}
+#panel.calendar{width:min(550px,95vw);text-align:center}
+#panel.calendar .season-strip{display:flex;gap:3px;justify-content:center;margin:10px 0}
+#panel.calendar .season-strip div{flex:1;padding:6px 0 3px;background:#15182b;border-bottom:3px solid var(--tone);color:#ffefbd;font:17px var(--pixel)}
+#panel.calendar .season-strip .current{background:#414565;outline:1px solid var(--tone)}
+#panel.calendar canvas{display:block;width:52px;height:42px;margin:0 auto;image-rendering:pixelated}
+#panel.calendar .entry{background:#16192e;margin:9px 0;padding:10px;border:1px solid #564458}
+#panel.calendar h2{color:#ffdf8f;margin:4px 0;font-size:21px}
+#panel.calendar p{margin:6px auto;font-size:16px;line-height:1.35}
+#panel.calendar button{font-size:17px;padding:9px 10px;margin:4px 3px}
+#panel.calendar .entry small{display:block;color:#b5efe6}
 #panel.neighbor-talk #localTip{margin-left:5px}
 #panel.neighbor-talk .choice{margin:4px}
 #panel.neighbor-talk p:has(button){display:inline-block;margin:8px 4px}
@@ -1182,6 +1196,7 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
     <span id="questImage"></span><span id="task"></span>
   </button>
   <div id="locality"></div>
+  <button id="dateHud" onclick="almanac.open()" hidden></button>
   <div id="runBanner"><b id="runName"></b><span id="runInfo"></span></div>
   <div id="runMessage"></div>
   <nav id="menu" aria-label="Adventure"></nav>
@@ -1263,13 +1278,14 @@ const biomes=[
 ]
 // Road endpoints enter the villages at their original gates. Where a road
 // crosses water we make the approach straight so both banks meet the deck.
+const mossportRoad=[[4500,10650],[4500,12360],[4860,13260],[3900,14400],[3900,16080]]
 const roads=[
   // The courier's road across the valley and the final ascent.
   [[4500,10650],[6500,10650],[7350,10140],[7810,9510],[9480,9510],[10220,8340],[12090,8340]],
   [[12090,8340],[14130,8340],[14460,8940],[15000,9830],[15870,9830],[16600,10830],[18600,10830]],
   [[18600,10830],[18600,9160],[19710,8580],[19890,7200],[22650,7200],[24120,5550],[25800,5400],[25800,3240]],
   // River road, southern market road and the path into the Amber Woods.
-  [[4500,10650],[4500,12360],[4860,13260],[3900,14400],[3900,16080]],
+  mossportRoad,
   [[3900,16080],[6720,16080],[7640,16080],[8730,14910],[11600,14910],[13230,16410],[16200,15330],[18600,12510],[18600,10830]],
   [[4500,10650],[4500,9010],[4080,7820],[4740,7300],[5820,5640],[5820,3900]],
   // Northern route over the sawmill bridge, then the high pass.
@@ -2868,6 +2884,7 @@ function start(data){
   clearDelve()
   clearRoom()
   p=data
+  almanac.load()
   neighborhood.load()
   p.promises??={}
 
@@ -3183,6 +3200,7 @@ function update(now,dt){
   travelTick(now,dt)
   updateCamps(dt)
   neighborhood.update(dt)
+  almanac.visit(dt)
   let i=nearbyTown()
   if(i>=0){
     p.home=i
@@ -3216,7 +3234,11 @@ function frame(t){
         delete delve.victory
         finish()
       }
-    }else update(t,Math.min(.052,(t-previous)/1000))
+    }else{
+      const dt=clamp((t-previous)/1000,0,.052)
+      if(!downed)almanac.tick(dt)
+      update(t,dt)
+    }
     draw(t)
   }
   if(!p&&overlay.hidden)animateTitle(t)
@@ -3496,6 +3518,8 @@ function drawScene(now){
   treasures.forEach(([x,y],id)=>{if(id<25&&!p.loot.includes(id)&&visible(x,y))items.push({x,y,treasure:true})})
   for(const bag of groundLoot())if(visible(bag.x,bag.y))items.push(bag)
   for(let e of enemies)if(e.h>0&&visible(e.x,e.y))items.push(e)
+  almanac.collect(items,visible)
+  wildlife.collect(items,visible)
   neighborhood.collect(items,visible)
   monuments.collect(items,visible)
   passages.collect(items,visible,now)
@@ -3504,14 +3528,18 @@ function drawScene(now){
     anchor(o)
     if(o.packs)drawDrop(o,now)
     else if(o.fall)drawFall(o,now)
+    else if(o.fair)almanac.draw(o,now)
+    else if(o.wild)wildlife.draw(o,now)
     else if(o.localArt)neighborhood.draw(o,now)
     else if(o.monument)monuments.draw(o,now)
     else if(o.img)scenery(o,now)
     else if(o.treasure)chestAt(o,now)
     else drawCharacter(o,now)
   }
+  almanac.light(items,now)
   drawGates(now);drawCampSigns(now);caveLights(now);relief.sealsAt()
   anchor(p);weather(now,X,Y)
+  almanac.sky(now)
   neighborhood.greet(now)
   for(let o of showTown){
     let {x,y,npc:i}=o
@@ -3729,7 +3757,7 @@ function pause(){
   </fieldset>`
   const village=inside?-1:currentDistrict(p)
   const guide=village<0||village===3?'':'<p><button class="gold" onclick="townMap('+village+')">Town map</button></p>'
-  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Browser storage unavailable. This adventure is temporary.':'Progress saves automatically in this browser.')+'</small><p><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></p>')
+  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>' +'<button onclick="almanac.open()">Calendar</button>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Browser storage unavailable. This adventure is temporary.':'Progress saves automatically in this browser.')+'</small><p><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></p>')
 }
 function wallet(){
   return '<div class="wallet">'+pic('coin')+'<b>'+p.gold+' gold</b>　'+pic('potion')+p.pots+'/'+POTION_CAP+' potions</div>'
@@ -3743,7 +3771,7 @@ function journal(){
     return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()?'<em>✦</em>':'')+'</button>'
   }
   const next=frontier.map(g=>dungeons[g.id]).filter(d=>d.level<=p.l&&!passages.locked(d)&&!relief.locked(d.id)).at(-1)
-  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="grottoJournal()">Grotto trails</button><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Follow local quests to open roads. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
+  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="almanac.open()">Calendar</button><button onclick="grottoJournal()">Grotto trails</button><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Follow local quests to open roads. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
     const t=towns[4+i]
     return entry(i,locals[4+i],job[2],['Talk to '+t[3]+' in '+t[2],'Recover the '+job[3],'Return to '+t[3],'Completed'][p.side[i]],p.side[i]===1||p.side[i]===2)
   }).join('')+'<button onclick="dungeonAtlas()">Dungeons</button>')
@@ -3782,12 +3810,13 @@ function mapLocation(o){
   if(site)return site.name
   const pass=relief.label(o)
   if(pass)return pass
-  if(flood.wet(o.x,o.y))return 'Flooded meadow'
+  if(flood.wet(o.x,o.y))return p.passage?'Beaver Pond':'Flooded meadow'
   if(overWater(o.x,o.y))return 'Sapphire Waters'
   return biomes[region(o.x,o.y)]?.[4]||'Briar Meadows'
 }
 function refreshHUD(){
   let max=stats()[1],a=interaction()
+  almanac.hud()
   $('leaveRoom').hidden=!inside
   talk.hidden=!a||a[0]==='Leave'
   talk.setAttribute('aria-label',a?.[0]||'Talk')
@@ -3837,6 +3866,7 @@ async function boot(){
   initTerrain()
   passages.survey()
   neighborhood.install()
+  almanac.install()
   people.install()
   ready=true;title()
   requestAnimationFrame(frame)
@@ -11114,6 +11144,7 @@ window.onkeydown=e=>{
     if(k==='i')inventory()
     if(k==='r')relicBag()
     if(k==='j')journal()
+    if(k==='c'&&!delve)almanac.open()
     if(k==='h')hero()
     if(k==='k')tree()
   }
@@ -11167,7 +11198,7 @@ canvas.onpointerdown=e=>{
   }
   const ward=ruins.findIndex((r,i)=>!p.expedition.ruins.includes(i)&&dist(at(r),point)<100)
   if(ward>=0)return headFor(freePosition(at(ruins[ward])),()=>{if(ruinAt()===ward)ruinPanel(ward)})
-  if(!neighborhood.tap(point)&&!monuments.tap(point))headFor(point)
+  if(!almanac.tap(point)&&!neighborhood.tap(point)&&!monuments.tap(point))headFor(point)
 }
 setInterval(save,3000);window.onpagehide=()=>downed?finishDefeat():save()
 boot().catch(e=>{titleControls.textContent='Loading failed. Please refresh.';console.error(e)})

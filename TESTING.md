@@ -1,3 +1,7 @@
+# Town calendar
+
+Run `python3 tests/almanac.py` after building. It checks migration and save isolation, the paused clock, a full year of festivals, shared memories, one action per date, travel restrictions on resting, both recovery steps in all seven towns, day and night shifts, wildlife sightings and touch controls at 390 × 844 and 844 × 390. Compare [the four celebrations](docs/seasons.png) and check the lamps at dusk.
+
 # Neighbors
 
 Run `python3 tests/neighbors.py` on the rebuilt game. It checks the walking lanes, both conversation orders, all seven projects, animals, returning letters, the family message, save isolation and touch navigation. Also run `tests/people.py`, `tests/quests.py` and `tests/passages.py` with Python to check sprite frames, quest interactions and road access.
@@ -8,7 +12,7 @@ Run `python3 tests/landmarks.py` after building. It checks the six interaction p
 
 # Road progression
 
-Run `python3 tests/passages.py` after building. It tests all eight travel stages, walking and water boundaries, bridge repairs, town order, quest targets, the Hydra drop, the trip back to Father, opening the dam, the drained pond (wadeable, one unbroken shoreline, dry road), the shrine report, four errands, returning to Father after the slime trial, enemy levels, castle requirements, old saves and the map’s touch controls. The test uses direct positioning and simulated boss defeats for quest transitions. It checks each stage on a 24-unit grid with ordinary water treated as traversable. For the flooded meadow and western ford it also searches an 8-unit grid with diagonal movement, a full breath at every shallow and a four-step safety margin. Movement tests cover the east bank, direct and tap swimming, dodge and boat restrictions, mid-swim saves and returning to dry land.
+Run `python3 tests/passages.py` after building. It tests all eight travel stages, walking and water boundaries, bridge repairs, town order, quest targets, the Hydra drop, the trip back to Father, opening the dam, the drained pond (wadeable on both sides, at least 85% of the main flood retained, dry road across the bend), the shrine report, four errands, returning to Father after the slime trial, enemy levels, castle requirements, old saves and the map’s touch controls. The test uses direct positioning and simulated boss defeats for quest transitions. It checks each stage on a 24-unit grid with ordinary water treated as traversable. For the flooded meadow and western ford it also searches an 8-unit grid with diagonal movement, a full breath at every shallow and a four-step safety margin. Movement tests cover the east bank, direct and tap swimming, dodge and boat restrictions, mid-swim saves and returning to dry land.
 
 The test compares rendered tree positions and collision boxes before, during and after drainage and on a return visit after reloading. It also checks the artwork at all twelve overland crossings, the distance from trader patrols, the Mossport banner and the removal of each blockage. Compare the [closed and open roads](docs/passages.png) to check the visuals.
 
