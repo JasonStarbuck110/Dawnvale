@@ -23,6 +23,7 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 
 | Date | Task | Owner | State | Build or change | Evidence or next check |
 |---|---|---|---|---|---|
+| 2026-12-30 | EL-01, EL-02 (groundwork), EL-07 (partial) | Claude | Open, in design | `claude/elements` · `source/affinity.js`, `tests/affinity.js` (not in build) | [Design notes](02a-elements-design.md). `node tests/affinity.js` passes 256 matrix cells. Five open decisions listed there. |
 | — | — | — | No development started | — | Await authorization |
 
 ## Scope notes
