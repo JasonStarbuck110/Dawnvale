@@ -3970,7 +3970,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='c2e5133263206210'
+  const build='f40d4c6add858642'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -18395,6 +18395,23 @@ const people=(()=>{
     const canvas=document.createElement('canvas')
     canvas.width=width;canvas.height=height
     const g=canvas.getContext('2d')
+    // Highlight and shadow pass: light from the upper left, so exposed top/left
+    // edges brighten and bottom/right edges and undersides darken.
+    const mix=(hex,to,t)=>{
+      const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),a=p(hex),b=p(to)
+      return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('')
+    }
+    const lit=pixels.map(r=>r.slice())
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const c=pixels[y][x]
+      if(!c||c===ink||c[0]!=='#'||c.length!==7)continue
+      const up=!pixels[y-1]?.[x],left=!pixels[y][x-1],down=!pixels[y+1]?.[x],right=!pixels[y][x+1]
+      const lo=(up||left)&&!(down||right),sh=(down||right)&&!(up||left)
+      if(lo)lit[y][x]=mix(c,'#fff4d0',up&&left?.3:.18)
+      else if(sh)lit[y][x]=mix(c,'#271b36',down&&right?.38:.24)
+      else if(pixels[y+1]?.[x]&&pixels[y+2]?.[x]===undefined&&!pixels[y-1]?.[x]===false&&y>8&&y<22&&pixels[y+1][x]!==c)lit[y][x]=mix(c,'#271b36',.12)
+    }
+    for(let y=0;y<height;y++)pixels[y]=lit[y]
     for(let y=0;y<height;y++)for(let x=0;x<width;x++){
       const row=pixels[y]
       const c=row[x]||((row[x-1]||row[x+1]||pixels[y-1]?.[x]||pixels[y+1]?.[x])&&ink)
@@ -18406,6 +18423,117 @@ const people=(()=>{
   // ---- Richer cast: 31 x 36 pixels with lit, rounded forms -----------------
   // Light comes from the upper left. Every rounded part is a shaded blob with
   // five tones, so heads, sleeves and hair read as solid shapes.
+
+  // Taller, 4-head proportions: small head, narrow waist, real limbs. 24x44.
+  function paintTall(spec,pose=0){
+    const [hairName,coatName,trimName,skinId,style,hat,item,beard]=spec
+    const H=palette[hairName],C=palette[coatName],T=palette[trimName],S=skin[skinId]
+    const {gold:G,leather:L,steel:M}=palette
+    const walk=pose===1||pose===2,blink=pose===3
+    const width=26,height=46,px=Array.from({length:height},()=>Array(width))
+    const put=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(c&&x>=0&&y>=0&&x<width&&y<height)px[y][x]=c}
+    const rect=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)put(x+i,y+j,c)}
+    const R=(t)=>Math.max(0,Math.min(4,t))
+    // shaded rows: [halfwidth per row], light from the left
+    function body(top,cx,halves,ramp,lift=0){
+      halves.forEach((h,j)=>{const x0=Math.round(cx-h),x1=Math.round(cx+h)
+        for(let x=x0;x<=x1;x++){const t=x===x0?3:x===x0+1?2.6:x>=x1?0.6:x>=x1-1?1.4:2
+          put(x,top+j,ramp[R(Math.round(t+lift))])}})
+    }
+    const cx=13,bob=walk?(pose===1?1:0):0
+    const robe=['sunStaff','crystal','gem','bell'].includes(item)||hat==='veil'||hat==='snow'
+    const armor=coatName==='steel',apron=['grain','coins','basket','mug','flowers'].includes(item)
+    const cape=['sword','bow','rapier','spear','scroll'].includes(item)
+    // cape behind
+    if(cape)body(17+bob,cx,[5,5,6,6,6,7,7,7,8,8,8,8,8,8],T,-1)
+    // legs
+    const stride=walk?(pose===1?2:-2):0
+    if(!robe){
+      for(const s of [-1,1]){
+        const lead=s*stride>0?-1:0,x=cx+s*2.5-1,top=31+bob
+        body(top,x+1,[1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2].slice(0,9+lead),C,-1)
+        rect(x-.5,top+9+lead,4,1,L[2])
+        body(top+9+lead,x+1.5,[1.6,1.8,2,2],L,0)
+        rect(x-1,top+12+lead,5,1,L[0])
+      }
+    }else{
+      body(28+bob,cx,[4,4.5,5,5.5,6,6.5,7,7.5,7.8,8,8.2,8.5,8.5,8.5],C,0)
+      rect(cx-8,41,17,1,C[0]);rect(cx-5,42,4,1,L[1]);rect(cx+1,42,4,1,L[1]);rect(cx-5,43,10,1,L[0])
+      for(let j=30;j<41;j+=3)put(cx+((j%2)?2:-3),j+bob,C[1])
+    }
+    // torso
+    const tw=armor?[5.5,6,6,5.5,5,4.5,4,4,4.2,4.5,4.8]:[5,5.5,5.5,5,4.5,4,3.8,3.8,4,4.3,4.6]
+    body(16+bob,cx,tw,C,0)
+    if(apron)body(22+bob,cx,[3.5,3.5,3.8,4,4.2,4.4,4.6,4.8],['#8a7a62','#b8a584','#d9ccaa','#efe6c8','#fff6dc'],0)
+    // belt
+    rect(cx-4,26+bob,9,2,L[2]);rect(cx-4,26+bob,9,1,L[3]);rect(cx-1,26+bob,3,2,G[3]);put(cx,26+bob,G[4])
+    // trim: collar / hem
+    rect(cx-2,16+bob,5,1,T[3]);rect(cx-1,17+bob,3,1,T[2])
+    if(armor){rect(cx-7,16+bob,4,2,M[3]);rect(cx+3,16+bob,4,2,M[1]);put(cx-7,16+bob,M[4])}
+    // arms hang free, swinging
+    for(const s of [-1,1]){
+      const sw=walk?(s*stride>0?1:-1):0,x=cx+s*(armor?7:6)-(s<0?1:0)+(s<0?0:-0)
+      const ah=[1,1,1,1,1,1,1,1,1,1,1]
+      body(17+bob+sw,x+.5,ah.map(()=>1),C,s<0?0:-1)
+      rect(x-.5,28+bob+sw,2,1,T[2]);rect(x-.5,29+bob+sw,2,2,S[2]);put(x-.5,29+bob+sw,S[3])
+    }
+    // neck + head
+    rect(cx-1,14+bob,3,2,S[1])
+    const hy=8+bob
+    body(hy-6,cx,[3.5,5,5.5,5.8,6,6,6,6,5.8,5.5,5,4.2,3],S,0)
+    // ears
+    put(cx-6,hy+1,S[2]);put(cx+6,hy+1,S[1])
+    // eyes
+    if(!(style==='cowl'))for(const s of [-1,1]){const ex=cx+s*2.5-(s<0?1:0)
+      if(blink){rect(ex,hy+1,2,1,'#3a2a2a')}
+      else{rect(ex,hy,2,2,'#fdfdfd');rect(ex+(s<0?1:0),hy,1,2,'#3b2a5a');put(ex+(s<0?1:0),hy,'#1a1030')}
+    }
+    rect(cx-1,hy+4,3,1,S[0]);
+    // blush/nose
+    put(cx,hy+2,S[3]);
+    // hair
+    const hairBack=['waves','braid','curls','wild','long'].includes(style)||beard==='x'
+    // hair mass: top cap
+    body(hy-7,cx,[3.5,5.5,6.5,7,7,6.6],H,0)
+    rect(cx-6,hy-1,2,3,H[2]);rect(cx+5,hy-1,2,3,H[1])        // sideburns
+    if(style==='sweep')rect(cx-5,hy-3,7,1,H[3])
+    if(style==='curls'||style==='wild'){for(const [dx,dy] of [[-6,-3],[6,-3],[-7,0],[7,0],[0,-8]])body(hy+dy-1,cx+dx,[1,1.5,1.5,1],H,1)}
+    if(['waves','long','braid'].includes(style)){
+      body(hy-2,cx-6.5,[1,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5],H,0)
+      body(hy-2,cx+6.5,[1,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5],H,-1)
+    }
+    // beard
+    if(beard==='beard')body(hy+3,cx,[5,5,4.5,4,3.5,3,2],H,0)
+    if(beard==='moustache')rect(cx-3,hy+3,7,1,H[1])
+    // hats
+    const hatH=(ramp)=>body(hy-9,cx,[3,5,6.5,7.2,7.5,7.2],ramp,0)
+    if(hat==='crown'||hat==='diadem'||hat==='circlet'){rect(cx-5,hy-6,11,2,G[3]);for(const d of[-4,0,4])rect(cx+d,hy-8,2,2,G[4]);put(cx,hy-6,'#d33')}
+    else if(hat==='road'||hat==='straw'){body(hy-9,cx,[3,5,6.5,7,7],G,1);rect(cx-10,hy-5,21,2,G[3]);rect(cx-10,hy-4,21,1,G[1])}
+    else if(hat==='helm'){body(hy-9,cx,[3,5,6.5,7.2,7.5,7.5,7.5],M,1);rect(cx-1,hy-9,3,8,M[4]);rect(cx-7,hy-2,3,3,M[2]);rect(cx+5,hy-2,3,3,M[1])}
+    else if(hat==='hood'||hat==='snow'||hat==='veil'){body(hy-9,cx,[3,5.5,7,7.8,8,8,8,8],C,1);rect(cx-3,hy-3,7,6,S[2]);rect(cx-2,hy-2,5,4,S[2])
+      for(const s of [-1,1]){const ex=cx+s*2.5-(s<0?1:0);rect(ex,hy-.5,2,2,'#fdfdfd');rect(ex+(s<0?1:0),hy-.5,1,2,'#3b2a5a')}}
+    else if(hat==='turban'){body(hy-9,cx,[4,6,7.5,8,8,7.6],T,1);rect(cx-7,hy-4,15,1,T[0])}
+    else if(hat==='feather'||hat==='sailor'||hat==='band'||hat==='linen'||hat==='wing'||hat==='leaf'||hat==='rose'||hat==='ribbon'){
+      body(hy-8,cx,[3,5,6.5,7,7,6.6],T,0);rect(cx-6,hy-3,13,1,T[0]);put(cx+6,hy-9,G[4]);put(cx+7,hy-10,G[3]);put(cx+8,hy-11,G[2])}
+    // items
+    const line=(x,y0,y1,c)=>{for(let y=y0;y<=y1;y++)put(x,y,c)}
+    if(item==='sunStaff'||item==='crystal'){line(cx+9,8+bob,38,L[2]);line(cx+10,9+bob,38,L[0]);rect(cx+8,5+bob,4,4,item==='crystal'?'#8fe3ff':G[4]);put(cx+9,6+bob,'#fff')}
+    if(item==='sword'||item==='rapier'){line(cx+9,22+bob,35,M[4]);line(cx+10,22+bob,35,M[2]);rect(cx+8,34+bob,4,1,G[3])}
+    if(item==='bow'){for(let y=10;y<32;y++){const d=Math.abs(y-21)/11;put(cx+10-Math.round(d*d*0),y+bob,L[3])}line(cx+11,11+bob,31,L[1])}
+    if(item==='spear'){line(cx+9,6+bob,40,L[2]);rect(cx+8,2+bob,3,5,M[4])}
+    if(item==='scroll'||item==='letter'){rect(cx+6,28+bob,5,4,'#f1e7c8');rect(cx+6,28+bob,5,1,'#fff');put(cx+8,30+bob,'#c33')}
+    if(item==='pack'||item==='satchel'){rect(cx-9,18+bob,3,9,L[2]);rect(cx-9,18+bob,1,9,L[3])}
+    if(item==='bell'||item==='gem'){rect(cx+7,29+bob,4,4,item==='bell'?G[4]:'#d8a8ff');put(cx+8,30+bob,'#fff')}
+    if(item==='basket'||item==='flowers'){rect(cx+6,29+bob,6,4,L[2]);rect(cx+6,29+bob,6,1,L[4]);if(item==='flowers')for(const d of[7,9,11])put(cx+d,28+bob,d%2?'#f58':'#fd5')}
+    // outline
+    const out=px.map(r=>r.slice())
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(!px[y][x]){
+      if((x>0&&px[y][x-1])||(x<width-1&&px[y][x+1])||(y>0&&px[y-1][x])||(y<height-1&&px[y+1][x]))out[y][x]=ink}
+    const c=document.createElement('canvas');c.width=width;c.height=height
+    const g=c.getContext('2d')
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(out[y][x]){g.fillStyle=out[y][x];g.fillRect(x,y,1,1)}
+    return c
+  }
   function paintRich(spec,pose=0){
     const [hairName,coatName,trimName,skinId,style,hat,item,beard]=spec
     const H=palette[hairName],C=palette[coatName],T=palette[trimName],S=skin[skinId]
@@ -18442,53 +18570,79 @@ const people=(()=>{
     }
     const cx=15
     const bob=walk?(pose===1?1:0):0
-    // --- cloak behind the shoulders
+    // --- silhouette type decides the shape of the whole body
     const cloak=['sunStaff','sword','bow','crystal','rapier','spear','scroll','gem'].includes(item)
     const apron=['grain','coins','basket','mug','flowers'].includes(item)
-    if(item==='pack'){blob(6,22,4,7,L,0);rect(4,18,5,2,T[3])}
+    const robe=['sunStaff','crystal','gem','bell'].includes(item)||hat==='veil'||hat==='snow'
+    const armor=coatName==='steel'
+    if(item==='pack'){blob(cx-9,23+bob,3.6,6.5,L,0);rect(cx-11,18+bob,5,2,T[3])}
     if(cloak){
-      blob(cx,26,10,8,T,-1)
-      rect(5,31,21,2,T[1])
+      // a cape that flares behind the shoulders and breaks into a hem
+      for(let j=0;j<15;j++){
+        const w=9+Math.round(j*.55),x=cx-Math.floor(w/2)-1
+        slab(x,18+j+bob,w+2,1,T,j<2?1:-1)
+      }
+      rect(cx-9,33,19,1,T[0])
     }
     // --- legs and boots
+    if(!robe){
+      for(const side of [-1,1]){
+        const lead=walk&&side===(pose===1?1:-1),x=cx+side*3-(side<0?2:0)
+        slab(x,28+bob,4,lead?3:4,C,-1)
+        rect(x+(side<0?0:3),28+bob,1,lead?3:4,C[0])
+        slab(x-(side<0?1:0)+(side>0?0:0),lead?31:32,5,3,L,0)
+        put(x+(side<0?-1:4),33,L[3]);rect(x-(side<0?1:0),34,6,1,L[0])
+      }
+    }else{
+      rect(cx-6,33,5,2,L[2]);rect(cx+2,33,5,2,L[2]);rect(cx-6,34,5,1,L[0]);rect(cx+2,34,5,1,L[0])
+    }
+    // --- torso: shoulders, a narrow waist and a hem, row by row
+    const rows=robe?[11,12,12,11,10,9,9,10,11,12,13,14,15,16,16,17]:armor?[13,13,12,11,10,10,11,12,12,12]:[12,13,12,11,10,9,9,10,11,12]
+    for(let j=0;j<rows.length;j++){
+      const w=rows[j]+(j===rows.length-1&&!robe?0:0),x=cx-Math.floor(w/2),y=17+j+bob
+      for(let i=0;i<w;i++){
+        let tone=2
+        if(i===0)tone=4;else if(i===1)tone=3
+        else if(i>=w-1)tone=0;else if(i>=w-3)tone=1
+        if(j===0)tone=Math.min(4,tone+1)
+        if(robe&&i>2&&i<w-3&&(i+j)%5===0&&j>6)tone=1
+        put(x+i,y,C[tone])
+      }
+    }
+    // belt, buckle and the clean seam down the front
+    const beltY=17+(robe?6:5)+bob
+    if(!apron&&!['crystal','gem','bell'].includes(item)){
+      for(let i=-4;i<=4;i++)put(cx+i,beltY,i<-1?L[3]:L[1]);rect(cx-1,beltY,3,2,G[3]);put(cx-1,beltY,G[4]);put(cx+1,beltY+1,G[1])
+    }
+    for(let j=1;j<(robe?14:9);j++)if(!(j>=5&&j<=7&&!apron))put(cx,17+j+bob,C[1])
+    // neckline, collar and trim
+    for(let i=-3;i<=3;i++)put(cx+i,16+bob,T[i<0?4:2]);rect(cx-2,17+bob,5,1,T[3]);put(cx,18+bob,T[1])
+    if(cloak||item==='gem'){rect(cx-1,19+bob,3,2,G[3]);put(cx-1,19+bob,G[4]);put(cx+1,20+bob,G[0])}
+    if(apron){
+      for(let j=0;j<8;j++){const w=7+Math.floor(j/3);slab(cx-Math.floor(w/2),22+j+bob,w,1,W,j<1?2:0)}
+      rect(cx-4,22+bob,9,1,W[4])
+    }
+    // pauldrons for armour, rounded and lit from the top left
+    if(armor)for(const sx of [-1,1])blob(cx+sx*7,18+bob,3.2,2.6,M,1)
+    // --- arms hang free of the torso, with a dark seam between
     for(const side of [-1,1]){
-      const x=cx+side*4-2,lead=walk&&side===(pose===1?1:-1)
-      slab(x,28,5,lead?4:5,M.map((c,i)=>i===0?C[0]:C[1+Math.min(2,i-1)]),-1)
-      slab(x-(side<0?1:0),lead?31:32,6,lead?3:3,L,0)
-      rect(x-(side<0?1:0),lead?33:34,6,1,L[0])
-    }
-    // --- torso
-    for(let j=0;j<11;j++){
-      const w=11+Math.round(j*.35),x=cx-Math.floor(w/2)
-      slab(x,17+j+bob,w,1,C,j<2?1:0)
-    }
-    // vertical shading and folds
-    for(let j=0;j<10;j++){
-      put(cx-4,19+j+bob,C[3]);put(cx+3,19+j+bob,C[1])
-      if(j%3===0){put(cx-1,20+j+bob,C[1]);put(cx+1,21+j+bob,C[3])}
-    }
-    put(cx-6,26+bob,C[1]);put(cx+6,26+bob,C[0])
-    if(apron){slab(cx-4,22+bob,9,7,W,0);rect(cx-4,22+bob,9,1,W[4])}
-    else if(!['sunStaff','crystal','gem','bell'].includes(item)){
-      rect(cx-6,25+bob,13,2,L[1]);rect(cx-6,25+bob,13,1,L[2]);rect(cx-1,24+bob,3,4,G[3]);rect(cx,25+bob,1,2,G[1])
-    }
-    if(coatName==='steel')for(const sx of [-1,1]){blob(cx+sx*7,19+bob,3.4,2.6,M,1)}
-    // collar and trim
-    slab(cx-5,16+bob,11,2,T,1);rect(cx-1,18+bob,3,3,T[3]);put(cx,19+bob,G[4])
-    if(cloak||item==='gem'){rect(cx-1,19+bob,3,2,G[3]);put(cx-1,19+bob,G[4])}
-    // --- arms
-    for(const side of [-1,1]){
-      const swing=walk&&side===(pose===1?-1:1)?-1:0
-      const ax=cx+side*8
-      blob(ax,22+bob+swing,2.6,5.2,C,0)
-      rect(ax-2,26+bob+swing,5,1,T[2])
-      blob(ax,28+bob+swing,2,1.7,S,0,false)
+      const swing=walk&&side===(pose===1?-1:1)?-2:0
+      const ax=cx+side*(rows[0]>>1)+(side<0?-2:1)
+      for(let j=0;j<7;j++){
+        const y=18+j+bob+(j>3?swing:0),x=ax+(j>4?side:0)
+        for(let i=0;i<3;i++){
+          const tone=i===(side<0?0:2)?(side<0?3:1):2
+          put(x+i,y,C[tone])
+        }
+        put(x+(side<0?3:-1),y,C[0])
+      }
+      rect(ax+(side>0?0:0),24+bob+swing,3,1,T[2]);rect(ax+side,25+bob+swing,3,3,S[2]);put(ax+side,25+bob+swing,S[4]);put(ax+side+1,27+bob+swing,S[1])
     }
     // --- head
     const hy=10+bob
     const long=style==='waves'||style==='braid'||style==='sweep'
     if(long){blob(cx-6,hy+5,3.4,8,H,-1);blob(cx+6,hy+5,3.4,8,H,-2)}
-    if(style!=='none')blob(cx,hy-1.5,9.3,8.4,H,-1)
+    if(style!=='none')blob(cx,hy-2,8.7,7.6,H,-1)
     if(hat==='hood'||hat==='snow'||hat==='veil')blob(cx,hy-1,10.2,9,hat==='snow'?M:hat==='veil'?C:F,0)
     blob(cx-8,hy+1,1.6,2,S,-1);blob(cx+8,hy+1,1.6,2,S,-2)   // ears
     blob(cx,hy,8,7.2,S,0)
@@ -18622,7 +18776,7 @@ const people=(()=>{
   function idle(name,now,offset=0){
     return !reduced.matches&&(now+offset*731)%3900>3750?frame(name,3):art[name]
   }
-  return {install,frame,host,trader,idle,rich:(name,pose=0)=>paintRich(cast[name],pose)}
+  return {install,frame,host,trader,idle,rich:(name,pose=0)=>paintRich(cast[name],pose),tall:(name,pose=0)=>paintTall(cast[name],pose)}
 })()
 
 // All coordinates are in the original title paintings' pixel grids. The

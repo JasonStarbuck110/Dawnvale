@@ -193,6 +193,23 @@ const people=(()=>{
     const canvas=document.createElement('canvas')
     canvas.width=width;canvas.height=height
     const g=canvas.getContext('2d')
+    // Highlight and shadow pass: light from the upper left, so exposed top/left
+    // edges brighten and bottom/right edges and undersides darken.
+    const mix=(hex,to,t)=>{
+      const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),a=p(hex),b=p(to)
+      return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('')
+    }
+    const lit=pixels.map(r=>r.slice())
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const c=pixels[y][x]
+      if(!c||c===ink||c[0]!=='#'||c.length!==7)continue
+      const up=!pixels[y-1]?.[x],left=!pixels[y][x-1],down=!pixels[y+1]?.[x],right=!pixels[y][x+1]
+      const lo=(up||left)&&!(down||right),sh=(down||right)&&!(up||left)
+      if(lo)lit[y][x]=mix(c,'#fff4d0',up&&left?.3:.18)
+      else if(sh)lit[y][x]=mix(c,'#271b36',down&&right?.38:.24)
+      else if(pixels[y+1]?.[x]&&pixels[y+2]?.[x]===undefined&&!pixels[y-1]?.[x]===false&&y>8&&y<22&&pixels[y+1][x]!==c)lit[y][x]=mix(c,'#271b36',.12)
+    }
+    for(let y=0;y<height;y++)pixels[y]=lit[y]
     for(let y=0;y<height;y++)for(let x=0;x<width;x++){
       const row=pixels[y]
       const c=row[x]||((row[x-1]||row[x+1]||pixels[y-1]?.[x]||pixels[y+1]?.[x])&&ink)
