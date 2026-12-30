@@ -240,53 +240,79 @@ const people=(()=>{
     }
     const cx=15
     const bob=walk?(pose===1?1:0):0
-    // --- cloak behind the shoulders
+    // --- silhouette type decides the shape of the whole body
     const cloak=['sunStaff','sword','bow','crystal','rapier','spear','scroll','gem'].includes(item)
     const apron=['grain','coins','basket','mug','flowers'].includes(item)
-    if(item==='pack'){blob(6,22,4,7,L,0);rect(4,18,5,2,T[3])}
+    const robe=['sunStaff','crystal','gem','bell'].includes(item)||hat==='veil'||hat==='snow'
+    const armor=coatName==='steel'
+    if(item==='pack'){blob(cx-9,23+bob,3.6,6.5,L,0);rect(cx-11,18+bob,5,2,T[3])}
     if(cloak){
-      blob(cx,26,10,8,T,-1)
-      rect(5,31,21,2,T[1])
+      // a cape that flares behind the shoulders and breaks into a hem
+      for(let j=0;j<15;j++){
+        const w=9+Math.round(j*.55),x=cx-Math.floor(w/2)-1
+        slab(x,18+j+bob,w+2,1,T,j<2?1:-1)
+      }
+      rect(cx-9,33,19,1,T[0])
     }
     // --- legs and boots
+    if(!robe){
+      for(const side of [-1,1]){
+        const lead=walk&&side===(pose===1?1:-1),x=cx+side*3-(side<0?2:0)
+        slab(x,28+bob,4,lead?3:4,C,-1)
+        rect(x+(side<0?0:3),28+bob,1,lead?3:4,C[0])
+        slab(x-(side<0?1:0)+(side>0?0:0),lead?31:32,5,3,L,0)
+        put(x+(side<0?-1:4),33,L[3]);rect(x-(side<0?1:0),34,6,1,L[0])
+      }
+    }else{
+      rect(cx-6,33,5,2,L[2]);rect(cx+2,33,5,2,L[2]);rect(cx-6,34,5,1,L[0]);rect(cx+2,34,5,1,L[0])
+    }
+    // --- torso: shoulders, a narrow waist and a hem, row by row
+    const rows=robe?[11,12,12,11,10,9,9,10,11,12,13,14,15,16,16,17]:armor?[13,13,12,11,10,10,11,12,12,12]:[12,13,12,11,10,9,9,10,11,12]
+    for(let j=0;j<rows.length;j++){
+      const w=rows[j]+(j===rows.length-1&&!robe?0:0),x=cx-Math.floor(w/2),y=17+j+bob
+      for(let i=0;i<w;i++){
+        let tone=2
+        if(i===0)tone=4;else if(i===1)tone=3
+        else if(i>=w-1)tone=0;else if(i>=w-3)tone=1
+        if(j===0)tone=Math.min(4,tone+1)
+        if(robe&&i>2&&i<w-3&&(i+j)%5===0&&j>6)tone=1
+        put(x+i,y,C[tone])
+      }
+    }
+    // belt, buckle and the clean seam down the front
+    const beltY=17+(robe?6:5)+bob
+    if(!apron&&!['crystal','gem','bell'].includes(item)){
+      for(let i=-4;i<=4;i++)put(cx+i,beltY,i<-1?L[3]:L[1]);rect(cx-1,beltY,3,2,G[3]);put(cx-1,beltY,G[4]);put(cx+1,beltY+1,G[1])
+    }
+    for(let j=1;j<(robe?14:9);j++)if(!(j>=5&&j<=7&&!apron))put(cx,17+j+bob,C[1])
+    // neckline, collar and trim
+    for(let i=-3;i<=3;i++)put(cx+i,16+bob,T[i<0?4:2]);rect(cx-2,17+bob,5,1,T[3]);put(cx,18+bob,T[1])
+    if(cloak||item==='gem'){rect(cx-1,19+bob,3,2,G[3]);put(cx-1,19+bob,G[4]);put(cx+1,20+bob,G[0])}
+    if(apron){
+      for(let j=0;j<8;j++){const w=7+Math.floor(j/3);slab(cx-Math.floor(w/2),22+j+bob,w,1,W,j<1?2:0)}
+      rect(cx-4,22+bob,9,1,W[4])
+    }
+    // pauldrons for armour, rounded and lit from the top left
+    if(armor)for(const sx of [-1,1])blob(cx+sx*7,18+bob,3.2,2.6,M,1)
+    // --- arms hang free of the torso, with a dark seam between
     for(const side of [-1,1]){
-      const x=cx+side*4-2,lead=walk&&side===(pose===1?1:-1)
-      slab(x,28,5,lead?4:5,M.map((c,i)=>i===0?C[0]:C[1+Math.min(2,i-1)]),-1)
-      slab(x-(side<0?1:0),lead?31:32,6,lead?3:3,L,0)
-      rect(x-(side<0?1:0),lead?33:34,6,1,L[0])
-    }
-    // --- torso
-    for(let j=0;j<11;j++){
-      const w=11+Math.round(j*.35),x=cx-Math.floor(w/2)
-      slab(x,17+j+bob,w,1,C,j<2?1:0)
-    }
-    // vertical shading and folds
-    for(let j=0;j<10;j++){
-      put(cx-4,19+j+bob,C[3]);put(cx+3,19+j+bob,C[1])
-      if(j%3===0){put(cx-1,20+j+bob,C[1]);put(cx+1,21+j+bob,C[3])}
-    }
-    put(cx-6,26+bob,C[1]);put(cx+6,26+bob,C[0])
-    if(apron){slab(cx-4,22+bob,9,7,W,0);rect(cx-4,22+bob,9,1,W[4])}
-    else if(!['sunStaff','crystal','gem','bell'].includes(item)){
-      rect(cx-6,25+bob,13,2,L[1]);rect(cx-6,25+bob,13,1,L[2]);rect(cx-1,24+bob,3,4,G[3]);rect(cx,25+bob,1,2,G[1])
-    }
-    if(coatName==='steel')for(const sx of [-1,1]){blob(cx+sx*7,19+bob,3.4,2.6,M,1)}
-    // collar and trim
-    slab(cx-5,16+bob,11,2,T,1);rect(cx-1,18+bob,3,3,T[3]);put(cx,19+bob,G[4])
-    if(cloak||item==='gem'){rect(cx-1,19+bob,3,2,G[3]);put(cx-1,19+bob,G[4])}
-    // --- arms
-    for(const side of [-1,1]){
-      const swing=walk&&side===(pose===1?-1:1)?-1:0
-      const ax=cx+side*8
-      blob(ax,22+bob+swing,2.6,5.2,C,0)
-      rect(ax-2,26+bob+swing,5,1,T[2])
-      blob(ax,28+bob+swing,2,1.7,S,0,false)
+      const swing=walk&&side===(pose===1?-1:1)?-2:0
+      const ax=cx+side*(rows[0]>>1)+(side<0?-2:1)
+      for(let j=0;j<7;j++){
+        const y=18+j+bob+(j>3?swing:0),x=ax+(j>4?side:0)
+        for(let i=0;i<3;i++){
+          const tone=i===(side<0?0:2)?(side<0?3:1):2
+          put(x+i,y,C[tone])
+        }
+        put(x+(side<0?3:-1),y,C[0])
+      }
+      rect(ax+(side>0?0:0),24+bob+swing,3,1,T[2]);rect(ax+side,25+bob+swing,3,3,S[2]);put(ax+side,25+bob+swing,S[4]);put(ax+side+1,27+bob+swing,S[1])
     }
     // --- head
     const hy=10+bob
     const long=style==='waves'||style==='braid'||style==='sweep'
     if(long){blob(cx-6,hy+5,3.4,8,H,-1);blob(cx+6,hy+5,3.4,8,H,-2)}
-    if(style!=='none')blob(cx,hy-1.5,9.3,8.4,H,-1)
+    if(style!=='none')blob(cx,hy-2,8.7,7.6,H,-1)
     if(hat==='hood'||hat==='snow'||hat==='veil')blob(cx,hy-1,10.2,9,hat==='snow'?M:hat==='veil'?C:F,0)
     blob(cx-8,hy+1,1.6,2,S,-1);blob(cx+8,hy+1,1.6,2,S,-2)   // ears
     blob(cx,hy,8,7.2,S,0)
