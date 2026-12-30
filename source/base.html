@@ -9555,7 +9555,25 @@ const {drawHeroMotion,heroMotionFrame,heroPortrait}=(()=>{
     a:'#4257cc',A:'#5591fa',c:'#75edfe',T:'#185057',J:'#21835c',G:'#57bd57',L:'#b9ed6e',
     w:'#ffffff',v:'#ba85ff'
   }
-  function poseArt(id,face,stage,tint,preview=null){
+  // Highlight and shadow pass shared by the hero frames: light from the upper left.
+  function polishSprite(img){
+    const g=img.getContext('2d'),w=img.width,h=img.height,d=g.getImageData(0,0,w,h),p=d.data,o=new Uint8ClampedArray(p)
+    const solid=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&p[(y*w+x)*4+3]>200
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      if(!solid(x,y))continue
+      const i=(y*w+x)*4,r=p[i],gr=p[i+1],b=p[i+2]
+      if(r+gr+b<150)continue
+      const up=!solid(x,y-1),left=!solid(x-1,y),down=!solid(x,y+1),right=!solid(x+1,y)
+      const lo=(up||left)&&!(down||right),sh=(down||right)&&!(up||left)
+      if(!lo&&!sh)continue
+      const to=lo?[255,244,208]:[39,27,54],t=lo?(up&&left?.3:.18):(down&&right?.38:.24)
+      o[i]=r+(to[0]-r)*t;o[i+1]=gr+(to[1]-gr)*t;o[i+2]=b+(to[2]-b)*t
+    }
+    d.data.set(o);g.putImageData(d,0,0)
+    return img
+  }
+  function poseArt(id,face,stage,tint,preview=null){return polishSprite(poseArtRaw(id,face,stage,tint,preview))}
+  function poseArtRaw(id,face,stage,tint,preview=null){
     const img=document.createElement('canvas')
     img.width=W;img.height=H
     const g=img.getContext('2d')
