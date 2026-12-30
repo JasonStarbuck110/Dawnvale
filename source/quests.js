@@ -116,6 +116,8 @@ function questConversation(i){
   const receipt=payQuestRewards(prizes)
   const region=expeditionTowns.indexOf(i)
   if(region>=0)button+='<button onclick="expeditionPanel('+region+')">Regional jobs</button>'
+  const news=neighborhood.home(i)
+  if(news&&!cutscene&&!opening&&!receipt)speech+='<br><br>'+news
   if(i===0&&!p.visits[0])button+='<button onclick="dungeonAtlas(0)">Sewer map</button>'
   p.hp=stats()[1]
   save()

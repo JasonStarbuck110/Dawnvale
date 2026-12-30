@@ -1,3 +1,7 @@
+# Neighbors
+
+Run `python3 tests/neighbors.py` on the rebuilt game. It checks the walking lanes, both conversation orders, all seven projects, animals, returning letters, the family message, save isolation and touch navigation. Also run `tests/people.py`, `tests/quests.py` and `tests/passages.py` with Python to check sprite frames, quest interactions and road access.
+
 # Landmarks
 
 Run `python3 tests/landmarks.py` after building. It checks the six interaction points, solid foundations, clear archways and dry pier connections. It also tests both camera modes, save data, closed roads, tracking, map tabs and touch actions in Chromium.

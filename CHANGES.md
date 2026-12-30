@@ -1,3 +1,10 @@
+# Neighbors
+
+- Meet fourteen named residents across [seven towns](docs/neighbors.png). They walk local routes, greet familiar faces and talk about people and events elsewhere.
+- Choose lights in Briarbrook, launch toy boats in Mossport, tie ribbons in Emberleaf, share bread in Sunmill, plant roses in Rosehaven, light fires in Frostwatch and hang glass stars in Tidefall.
+- Return home for letters, see what changed and hear from the locals. The Neighbors page in the quest journal keeps the letters and unfinished plans with your hero.
+- Carry a message between a diver and his father, or stop to pet a town animal. All visits and projects are optional.
+
 # Landmarks along the roads
 
 - Discover [six animated landmarks](docs/landmarks.png). Walk under two hillside arches, follow stone paths to a working mill and an icy spring, or step off the Willow Lake and Glasswater piers onto new circular quays.
