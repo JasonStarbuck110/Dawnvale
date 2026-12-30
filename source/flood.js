@@ -8,17 +8,10 @@ const flood=(()=>{
     {x:1630,y:13060,w:448,h:364,shore:{x:1910,y:12488}}
   ]
   const T=tileUnit
-  // When the dam opens the water does not vanish. It settles into a large
-  // pond in the meadow west of the trail. The pond is a fixed shape, so the
-  // receding flood, the shoreline and the wading area all sample one field.
-  const lagoon={x:4040,y:13440,rx:215,ry:128,depth:18}
-  function lagoonDepth(x,y){
-    const a=(x-lagoon.x)/lagoon.rx,b=(y-lagoon.y)/lagoon.ry
-    const e=Math.sqrt(a*a+b*b)+.07*Math.sin(5*a+3*b+1)+.05*Math.cos(7*b-4*a)+.03*Math.sin(13*a-9*b)
-    return (1-e)*lagoon.depth
-  }
-  const nearLagoon=(x,y,pad=0)=>Math.abs(x-lagoon.x)<lagoon.rx*1.3+pad&&Math.abs(y-lagoon.y)<lagoon.ry*1.3+pad
-  let release=null,hook,lagoonLayer
+  // Both banks of the main pool remain after the old raised road emerges.
+  // The western ford empties completely.
+  const drained=174
+  let release=null,hook
   function pending(){
     const hasHook=b=>b.packs.some(pack=>pack.ironHook)
     return p.ground?.find(hasHook)||p.run?.rooms?.find(room=>room.ground?.some(hasHook))
@@ -104,11 +97,18 @@ const flood=(()=>{
   function basin(x,y,pad=0){
     return pools.find(q=>Math.abs(x-q.x)<q.w*T/2+pad&&Math.abs(y-q.y)<q.h*T/2+pad)
   }
+  function roadX(y){
+    const j=y<mossportRoad[2][1]?1:2
+    const [a,b]=mossportRoad[j],[c,d]=mossportRoad[j+1]
+    return a+(c-a)*(y-b)/(d-b)
+  }
   function prepare(q){
     if(q.field)return
     const {w,h}=q
     q.field=new Int16Array(w*h)
     const west=q===pools[1]
+    const road=west?null:segments([mossportRoad])
+    if(!west)q.settled=new Int16Array(w*h)
     // The main flood runs from the wooded west bank to the foot of the
     // escarpment. The narrower western inlet bends with the old ford.
     // Calculate water height at each shore, not distance to the trees.
@@ -120,7 +120,12 @@ const flood=(()=>{
       const south=west?13559+bend:13845+bend+42*Math.sin(x/241)
       for(let j=0;j<h;j++){
         const y=q.y+(j-h/2)*T,kind=country.at(x,y)
-        if(kind===2){q.field[j*w+i]=-1000;continue}
+        const k=j*w+i
+        if(kind===2){
+          q.field[k]=-1000
+          if(!west)q.settled[k]=-1000
+          continue
+        }
         const wave=23*Math.sin(y/87)+9*Math.sin(y/25)+4*Math.cos(y/9)
         const left=west?1470-(y-12500)*.58+wave:3180+(y-12800)*.53+wave
         const right=west?2190-(y-12500)*.56+wave:5460+wave
@@ -137,21 +142,34 @@ const flood=(()=>{
           d=Math.max(d,neck+ripple*.45)
           d=Math.max(d,54-Math.hypot((x-4820)*.7,y-12975))
         }
-        q.field[j*w+i]=Math.round(10*(d/T+(groundHash(i,j,57)%13-6)*.09))
+        const grain=(groundHash(i,j,57)%13-6)*.09
+        q.field[k]=Math.round(10*(d/T+grain))
+        if(!west){
+          // Use the same polyline as the path painter, including the elbow.
+          // Leave a grassy verge with small inlets, never less than 18 pixels
+          // from the center. Lower the outer waterline only a few pixels.
+          const verge=24+3*Math.sin(y/53)+2*Math.cos(x/31)+ripple*.13
+          const edge=closestLine(road,x,y)-Math.max(18,verge)
+          q.settled[k]=Math.min(q.field[k]-28,Math.round(10*(edge+grain)))
+        }
       }
     }
     q.canvas=document.createElement('canvas')
     q.canvas.width=w;q.canvas.height=h
   }
-  function depth(q,x,y){
+  function depth(q,x,y,level=0){
     prepare(q)
     const i=Math.floor((x-q.x)/T)+q.w/2,j=Math.floor((y-q.y)/T)+q.h/2
-    return q.field[j*q.w+i]/10
+    return waterDepth(q,j*q.w+i,level)
+  }
+  function waterDepth(q,i,level){
+    const d=q.field[i]/10-level
+    return q.settled&&level?Math.max(d,q.settled[i]/10):d
   }
   function wet(x,y){
     if(!p)return false
-    if(p.passage)return nearLagoon(x,y)&&lagoonDepth(x,y)>0
-    return height(x,y)>0
+    const q=basin(x,y)
+    return !!q&&(!p.passage?depth(q,x,y)>0:q===pools[0]&&depth(q,x,y,drained)>0)
   }
   function height(x,y){
     const q=basin(x,y)
@@ -183,7 +201,7 @@ const flood=(()=>{
     // The pond replaces any small wading pool it covers.
     for(let i=terrainPools.length-1;i>=0;i--){
       const q=terrainPools[i]
-      if(((q.x-lagoon.x)/(lagoon.rx*1.18+q.w*T/2))**2+((q.y-lagoon.y)/(lagoon.ry*1.18+q.h*T/2))**2>=1)continue
+      if(basin(q.x,q.y)!==pools[0]||height(q.x,q.y)<0)continue
       if(q.pit){
         const k=townBlocks.findIndex(b=>b.pit&&b.terrain&&Math.abs(b.x0-(q.x-q.w*T/2))<1&&Math.abs(b.y0-(q.y-q.h*T/2))<1)
         if(k>=0)townBlocks.splice(k,1)
@@ -191,11 +209,15 @@ const flood=(()=>{
       terrainPools.splice(i,1)
     }
     // Shoreline reeds belong to the landscape even when the road is open.
-    for(const angle of [.5,1.5,2.4,3.6,4.3,5.5]){
-      let r=.9
-      while(r<1.5&&lagoonDepth(lagoon.x+Math.cos(angle)*lagoon.rx*r,lagoon.y+Math.sin(angle)*lagoon.ry*r)>-.8)r+=.01
-      const x=Math.round(lagoon.x+Math.cos(angle)*lagoon.rx*r),y=Math.round(lagoon.y+Math.sin(angle)*lagoon.ry*r)
-      prop('reeds',x,y,36+Math.round(angle*3)%9,0,x%2===0)
+    for(const y of [13035,13192,13217,13408,13568,13590,13760]){
+      const mid=roadX(y)
+      const side=Math.sin(y*.042)>0?1:-1
+      for(let n=16;n<40;n++){
+        const x=Math.round(mid+side*T*n)
+        if(depth(pools[0],x,y,drained)<.3)continue
+        prop('reeds',x,y,35+y%11,0,y%2===0)
+        break
+      }
     }
     for(const [x,y,h] of [[4660,12885,42],[4679,12896,36],[4985,12903,39],
       [5071,12953,45],[4323,12831,43],[4348,12839,37],
@@ -204,12 +226,10 @@ const flood=(()=>{
     }
   }
   function chart(g){
-    if(p.passage){
-      const L=lagoonCanvas()
-      g.drawImage(L.canvas,L.x,L.y,L.w*T,L.h*T)
-      return
+    for(const q of pools){
+      if(p.passage&&q===pools[1])continue
+      g.drawImage(water(q,p.passage?drained:0),q.x-q.w*T/2,q.y-q.h*T/2,q.w*T,q.h*T)
     }
-    for(const q of pools)g.drawImage(water(q,0),q.x-q.w*T/2,q.y-q.h*T/2,q.w*T,q.h*T)
   }
   function colors(){
     return ['#629a4b','#985b37','#edffbb','#82e4d7','#55cdda','#3baddb','#3796d1','#347fc5'].map(shade)
@@ -219,30 +239,10 @@ const flood=(()=>{
   function waterPixel(d,x,y,a,b,west,palette){
     const r=groundHash(x>>2,y>>1,76)%23
     const k=d<-1?0:d<0?1:d<1?2:d<3?3:d<6?4:d<10?5:d<25?6:7
-    const road=west?2050-(b-12360)*790/1150:4500+Math.min(b-12360,800)*.4
-    const gap=Math.abs(a-road)+(r-6)*.85
+    const gap=(west?Math.abs(a-2050+(b-12360)*790/1150):Math.abs(a-roadX(b)))+(r-6)*.85
     const color=palette[k>3&&r===1?k-1:k]
     const alpha=gap<54&&k>2&&d<20?Math.min(255,97+d*8+(gap>42?24:0)):255
     return (color&0xffffff)|(alpha<<24)
-  }
-  // The pond layer uses the same pixel grid as the main flood canvas.
-  function lagoonCanvas(){
-    if(lagoonLayer)return lagoonLayer
-    const q=pools[0],ox=q.x-q.w*T/2,oy=q.y-q.h*T/2
-    const i0=Math.floor((lagoon.x-lagoon.rx*1.3-ox)/T),i1=Math.ceil((lagoon.x+lagoon.rx*1.3-ox)/T)
-    const j0=Math.floor((lagoon.y-lagoon.ry*1.3-oy)/T),j1=Math.ceil((lagoon.y+lagoon.ry*1.3-oy)/T)
-    const w=i1-i0,h=j1-j0,canvas=document.createElement('canvas')
-    canvas.width=w;canvas.height=h
-    const g=canvas.getContext('2d'),im=g.createImageData(w,h),data=new Uint32Array(im.data.buffer)
-    const palette=colors()
-    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-      const x=i0+i,y=j0+j,a=q.x+T*(x-q.w/2),b=q.y+T*(y-q.h/2)
-      const d=lagoonDepth(a,b)
-      if(d<-2)continue
-      data[j*w+i]=waterPixel(d,x,y,a,b,false,palette)
-    }
-    g.putImageData(im,0,0)
-    return lagoonLayer={canvas,w,h,x:ox+i0*T,y:oy+j0*T}
   }
   function water(q,level){
     prepare(q)
@@ -255,9 +255,7 @@ const flood=(()=>{
     for(let i=0;i<data.length;i++){
       const x=i%q.w,y=Math.floor(i/q.w)
       const a=q.x+T*(x-q.w/2),b=q.y+T*(y-q.h/2)
-      let d=q.field[i]/10-level
-      // The pond is always there. The flood simply covers it, then falls away.
-      if(q===pools[0]&&nearLagoon(a,b))d=Math.max(d,lagoonDepth(a,b))
+      const d=waterDepth(q,i,level)
       if(d<-2)continue
       data[i]=waterPixel(d,x,y,a,b,west,palette)
     }
@@ -280,7 +278,7 @@ const flood=(()=>{
     for(let i=0;i<q.w*q.h/360;i++){
       const t=(now/1900+i*.381)%1
       const a=x+T*(groundHash(i,3,17)%(q.w-14)+t*9),b=y+T*(groundHash(i,2,76)%q.h)
-      if(Math.abs(a-p.x)>W||Math.abs(b-p.y)>Math.max(groundEnd,front)+80||depth(q,a,b)<level+3)continue
+      if(Math.abs(a-p.x)>W||Math.abs(b-p.y)>Math.max(groundEnd,front)+80||depth(q,a,b,level)<3)continue
       anchor({x:a,y:b})
       const w=Math.round(5*Math.sin(t*Math.PI))
       ctx.fillStyle=i%3?'#7ae8f3':'#eafffc'
@@ -356,40 +354,13 @@ const flood=(()=>{
     }
     if(!release&&p.bag.ironHook==='rigged')alertIcon(x,y-66,now,'!')
   }
-  function drawLagoon(now){
-    if(!nearLagoon(p.x,p.y,W*1.2+Math.max(groundEnd,front)))return
-    const L=lagoonCanvas()
-    if(overhead){
-      anchor({x:lagoon.x,y:lagoon.y})
-      ctx.drawImage(L.canvas,L.x,L.y,L.w*T,L.h*T)
-    }else{
-      for(let j=0;j<L.h;j++){
-        const v=L.y+j*T
-        anchor({x:lagoon.x,y:v})
-        ctx.drawImage(L.canvas,0,j,L.w,1,L.x,v,L.w*T,T+1)
-      }
-    }
-    for(let i=0;i<30;i++){
-      const t=(now/1900+i*.381)%1
-      const a=L.x+T*(groundHash(i,3,17)%(L.w-14)+t*9),b=L.y+T*(groundHash(i,2,76)%L.h)
-      if(lagoonDepth(a,b)<3)continue
-      anchor({x:a,y:b})
-      const w=Math.round(5*Math.sin(t*Math.PI))
-      ctx.fillStyle=i%3?'#7ae8f3':'#eafffc'
-      ctx.fillRect(a,b,T*w,T)
-      if(i%9===0)sparkle(a,b,2*w,'#efffff')
-    }
-  }
   function draw(now){
-    if(p.passage&&!release){
-      ctx.save();drawLagoon(now);ctx.restore()
-      return
-    }
-    const t=release?clamp((now-release.start)/2250,0,1):0
+    const t=release?clamp((now-release.start)/2250,0,1):p.passage?1:0
     ctx.save()
     for(const q of pools){
+      if(t===1&&q===pools[1])continue
       if(Math.abs(q.x-p.x)>W*1.2+q.w*T/2||Math.abs(q.y-p.y)>Math.max(groundEnd,front)+q.h*T/2)continue
-      const level=Math.floor(174*clamp((t-.16)/.84,0,1)**1.4)
+      const level=Math.floor(drained*clamp((t-.16)/.84,0,1)**1.4)
       drawPool(q,level,now)
       if(q===pools[0]&&t<.55)drawDam(t,now)
     }

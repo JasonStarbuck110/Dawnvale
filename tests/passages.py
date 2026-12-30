@@ -228,20 +228,37 @@ with sync_playwright() as pw:
       start(bankSave)
       check(bankScene(now+2600)===wetBank,'Trees changed on return to the dam')
       check(!flood.wet(4780,13110)&&!flood.wet(1700,12870),'Flood persists')
-      // The water settles into one wading pond west of the trail.
-      check(flood.wet(4040,13440)&&!flood.deep(4040,13440),'Pond missing')
-      check(!flood.wet(4500,13440)&&!flood.wet(4775,13400)&&!flood.wet(3700,13440),'Pond outside its bank')
-      let crossings=0
-      for(let k=0;k<64;k++){
-        const a=k*Math.PI/32;let was=true,flips=0
-        for(let r=0;r<=400;r+=8){
-          const now=flood.wet(4040+Math.cos(a)*r,13440+Math.sin(a)*r*.6)
-          if(now!==was)flips++;was=now
-        }
-        check(flips===1,'Pond shoreline breaks at angle '+k+': '+flips);crossings+=flips
+      // The western ford empties, but the original lake remains on both
+      // sides of the winding road. Sample the actual painted centerline.
+      for(const [x,y] of [[4040,13440],[3700,13440],[4500,13440],[5150,13350],[4850,13670]]){
+        check(flood.wet(x,y)&&!flood.deep(x,y),'Missing pond at '+[x,y])
       }
+      for(let j=1;j<mossportRoad.length;j++){
+        const [a,b]=mossportRoad[j-1],[c,d]=mossportRoad[j]
+        for(let y=Math.max(b,12750);y<=Math.min(d,13970);y+=4){
+          const x=a+(c-a)*(y-b)/(d-b)
+          for(const offset of [-48,0,48]){
+            check(surface({x:x+offset,y})==='land','Submerged trail at '+[x+offset,y])
+          }
+        }
+      }
+      let total=0,remaining=0
+      const original=p.passage
+      for(let y=12680;y<13970;y+=12)for(let x=3220;x<5480;x+=12){
+        p.passage=0
+        const wasWet=flood.wet(x,y)
+        p.passage=original
+        if(wasWet)total++
+        if(flood.wet(x,y)){
+          check(wasWet,'Water spread beyond old shore')
+          remaining++
+        }
+      }
+      check(remaining>total*.85,'Too little of the original pond remains')
       const pool={x:4040,y:13440};Object.assign(p,pool);p.hp=p.hp||1
       check(surface(p)==='wade','Pond is not wadeable: '+surface(p))
+      travelTick(performance.now(),.04)
+      check(!p.voyage&&mapLocation(p)==='Beaver Pond','Stale flood state')
       Object.assign(p,at(towns[0]))
       const road={x:4775,y:13005}
       walkStep(road,75,230);check(road.y===13235,'Mossport road blocked')

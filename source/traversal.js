@@ -24,6 +24,12 @@ function travelTick(now,dt){
     p.bank={x:p.x,y:p.y}
     return
   }
+  // The calm pond is shallow all the way across, even for a returning
+  // hero whose old save now lands in the expanded water.
+  if(p.passage&&flood.wet(p.x,p.y)){
+    p.voyage=null
+    return
+  }
   const pool=flood.wet(p.x,p.y)&&flood.basin(p.x,p.y)
   if(pool&&!p.voyage?.flood){
     // A save made on the old, smaller shoreline may now start in water.

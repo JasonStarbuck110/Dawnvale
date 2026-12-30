@@ -1136,6 +1136,20 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
 .quest-receipt b{display:block;margin-top:4px;font:19px/1.2 var(--pixel)}
 .expedition-job.ready{border-color:var(--gold);background:#303955}
 .expedition-job.ready .job-status{color:#ffdf85}
+#dateHud{left:50%;transform:translateX(-50%);top:calc(var(--t) + 49px);color:#fff1bf;font-size:15px;
+  padding:4px 10px;background:#20243bef;border:1px solid #eab259;box-shadow:0 2px #4e2e39;min-height:0}
+#hud:is(.indoors,.delving,.teaching) #dateHud{display:none}
+@media(max-width:790px),(max-height:520px){#dateHud{display:none}}
+#panel.calendar{width:min(550px,95vw);text-align:center}
+#panel.calendar .season-strip{display:flex;gap:3px;justify-content:center;margin:10px 0}
+#panel.calendar .season-strip div{flex:1;padding:6px 0 3px;background:#15182b;border-bottom:3px solid var(--tone);color:#ffefbd;font:17px var(--pixel)}
+#panel.calendar .season-strip .current{background:#414565;outline:1px solid var(--tone)}
+#panel.calendar canvas{display:block;width:52px;height:42px;margin:0 auto;image-rendering:pixelated}
+#panel.calendar .entry{background:#16192e;margin:9px 0;padding:10px;border:1px solid #564458}
+#panel.calendar h2{color:#ffdf8f;margin:4px 0;font-size:21px}
+#panel.calendar p{margin:6px auto;font-size:16px;line-height:1.35}
+#panel.calendar button{font-size:17px;padding:9px 10px;margin:4px 3px}
+#panel.calendar .entry small{display:block;color:#b5efe6}
 #panel.neighbor-talk #localTip{margin-left:5px}
 #panel.neighbor-talk .choice{margin:4px}
 #panel.neighbor-talk p:has(button){display:inline-block;margin:8px 4px}
@@ -1364,6 +1378,7 @@ body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
     <span id="questImage"></span><span id="task"></span>
   </button>
   <div id="locality"></div>
+  <button id="dateHud" onclick="almanac.open()" hidden></button>
   <div id="runBanner"><b id="runName"></b><span id="runInfo"></span></div>
   <div id="runMessage"></div>
   <nav id="menu" aria-label="Adventure"></nav>
@@ -1445,13 +1460,14 @@ const biomes=[
 ]
 // Road endpoints enter the villages at their original gates. Where a road
 // crosses water we make the approach straight so both banks meet the deck.
+const mossportRoad=[[4500,10650],[4500,12360],[4860,13260],[3900,14400],[3900,16080]]
 const roads=[
   // The courier's road across the valley and the final ascent.
   [[4500,10650],[6500,10650],[7350,10140],[7810,9510],[9480,9510],[10220,8340],[12090,8340]],
   [[12090,8340],[14130,8340],[14460,8940],[15000,9830],[15870,9830],[16600,10830],[18600,10830]],
   [[18600,10830],[18600,9160],[19710,8580],[19890,7200],[22650,7200],[24120,5550],[25800,5400],[25800,3240]],
   // River road, southern market road and the path into the Amber Woods.
-  [[4500,10650],[4500,12360],[4860,13260],[3900,14400],[3900,16080]],
+  mossportRoad,
   [[3900,16080],[6720,16080],[7640,16080],[8730,14910],[11600,14910],[13230,16410],[16200,15330],[18600,12510],[18600,10830]],
   [[4500,10650],[4500,9010],[4080,7820],[4740,7300],[5820,5640],[5820,3900]],
   // Northern route over the sawmill bridge, then the high pass.
@@ -3052,6 +3068,7 @@ function start(data){
   clearDelve()
   clearRoom()
   p=data
+  almanac.load()
   neighborhood.load()
   p.promises??={}
 
@@ -3368,6 +3385,7 @@ function update(now,dt){
   travelTick(now,dt)
   updateCamps(dt)
   neighborhood.update(dt)
+  almanac.visit(dt)
   let i=nearbyTown()
   if(i>=0){
     p.home=i
@@ -3402,7 +3420,11 @@ function frame(t){
         delete delve.victory
         finish()
       }
-    }else update(t,Math.min(.052,(t-previous)/1000))
+    }else{
+      const dt=clamp((t-previous)/1000,0,.052)
+      if(!downed)almanac.tick(dt)
+      update(t,dt)
+    }
     draw(t)
   }
   if(!p&&overlay.hidden)animateTitle(t)
@@ -3683,6 +3705,8 @@ function drawScene(now){
   treasures.forEach(([x,y],id)=>{if(id<25&&!p.loot.includes(id)&&visible(x,y))items.push({x,y,treasure:true})})
   for(const bag of groundLoot())if(visible(bag.x,bag.y))items.push(bag)
   for(let e of enemies)if(e.h>0&&visible(e.x,e.y))items.push(e)
+  almanac.collect(items,visible)
+  wildlife.collect(items,visible)
   neighborhood.collect(items,visible)
   monuments.collect(items,visible)
   passages.collect(items,visible,now)
@@ -3691,14 +3715,18 @@ function drawScene(now){
     anchor(o)
     if(o.packs)drawDrop(o,now)
     else if(o.fall)drawFall(o,now)
+    else if(o.fair)almanac.draw(o,now)
+    else if(o.wild)wildlife.draw(o,now)
     else if(o.localArt)neighborhood.draw(o,now)
     else if(o.monument)monuments.draw(o,now)
     else if(o.img)scenery(o,now)
     else if(o.treasure)chestAt(o,now)
     else drawCharacter(o,now)
   }
+  almanac.light(items,now)
   drawGates(now);drawCampSigns(now);caveLights(now);relief.sealsAt()
   anchor(p);weather(now,X,Y)
+  almanac.sky(now)
   neighborhood.greet(now)
   for(let o of showTown){
     let {x,y,npc:i}=o
@@ -3916,7 +3944,7 @@ function pause(){
   </fieldset>`
   const village=inside?-1:currentDistrict(p)
   const guide=village<0||village===3?'':'<p><button class="gold" onclick="townMap('+village+')">Town map</button></p>'
-  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Browser storage unavailable. This adventure is temporary.':'Progress saves automatically in this browser.')+'</small><p><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></p>')
+  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>' +'<button onclick="almanac.open()">Calendar</button>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Browser storage unavailable. This adventure is temporary.':'Progress saves automatically in this browser.')+'</small><p><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></p>')
 }
 function wallet(){
   return '<div class="wallet">'+pic('coin')+'<b>'+p.gold+' gold</b>　'+pic('potion')+p.pots+'/'+POTION_CAP+' potions</div>'
@@ -3930,7 +3958,7 @@ function journal(){
     return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()?'<em>✦</em>':'')+'</button>'
   }
   const next=frontier.map(g=>dungeons[g.id]).filter(d=>d.level<=p.l&&!passages.locked(d)&&!relief.locked(d.id)).at(-1)
-  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="grottoJournal()">Grotto trails</button><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Follow local quests to open roads. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
+  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="almanac.open()">Calendar</button><button onclick="grottoJournal()">Grotto trails</button><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Follow local quests to open roads. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
     const t=towns[4+i]
     return entry(i,locals[4+i],job[2],['Talk to '+t[3]+' in '+t[2],'Recover the '+job[3],'Return to '+t[3],'Completed'][p.side[i]],p.side[i]===1||p.side[i]===2)
   }).join('')+'<button onclick="dungeonAtlas()">Dungeons</button>')
@@ -3969,12 +3997,13 @@ function mapLocation(o){
   if(site)return site.name
   const pass=relief.label(o)
   if(pass)return pass
-  if(flood.wet(o.x,o.y))return 'Flooded meadow'
+  if(flood.wet(o.x,o.y))return p.passage?'Beaver Pond':'Flooded meadow'
   if(overWater(o.x,o.y))return 'Sapphire Waters'
   return biomes[region(o.x,o.y)]?.[4]||'Briar Meadows'
 }
 function refreshHUD(){
   let max=stats()[1],a=interaction()
+  almanac.hud()
   $('leaveRoom').hidden=!inside
   talk.hidden=!a||a[0]==='Leave'
   talk.setAttribute('aria-label',a?.[0]||'Talk')
@@ -3994,7 +4023,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='246ff3db20fbba93'
+  const build='6c0a290e8ebe825d'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -4024,6 +4053,7 @@ async function boot(){
   initTerrain()
   passages.survey()
   neighborhood.install()
+  almanac.install()
   people.install()
   ready=true;title()
   requestAnimationFrame(frame)
@@ -14883,6 +14913,12 @@ function travelTick(now,dt){
     p.bank={x:p.x,y:p.y}
     return
   }
+  // The calm pond is shallow all the way across, even for a returning
+  // hero whose old save now lands in the expanded water.
+  if(p.passage&&flood.wet(p.x,p.y)){
+    p.voyage=null
+    return
+  }
   const pool=flood.wet(p.x,p.y)&&flood.basin(p.x,p.y)
   if(pool&&!p.voyage?.flood){
     // A save made on the old, smaller shoreline may now start in water.
@@ -15871,17 +15907,10 @@ const flood=(()=>{
     {x:1630,y:13060,w:448,h:364,shore:{x:1910,y:12488}}
   ]
   const T=tileUnit
-  // When the dam opens the water does not vanish. It settles into a large
-  // pond in the meadow west of the trail. The pond is a fixed shape, so the
-  // receding flood, the shoreline and the wading area all sample one field.
-  const lagoon={x:4040,y:13440,rx:215,ry:128,depth:18}
-  function lagoonDepth(x,y){
-    const a=(x-lagoon.x)/lagoon.rx,b=(y-lagoon.y)/lagoon.ry
-    const e=Math.sqrt(a*a+b*b)+.07*Math.sin(5*a+3*b+1)+.05*Math.cos(7*b-4*a)+.03*Math.sin(13*a-9*b)
-    return (1-e)*lagoon.depth
-  }
-  const nearLagoon=(x,y,pad=0)=>Math.abs(x-lagoon.x)<lagoon.rx*1.3+pad&&Math.abs(y-lagoon.y)<lagoon.ry*1.3+pad
-  let release=null,hook,lagoonLayer
+  // Both banks of the main pool remain after the old raised road emerges.
+  // The western ford empties completely.
+  const drained=174
+  let release=null,hook
   function pending(){
     const hasHook=b=>b.packs.some(pack=>pack.ironHook)
     return p.ground?.find(hasHook)||p.run?.rooms?.find(room=>room.ground?.some(hasHook))
@@ -15967,11 +15996,18 @@ const flood=(()=>{
   function basin(x,y,pad=0){
     return pools.find(q=>Math.abs(x-q.x)<q.w*T/2+pad&&Math.abs(y-q.y)<q.h*T/2+pad)
   }
+  function roadX(y){
+    const j=y<mossportRoad[2][1]?1:2
+    const [a,b]=mossportRoad[j],[c,d]=mossportRoad[j+1]
+    return a+(c-a)*(y-b)/(d-b)
+  }
   function prepare(q){
     if(q.field)return
     const {w,h}=q
     q.field=new Int16Array(w*h)
     const west=q===pools[1]
+    const road=west?null:segments([mossportRoad])
+    if(!west)q.settled=new Int16Array(w*h)
     // The main flood runs from the wooded west bank to the foot of the
     // escarpment. The narrower western inlet bends with the old ford.
     // Calculate water height at each shore, not distance to the trees.
@@ -15983,7 +16019,12 @@ const flood=(()=>{
       const south=west?13559+bend:13845+bend+42*Math.sin(x/241)
       for(let j=0;j<h;j++){
         const y=q.y+(j-h/2)*T,kind=country.at(x,y)
-        if(kind===2){q.field[j*w+i]=-1000;continue}
+        const k=j*w+i
+        if(kind===2){
+          q.field[k]=-1000
+          if(!west)q.settled[k]=-1000
+          continue
+        }
         const wave=23*Math.sin(y/87)+9*Math.sin(y/25)+4*Math.cos(y/9)
         const left=west?1470-(y-12500)*.58+wave:3180+(y-12800)*.53+wave
         const right=west?2190-(y-12500)*.56+wave:5460+wave
@@ -16000,21 +16041,34 @@ const flood=(()=>{
           d=Math.max(d,neck+ripple*.45)
           d=Math.max(d,54-Math.hypot((x-4820)*.7,y-12975))
         }
-        q.field[j*w+i]=Math.round(10*(d/T+(groundHash(i,j,57)%13-6)*.09))
+        const grain=(groundHash(i,j,57)%13-6)*.09
+        q.field[k]=Math.round(10*(d/T+grain))
+        if(!west){
+          // Use the same polyline as the path painter, including the elbow.
+          // Leave a grassy verge with small inlets, never less than 18 pixels
+          // from the center. Lower the outer waterline only a few pixels.
+          const verge=24+3*Math.sin(y/53)+2*Math.cos(x/31)+ripple*.13
+          const edge=closestLine(road,x,y)-Math.max(18,verge)
+          q.settled[k]=Math.min(q.field[k]-28,Math.round(10*(edge+grain)))
+        }
       }
     }
     q.canvas=document.createElement('canvas')
     q.canvas.width=w;q.canvas.height=h
   }
-  function depth(q,x,y){
+  function depth(q,x,y,level=0){
     prepare(q)
     const i=Math.floor((x-q.x)/T)+q.w/2,j=Math.floor((y-q.y)/T)+q.h/2
-    return q.field[j*q.w+i]/10
+    return waterDepth(q,j*q.w+i,level)
+  }
+  function waterDepth(q,i,level){
+    const d=q.field[i]/10-level
+    return q.settled&&level?Math.max(d,q.settled[i]/10):d
   }
   function wet(x,y){
     if(!p)return false
-    if(p.passage)return nearLagoon(x,y)&&lagoonDepth(x,y)>0
-    return height(x,y)>0
+    const q=basin(x,y)
+    return !!q&&(!p.passage?depth(q,x,y)>0:q===pools[0]&&depth(q,x,y,drained)>0)
   }
   function height(x,y){
     const q=basin(x,y)
@@ -16046,7 +16100,7 @@ const flood=(()=>{
     // The pond replaces any small wading pool it covers.
     for(let i=terrainPools.length-1;i>=0;i--){
       const q=terrainPools[i]
-      if(((q.x-lagoon.x)/(lagoon.rx*1.18+q.w*T/2))**2+((q.y-lagoon.y)/(lagoon.ry*1.18+q.h*T/2))**2>=1)continue
+      if(basin(q.x,q.y)!==pools[0]||height(q.x,q.y)<0)continue
       if(q.pit){
         const k=townBlocks.findIndex(b=>b.pit&&b.terrain&&Math.abs(b.x0-(q.x-q.w*T/2))<1&&Math.abs(b.y0-(q.y-q.h*T/2))<1)
         if(k>=0)townBlocks.splice(k,1)
@@ -16054,11 +16108,15 @@ const flood=(()=>{
       terrainPools.splice(i,1)
     }
     // Shoreline reeds belong to the landscape even when the road is open.
-    for(const angle of [.5,1.5,2.4,3.6,4.3,5.5]){
-      let r=.9
-      while(r<1.5&&lagoonDepth(lagoon.x+Math.cos(angle)*lagoon.rx*r,lagoon.y+Math.sin(angle)*lagoon.ry*r)>-.8)r+=.01
-      const x=Math.round(lagoon.x+Math.cos(angle)*lagoon.rx*r),y=Math.round(lagoon.y+Math.sin(angle)*lagoon.ry*r)
-      prop('reeds',x,y,36+Math.round(angle*3)%9,0,x%2===0)
+    for(const y of [13035,13192,13217,13408,13568,13590,13760]){
+      const mid=roadX(y)
+      const side=Math.sin(y*.042)>0?1:-1
+      for(let n=16;n<40;n++){
+        const x=Math.round(mid+side*T*n)
+        if(depth(pools[0],x,y,drained)<.3)continue
+        prop('reeds',x,y,35+y%11,0,y%2===0)
+        break
+      }
     }
     for(const [x,y,h] of [[4660,12885,42],[4679,12896,36],[4985,12903,39],
       [5071,12953,45],[4323,12831,43],[4348,12839,37],
@@ -16067,12 +16125,10 @@ const flood=(()=>{
     }
   }
   function chart(g){
-    if(p.passage){
-      const L=lagoonCanvas()
-      g.drawImage(L.canvas,L.x,L.y,L.w*T,L.h*T)
-      return
+    for(const q of pools){
+      if(p.passage&&q===pools[1])continue
+      g.drawImage(water(q,p.passage?drained:0),q.x-q.w*T/2,q.y-q.h*T/2,q.w*T,q.h*T)
     }
-    for(const q of pools)g.drawImage(water(q,0),q.x-q.w*T/2,q.y-q.h*T/2,q.w*T,q.h*T)
   }
   function colors(){
     return ['#629a4b','#985b37','#edffbb','#82e4d7','#55cdda','#3baddb','#3796d1','#347fc5'].map(shade)
@@ -16082,30 +16138,10 @@ const flood=(()=>{
   function waterPixel(d,x,y,a,b,west,palette){
     const r=groundHash(x>>2,y>>1,76)%23
     const k=d<-1?0:d<0?1:d<1?2:d<3?3:d<6?4:d<10?5:d<25?6:7
-    const road=west?2050-(b-12360)*790/1150:4500+Math.min(b-12360,800)*.4
-    const gap=Math.abs(a-road)+(r-6)*.85
+    const gap=(west?Math.abs(a-2050+(b-12360)*790/1150):Math.abs(a-roadX(b)))+(r-6)*.85
     const color=palette[k>3&&r===1?k-1:k]
     const alpha=gap<54&&k>2&&d<20?Math.min(255,97+d*8+(gap>42?24:0)):255
     return (color&0xffffff)|(alpha<<24)
-  }
-  // The pond layer uses the same pixel grid as the main flood canvas.
-  function lagoonCanvas(){
-    if(lagoonLayer)return lagoonLayer
-    const q=pools[0],ox=q.x-q.w*T/2,oy=q.y-q.h*T/2
-    const i0=Math.floor((lagoon.x-lagoon.rx*1.3-ox)/T),i1=Math.ceil((lagoon.x+lagoon.rx*1.3-ox)/T)
-    const j0=Math.floor((lagoon.y-lagoon.ry*1.3-oy)/T),j1=Math.ceil((lagoon.y+lagoon.ry*1.3-oy)/T)
-    const w=i1-i0,h=j1-j0,canvas=document.createElement('canvas')
-    canvas.width=w;canvas.height=h
-    const g=canvas.getContext('2d'),im=g.createImageData(w,h),data=new Uint32Array(im.data.buffer)
-    const palette=colors()
-    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-      const x=i0+i,y=j0+j,a=q.x+T*(x-q.w/2),b=q.y+T*(y-q.h/2)
-      const d=lagoonDepth(a,b)
-      if(d<-2)continue
-      data[j*w+i]=waterPixel(d,x,y,a,b,false,palette)
-    }
-    g.putImageData(im,0,0)
-    return lagoonLayer={canvas,w,h,x:ox+i0*T,y:oy+j0*T}
   }
   function water(q,level){
     prepare(q)
@@ -16118,9 +16154,7 @@ const flood=(()=>{
     for(let i=0;i<data.length;i++){
       const x=i%q.w,y=Math.floor(i/q.w)
       const a=q.x+T*(x-q.w/2),b=q.y+T*(y-q.h/2)
-      let d=q.field[i]/10-level
-      // The pond is always there. The flood simply covers it, then falls away.
-      if(q===pools[0]&&nearLagoon(a,b))d=Math.max(d,lagoonDepth(a,b))
+      const d=waterDepth(q,i,level)
       if(d<-2)continue
       data[i]=waterPixel(d,x,y,a,b,west,palette)
     }
@@ -16143,7 +16177,7 @@ const flood=(()=>{
     for(let i=0;i<q.w*q.h/360;i++){
       const t=(now/1900+i*.381)%1
       const a=x+T*(groundHash(i,3,17)%(q.w-14)+t*9),b=y+T*(groundHash(i,2,76)%q.h)
-      if(Math.abs(a-p.x)>W||Math.abs(b-p.y)>Math.max(groundEnd,front)+80||depth(q,a,b)<level+3)continue
+      if(Math.abs(a-p.x)>W||Math.abs(b-p.y)>Math.max(groundEnd,front)+80||depth(q,a,b,level)<3)continue
       anchor({x:a,y:b})
       const w=Math.round(5*Math.sin(t*Math.PI))
       ctx.fillStyle=i%3?'#7ae8f3':'#eafffc'
@@ -16219,40 +16253,13 @@ const flood=(()=>{
     }
     if(!release&&p.bag.ironHook==='rigged')alertIcon(x,y-66,now,'!')
   }
-  function drawLagoon(now){
-    if(!nearLagoon(p.x,p.y,W*1.2+Math.max(groundEnd,front)))return
-    const L=lagoonCanvas()
-    if(overhead){
-      anchor({x:lagoon.x,y:lagoon.y})
-      ctx.drawImage(L.canvas,L.x,L.y,L.w*T,L.h*T)
-    }else{
-      for(let j=0;j<L.h;j++){
-        const v=L.y+j*T
-        anchor({x:lagoon.x,y:v})
-        ctx.drawImage(L.canvas,0,j,L.w,1,L.x,v,L.w*T,T+1)
-      }
-    }
-    for(let i=0;i<30;i++){
-      const t=(now/1900+i*.381)%1
-      const a=L.x+T*(groundHash(i,3,17)%(L.w-14)+t*9),b=L.y+T*(groundHash(i,2,76)%L.h)
-      if(lagoonDepth(a,b)<3)continue
-      anchor({x:a,y:b})
-      const w=Math.round(5*Math.sin(t*Math.PI))
-      ctx.fillStyle=i%3?'#7ae8f3':'#eafffc'
-      ctx.fillRect(a,b,T*w,T)
-      if(i%9===0)sparkle(a,b,2*w,'#efffff')
-    }
-  }
   function draw(now){
-    if(p.passage&&!release){
-      ctx.save();drawLagoon(now);ctx.restore()
-      return
-    }
-    const t=release?clamp((now-release.start)/2250,0,1):0
+    const t=release?clamp((now-release.start)/2250,0,1):p.passage?1:0
     ctx.save()
     for(const q of pools){
+      if(t===1&&q===pools[1])continue
       if(Math.abs(q.x-p.x)>W*1.2+q.w*T/2||Math.abs(q.y-p.y)>Math.max(groundEnd,front)+q.h*T/2)continue
-      const level=Math.floor(174*clamp((t-.16)/.84,0,1)**1.4)
+      const level=Math.floor(drained*clamp((t-.16)/.84,0,1)**1.4)
       drawPool(q,level,now)
       if(q===pools[0]&&t<.55)drawDam(t,now)
     }
@@ -17109,6 +17116,604 @@ const monuments=(()=>{
   return {sites,build,deck,paint,draw,collect,near,reach,use,discover,tap,pin,track,tracked}
 })()
 
+// One saved clock. Dawn at 06:00 starts a new date, so an evening
+// celebration continues past midnight. Menus and offline time never advance it.
+const almanac=(()=>{
+  const seasons=[
+    {name:'Spring',color:'#ff98b2',fair:'First Bloom',gift:'Pressed blossom',action:'Toss the petals',
+      prompt:'We save the first blossoms for the road. Toss a handful for someone you hope will come home.',
+      memory:'A petal caught in my collar. I pressed it between the pages.'},
+    {name:'Summer',color:'#5ee6d7',fair:'Firefly Night',gift:'Glowglass bead',action:'Open the lanterns',
+      prompt:'The children have been keeping fireflies in little paper houses. Help us open the doors.',
+      memory:'For a moment I couldn’t tell where the fireflies ended and the stars began.'},
+    {name:'Autumn',color:'#ffad49',fair:'Harvest Supper',gift:'Braided wheat',action:'Share the first loaf',
+      prompt:'Break the first loaf in half. Keep one piece and pass the other down the table.',
+      memory:'A dozen hands passed the bread along. There was still a piece left for me.'},
+    {name:'Winter',color:'#a9dfff',fair:'Starwake',gift:'Folded star',action:'Raise the stars',
+      prompt:'We fold stars for friends on the road. Lift yours high so they know where to find us.',
+      memory:'My paper star flew higher than the rooftops. I hope someone far away saw it.'}
+  ]
+  // Sites use the road district of the actual entrances. Each distinct
+  // dungeon contributes once, regardless of the number of repeat clears.
+  const changes={
+    0:{spot:[-5.26,2.18],work:'garden',lines:['Clean water is flowing again. We’ve set out the first seedlings by the well.','The whole west bed is flowering. Your father picked the first bunch for the kitchen.']},
+    4:{spot:[-8.95,-2.55],work:'fish',lines:['The fishing boats are coming in. Bram hung a fresh net beside the pier.','There’s enough catch for every family. A second boat is unloading at the docks.']},
+    5:{spot:[2.24,2.1],work:'hives',lines:['The bees have found their way back to the oak. We’ve put out a hive.','The bees filled the first hive. We’ve started a second and put out the honey jars.']},
+    1:{spot:[-9.85,1.95],work:'grain',lines:['We’ve filled the first grain sacks by the field.','The storeroom’s full, and the millers have flour to send downriver again.']},
+    2:{spot:[5.72,2.47],work:'roses',lines:['A rose has taken on the chapel trellis. I’d almost given up on it.','The whole trellis is in bloom. Couples are coming up the hill to be married again.']},
+    6:{spot:[9.78,-1.55],work:'forge',lines:['We’ve brought the bellows back to the smithy. You can hear the hammer from the gate.','Both furnaces are burning. Every watch post has a new iron stove.']},
+    7:{spot:[6.53,2.51],work:'trade',lines:['The first shipment of dyes came in this morning. Look for the rolls of cloth.','The stalls have silk from the islands again. Even the palace has put in an order.']}
+  }
+  const pins=[],still=matchMedia('(prefers-reduced-motion: reduce)')
+  const T=tileUnit,dayLength=720
+  const day=()=>Math.floor(p.calendar.seconds/dayLength)
+  const hour=()=>(6+p.calendar.seconds/30)%24
+  const season=()=>Math.floor(day()/3)%4
+  const fair=()=>day()%3===0
+  const today=()=>seasons[season()]
+  const night=()=>hour()>=20||hour()<6
+  const location=()=>towns.findIndex((t,i)=>i!==3&&dist(p,at(t))<620&&!passages.locked(at(t)))
+  const place=(i,u,v)=>({i,x:towns[i][0]+u*lot,y:towns[i][1]+v*lot})
+  let celebration=null
+  function install(){
+    for(const i of passages.order.slice(0,-1)){
+      const c=changes[i],zone=passages.order.indexOf(i)
+      c.gates=dungeons.filter(d=>passages.zone(d)===zone).map(d=>d.id)
+      pins.push({...place(i,...c.spot),fair:'repair'})
+      // Leave the north/south avenue open between the two festival poles.
+      const [u,v]=[[0,-1.15],[0,-1.16],[0,-1.2],null,[0,-1.18],[0,-1.12],[0,-1.14],[0,3.98]][i]
+      pins.push({...place(i,u,v),fair:'bunting'})
+    }
+    wildlife.install()
+  }
+  function load(){
+    p.calendar??={seconds:60,keepsakes:{},sightings:{}}
+    celebration=null
+    wildlife.reset()
+  }
+  function stamp(){
+    const h=Math.floor(hour()),m=Math.floor(hour()*6)%6
+    return today().name+' '+(day()%3+1)+' · '+(h%12||12)+':'+m+'0 '+(h<12?'am':'pm')
+  }
+  function hud(){
+    const el=$('dateHud')
+    el.hidden=!!delve||!!inside
+    if(!el.hidden)$text('dateHud',stamp()+(fair()?' · '+today().fair:''))
+  }
+  function tick(dt){
+    const before=day()
+    p.calendar.seconds+=dt
+    if(day()!==before&&fair()&&!delve&&!inside)note(today().fair+' · Visit a town today')
+    if(celebration&&(celebration.left-=dt)<=0)celebration=null
+  }
+  function visit(dt){wildlife.update(dt)}
+  function stage(i){
+    const c=changes[i]
+    if(!c)return 0
+    const n=c.gates.filter(id=>p.clears[id]).length
+    if(!n)return 0
+    // Emberleaf has just one local dungeon. Its honey harvest also
+    // depends on the player bringing the guardian oak back to life.
+    return c.gates.length===1?(p.side[1]===3?2:1):Math.min(2,n)
+  }
+  function resting(o){
+    const h=hour()
+    if(fair()&&h>=18&&h<23)return false
+    if(o.imgName==='sentry')return h>=7&&h<12
+    if(o.imgName==='baker'||o.imgName==='angler')return h>=19&&h<24||h<4
+    return h>=21||h<6
+  }
+  function breakTime(o){
+    const work=hour()<12?o.next===1:o.next===0
+    return (work?5:1.8)+(o.i+o.slot)%3
+  }
+  function call(o){
+    if(fair()&&hour()>=17&&hour()<23)return ['Petals ready?','Fireflies!','Come eat!','Stars up!'][season()]
+    if(resting(o))return o.imgName==='sentry'?'Off duty.':'Sleep well.'
+    if(hour()<9)return 'Morning!'
+  }
+  function story(o){
+    const s=stage(o.i)
+    // Let the host remember a shared moment on a later day. Recovery news
+    // stays with the other neighbor and in the calendar.
+    const host=Object.values(p.calendar.keepsakes).filter(k=>k.town===o.i&&k.slot===o.slot&&k.day<day())
+      .sort((a,b)=>b.day-a.day)[0]
+    if(host){
+      const line=[
+        'I found one of your petals in my boot on the way home. I tucked it into a letter for my sister.',
+        'One of those fireflies followed me home. For three nights it slept on my windowsill.',
+        'Remember the loaf we shared? I saved a little of the dough. Every batch since then has a bit of that supper in it.',
+        'Your star caught on the chimney. I left it there. Now I can spot my roof all the way from the town gate.'
+      ][Math.floor(host.day/3)%4]
+      return '<br><br>'+line
+    }
+    if(s)return '<br><br>'+changes[o.i].lines[s-1]
+    if(night()&&o.imgName==='sentry')return '<br><br>My turn to watch the pass. You get some sleep.'
+    if(resting(o))return '<br><br>Just closing up. Stay a moment if you like.'
+    return ''
+  }
+  function invite(o){
+    if(!fair())return
+    const button=document.createElement('button')
+    button.textContent=today().fair
+    button.onclick=()=>festival(o.i,o)
+    panel.appendChild(button)
+  }
+  function festival(i,host){
+    if(!fair()||delve||inside||!changes[i]||passages.locked(at(towns[i])))return
+    if(!host&&location()!==i)return
+    const f=today(),key=season(),done=p.calendar.lastFair===day()
+    const neighbor=host||neighbors.find(o=>o.i===i)
+    show(f.fair,pic(neighbor.imgName,'portrait')+'<small>'+neighbor.name+' · '+towns[i][2]+'</small><p>'+
+      (done?f.memory:f.prompt)+'</p>'+(done?'<small>'+f.gift+' · Calendar</small>':'<button class="gold" id="joinFair">'+f.action+'</button>'))
+    if(done)return
+    $('joinFair').onclick=()=>{
+      if(p.calendar.lastFair===day()||!fair()||key!==season())return
+      p.calendar.lastFair=day()
+      p.calendar.keepsakes[key]??={town:i,year:1+Math.floor(day()/12),day:day(),slot:neighbor.slot}
+      celebration={i,key,x:p.x,y:p.y,left:7}
+      resume();sound.fx('quest',1,0,.55);note(f.gift+' · Calendar')
+    }
+  }
+  function tap(q){
+    if(!fair())return false
+    const s=pins.find(o=>o.fair==='bunting'&&Math.abs(o.x-q.x)<126&&
+      Math.abs(projectedY(q.x,q.y)-projectedY(o.x,o.y)+88)<35)
+    if(!s||passages.deny(s))return !!s
+    if(location()===s.i)festival(s.i)
+    else headFor(at(towns[s.i]),()=>festival(s.i))
+    return true
+  }
+  function skip(mode){
+    if(location()<0||delve||inside||downed||surface(p)!=='land')return
+    let d=day()
+    if(mode==='festival')d+=3-d%3
+    else if(mode==='morning'||p.calendar.seconds%dayLength>=390)d++
+    p.calendar.seconds=d*dayLength+(mode==='evening'?390:60)
+    celebration=null
+    resume()
+    note(stamp()+(fair()?' · '+today().fair:''))
+  }
+  function open(){
+    if(delve||downed)return
+    const i=location(),t=today(),local=i>=0&&!inside&&surface(p)==='land'
+    const weather=fair()?t.fair+' today':seasons[(season()+1)%4].fair+' in '+(3-day()%3)+(day()%3===2?' day':' days')
+    const visit=local&&fair()?'<button class="gold" id="fairHere">'+(p.calendar.lastFair===day()?'Remember '+t.fair:'Join '+t.fair)+'</button>':''
+    const s=stage(i),c=changes[i]
+    const news=!c?'':`<div class="entry"><h2>${towns[i][2]}</h2><p>${s?c.lines[s-1]:'Clear a local dungeon to help the town rebuild.'}</p>
+      <small>${c.gates.map(id=>(p.clears[id]?'✓ ':'')+(isFound(id)?dungeons[id].name:'Unknown ruin')).join(' · ')}
+      ${c.gates.length===1?' · '+(p.side[1]===3?'✓ ':'')+'Restore the guardian oak':''}</small></div>`
+    show('Calendar',`<div class="season-strip">${seasons.map((v,k)=>'<div class="'+(k===season()?'current':'')+'" style="--tone:'+v.color+'"><canvas width="26" height="21"></canvas>'+v.name+'</div>').join('')}</div>
+      <h2>Year ${1+Math.floor(day()/12)} · ${stamp()}</h2>
+      <p>${weather}</p>${visit}
+      <p>${local?'Rest in town to pass time.':'Visit a town to rest or join a festival.'}</p>
+      ${local?'<button data-wait="evening">Next dusk</button><button data-wait="morning">Next morning</button><button data-wait="festival">Next festival</button>':''}
+      <div class="entry"><small>Each day lasts 12 minutes of play. Each season lasts three days. Towns celebrate on the first day.</small></div>
+      <button id="memories">Keepsakes</button><button id="wildbook">Wildlife</button>${news}`)
+    panel.classList.add('calendar')
+    panel.querySelectorAll('canvas').forEach((el,k)=>badge(el.getContext('2d'),k))
+    panel.querySelectorAll('[data-wait]').forEach(btn=>btn.onclick=()=>skip(btn.dataset.wait))
+    if(visit)$('fairHere').onclick=()=>festival(i)
+    $('memories').onclick=memories
+    $('wildbook').onclick=wildlife.book
+  }
+  function memories(){
+    show('Festival keepsakes',seasons.map((v,k)=>{
+      const visit=p.calendar.keepsakes[k]
+      const friend=visit&&neighbors.find(o=>o.i===visit.town&&o.slot===visit.slot)
+      return '<div class="entry"><h2>'+v.fair+'</h2><small>'+v.name+' · '+(visit?v.gift+' · '+towns[visit.town][2]+(friend?' with '+friend.name:'')+' · Year '+visit.year:'Join the celebration on day one')+'</small>'+(visit?'<p>'+v.memory+'</p>':'')+'</div>'
+    }).join(''),'almanac.open()')
+    panel.classList.add('calendar')
+  }
+
+  // All art uses the same three-pixel world scale as the village sprites.
+  const {round,sin,cos,abs}=Math
+  const ink='#432537',bark='#934432',oak='#df8645',cream='#fff0ad',leaf='#438140',jade='#8ad75b'
+  function rect(g,x,y,w,h,c){
+    g.fillStyle=c;g.fillRect(round(x),round(y),w,h)
+  }
+  function dot(x,y,w,h,c){rect(ctx,x,y,w,h,c)}
+  function flower(x,y,c){
+    dot(x-3,y-1,7,3,ink);dot(x-1,y-3,3,7,ink)
+    dot(x-2,y-1,5,3,c);dot(x-1,y-2,3,5,c);dot(x,y,2,2,'#ffd34a')
+  }
+  function badge(g,k){
+    const b=(...args)=>rect(g,...args),c=seasons[k].color
+    if(k===0){
+      b(12,7,2,13,leaf);b(8,14,5,3,jade);b(14,13,4,2,jade)
+      for(let j=0;j<5;j++){
+        const x=10+5*cos(j*1.257),y=6+5*sin(j*1.257)
+        b(x,y,6,6,'#a2405f');b(x,y,5,5,c);b(x+1,y,3,1,'#fff4ee')
+      }
+      b(11,7,5,5,'#f58a37');b(11,7,4,4,cream)
+    }else if(k===1){
+      b(9,1,8,5,oak);b(10,2,6,3,ink);b(6,5,14,12,'#277b89')
+      b(7,6,12,10,c);b(10,6,5,10,'#fbffca')
+      for(const y of [4,16]){b(5,y,16,3,bark);b(6,y,14,1,cream)}
+    }else if(k===2){
+      for(const j of [-1,0,1])for(let i=0;i<17;i++){
+        const x=13+j*(2+i*.33)
+        b(x,19-i,1,1,oak)
+        if(i>=5&&i%3===2){b(x-2,18-i,4,3,c);b(x-2,18-i,2,1,cream)}
+      }
+      b(9,14,9,3,'#bd394b');b(12,14,3,2,'#ffbe40')
+    }else for(let j=-9;j<=9;j++){
+      const w=abs(j)<2?9:abs(j)<5?5:2
+      b(13-w,j+10,2*w+1,1,c);b(12,j+10,2,1,cream)
+      if(abs(j)<3)b(10,j+10,6,1,'#fff')
+    }
+  }
+  function collect(items,visible){
+    for(const o of pins){
+      if(!visible(o.x,o.y))continue
+      if(o.fair==='repair'?stage(o.i):fair())items.push(o)
+    }
+  }
+  function bunting(t){
+    const k=season(),color=today().color
+    for(const x of [-35,35]){
+      dot(x-4,-2,10,4,'#45273555')
+      dot(x-2,-44,5,45,ink);dot(x-1,-43,3,43,bark);dot(x-1,-43,1,40,oak)
+      for(const y of [-41,-36,-9,-4])dot(x-2,y,5,2,'#ffcd66')
+      dot(x-3,-45,7,4,ink);dot(x-2,-46,5,4,color);dot(x-1,-46,2,2,cream)
+      for(let j=0;j<14;j++){
+        const u=x+round(sin(t*3+j*.43)*1.5)
+        dot(u-3,-34+j,6,1,j%6===1?cream:color)
+        dot(u+2,-34+j,1,1,bark)
+      }
+    }
+    for(let x=-35;x<=35;x++){
+      const y=-39+8*(1-(x/35)**2)
+      dot(x,y,1,2,ink);dot(x,y,1,1,cream)
+      if(x%10!==0)continue
+      const v=y+3+sin(t*2+x)*.7
+      if(k===0)flower(x,v+2,x%20?color:'#fff3f8')
+      if(k===1){
+        dot(x-3,v-1,7,9,ink);dot(x-2,v,5,6,x%20?color:'#ff934f')
+        dot(x-1,v,2,6,cream);dot(x,v+7,1,3,oak)
+        glow(x,v+2,8,color+'99')
+      }
+      if(k===2)for(let j=0;j<7;j++){
+        const w=4-Math.floor(j/2)
+        dot(x-w,v+j,w*2,1,j===0?cream:x%20?color:'#be3936')
+      }
+      if(k===3){
+        dot(x-4,v+2,9,2,color);dot(x-1,v-1,2,8,color);dot(x-2,v+1,5,4,cream)
+      }
+    }
+  }
+  function repair(i,s,t){
+    const c=changes[i].work
+    const crate=(x,y)=>{
+      dot(x-8,y-11,17,12,ink);dot(x-7,y-10,15,9,bark)
+      for(let j=0;j<3;j++)dot(x-7,y-10+j*3,15,2,oak)
+      for(const u of [-6,5])dot(x+u,y-10,2,9,'#753636')
+    }
+    if(c==='garden'||c==='roses'){
+      if(c==='roses'){
+        for(let x=-21;x<=21;x+=7)dot(x,-17,2,17,bark)
+        for(const y of [-16,-11,-6])dot(-21,y,44,2,oak)
+      }
+      for(let j=-3;j<=3;j++){
+        const x=j*6,y=c==='garden'?-5+j%2:-10+sin(j*5)*3
+        dot(x-2,y,4,6,leaf);dot(x-3,y,3,2,jade);dot(x+1,y-1,3,2,'#b6ed74')
+        if(s===2||c==='roses'&&!j)flower(x,y-2,j%2?'#ff7295':'#fff3be')
+      }
+    }else if(c==='fish'){
+      for(const x of [-15,15]){dot(x,-17,3,17,ink);dot(x,-16,2,15,oak)}
+      for(let x=-14;x<=16;x++){
+        const y=-17+4*(1-(x/16)**2)
+        dot(x,y,1,2,bark)
+        for(let j=2;j<11;j++)if((j+x)%5===0||(j-x)%5===0)dot(x,y+j,1,1,cream)
+      }
+      if(s===2)for(const x of [-10,-1,9]){
+        const y=-11+cos(x)*2
+        dot(x-2,y,5,10,ink);dot(x-1,y,3,9,'#5ebcd0');dot(x-2,y+2,1,5,'#d1ffec')
+        dot(x-1,y+2,1,1,ink);dot(x-2,y+9,5,2,'#429cba')
+      }
+    }else if(c==='forge'){
+      for(let j=0;j<s;j++){
+        const x=j*17-8
+        dot(x-7,-11,15,12,ink)
+        for(let r=0;r<3;r++)dot(x-6,-10+r*4,13,3,'#7c849a')
+        dot(x-5,-8,11,9,'#812b3c');dot(x-4,-7,9,7,'#ff6d35')
+        for(let n=0;n<3;n++)dot(x-3+3*n,-5+sin(n+t*7)*2,2,4,cream)
+        glow(x,-4,16,'#ff942871')
+        for(let n=0;n<4;n++)dot(x+sin(n*16+t)*5,-11-(t*12+n*7)%16,1,2,'#ffc44c')
+      }
+    }else if(c==='hives'){
+      for(let j=0;j<s;j++){
+        const x=j*17
+        dot(x-7,-2,15,4,ink)
+        for(let n=0;n<5;n++){
+          const w=7-Math.floor(n*n*.25)
+          dot(x-w,-6-3*n,2*w+1,4,bark);dot(x-w+1,-6-3*n,2*w-1,2,'#ffbe43')
+        }
+        dot(x-2,-7,5,5,ink)
+        for(let n=0;n<3;n++){
+          const u=x+cos(t*3+n*4)*10,y=-14+5*sin(t*5+n)
+          dot(u,y,3,2,ink);dot(u+1,y,1,2,cream);dot(u,y-1,2,1,'#fff')
+        }
+      }
+      if(s===2){dot(-15,-7,7,8,bark);dot(-14,-6,5,5,'#ffb326');dot(-15,-8,7,2,cream)}
+    }else{
+      for(let j=0;j<s;j++){
+        const x=j*16
+        crate(x,0)
+        if(c==='grain'){
+          dot(x-5,-20,11,10,bark);dot(x-4,-19,9,8,'#edb351');dot(x-3,-22,7,4,cream)
+          dot(x-3,-17,2,4,cream);dot(x-3,-20,7,2,bark)
+        }else{
+          for(let r=0;r<3;r++){
+            dot(x-7,-15-r*4,15,5,ink);dot(x-6,-14-r*4,13,3,['#39dfc9','#f280a1','#fdc453','#a4b4ff'][r+j])
+            dot(x-5,-14-r*4,2,3,cream)
+          }
+        }
+      }
+    }
+  }
+  function draw(o,now){
+    ctx.save()
+    ctx.translate(round(o.x/T)*T,round(o.y/T)*T);ctx.scale(T,T)
+    const t=still.matches?0:now/1000
+    if(o.fair==='bunting'){
+      if(abs(p.x-o.x)<117&&o.y-p.y>0&&o.y-p.y<132)ctx.globalAlpha*=.4
+      bunting(t)
+    }else repair(o.i,stage(o.i),t)
+    ctx.restore()
+  }
+  // Tint the terrain and actors together, then relight windows, street
+  // lanterns and the player's immediate surroundings. HUD stays full contrast.
+  function light(items,now){
+    const h=hour(),dark=clamp(Math.min(h>=12?h-17:7-h,3)/3,0,1)
+    const sunset=Math.max(0,1-abs(h-18.45)*.68),sunrise=Math.max(0,1-abs(h-6.1)*.6)
+    if(!dark&&!sunset&&!sunrise)return
+    ctx.save();ctx.resetTransform()
+    if(sunset||sunrise){
+      ctx.globalAlpha=.24*sunset+.18*sunrise
+      ctx.fillStyle=sunset?'#ff732c':'#ffc486'
+      ctx.fillRect(0,0,canvas.width,canvas.height)
+    }
+    ctx.globalAlpha=dark*.53;ctx.fillStyle='#151547';ctx.fillRect(0,0,canvas.width,canvas.height)
+    ctx.globalAlpha=1
+    if(dark){
+      for(const o of items){
+        const lamp=o.img==='lantern',house=o.door&&o.img!=='keep'&&o.img!=='palace'
+        if(!(lamp||house||o.fair==='bunting'))continue
+        anchor(o)
+        const a=ctx.globalAlpha
+        ctx.globalAlpha*=dark
+        if(lamp){
+          const x=o.x+(o.flip?-13:13),y=o.y-o.h*.70
+          glow(x,y,106,'#ffb842b5');glow(x,y,25,'#fffbcad6')
+          ellipse(o.x,o.y,61,18,'#ffdb6330')
+        }else if(house){
+          for(const d of [-1,1]){
+            const x=o.x+d*o.h*.31,y=o.y-o.h*.26
+            glow(x,y,67,'#ffad3d86');glow(x,y,22,'#fff7b786')
+          }
+          glow(o.x,o.y-7,59,'#ff9c483b')
+        }else for(const d of [-1,1])glow(o.x+d*110,o.y-119,66,'#ffc14da8')
+        ctx.globalAlpha=a
+      }
+      anchor(p);ctx.globalAlpha=dark
+      glow(p.x,p.y-28,188,'#ffd47b4a')
+      glow(p.x,p.y-47,72,'#fff1bb32')
+    }
+    ctx.restore()
+  }
+  function sky(now){
+    const t=still.matches?0:now/1000,k=season()
+    if(fair()&&location()>=0){
+      for(let j=0;j<25;j++){
+        const x=p.x-W/2+(j*329+t*18)%W,y=p.y-focusY+(j*141+t*38)%H
+        if(k===1||k===3)sparkle(x,y,4+3*sin(t*3+j),k===1?'#ffef77':'#ddfcff')
+        else{ctx.fillStyle=k?'#ff9e36':'#ffbfd1';ctx.fillRect(x,y,7,5)}
+      }
+    }
+    if(!celebration||dist(celebration,p)>1100)return
+    const o=celebration
+    anchor(o)
+    const age=7-o.left,amount=still.matches?0:age
+    for(let j=0;j<30;j++){
+      const a=(amount*.25+j/30)%1,x=o.x+sin(j*49+amount*.9)*(65+a*312)
+      const y=o.y-(o.key===0||o.key===2?sin(a*Math.PI)*198:320*a)-8
+      if(o.key===1||o.key===3){
+        glow(x,y,25,seasons[o.key].color+'68');sparkle(x,y,7+sin(t*3+j)*3,cream)
+      }else{
+        ctx.fillStyle=seasons[o.key].color;ctx.fillRect(x,y,9,6)
+        ctx.fillStyle=cream;ctx.fillRect(x+4,y,4,3)
+      }
+    }
+    anchor(p)
+  }
+  return {install,load,hud,open,tick,visit,collect,draw,light,sky,invite,call,story,resting,breakTime,night,season,stage,tap}
+})()
+
+// Wildlife shares the scenery depth sort, never the combat or navigation lists.
+const wildlife=(()=>{
+  const species={
+    hare:['Meadow hare','Watch the grass beside a road during the day.'],
+    deer:['Copper deer','Look along the edges of the woods in daylight.'],
+    finch:['Sun finch','Flocks follow the road from dawn to dusk.'],
+    fox:['Brush fox','Quiet roads are good hunting grounds at night.'],
+    owl:['Moon owl','Look above the treetops after dark.'],
+    fish:['Silver trout','Watch the open water around a lake pier.'],
+    moth:['Lantern moth','Small lights drift over the meadows after dark.']
+  }
+  const groups=[],active=[],still=matchMedia('(prefers-reduced-motion: reduce)')
+  const {round,sin,cos,abs}=Math
+  let lastX,lastY
+  function install(){
+    // Sample both verges. Ground animals need a clear, nearly level
+    // stretch where they can bolt away from an approaching hero.
+    const random=randomStream(63892)
+    let n=0
+    for(const road of roads)for(let j=1;j<road.length;j++){
+      const [x,y]=road[j-1],[u,v]=road[j],length=Math.hypot(u-x,v-y)
+      if(length<210)continue
+      const dx=(u-x)/length,dy=(v-y)/length
+      for(let a=165;a<length;a+=485+random()*215){
+        const d=(random()<.5?-1:1)*(126+random()*55)
+        const o={x:x+a*dx-dy*d,y:y+a*dy+dx*d}
+        if(currentDistrict(o)>=0||towns.some(t=>dist(o,at(t))<590))continue
+        const id=n++,seed=random()*6.28
+        const end={x:o.x-dy*d*.37+dx*102,y:o.y+dx*d*.37+dy*102}
+        const dry=clearLine(o,end)&&[0,.25,.5,.75,1].every(k=>{
+          const px=o.x+(end.x-o.x)*k,py=o.y+(end.y-o.y)*k
+          return !overWater(px,py)&&abs(relief.z(px,py)-relief.z(o.x,o.y))<22
+        })
+        if(dry&&id%3!==2){
+          const z=region(o.x,o.y)
+          const wild=z===2||z===5||id%3===1?'deer':'hare'
+          groups.push({...o,dx:end.x-o.x,dy:end.y-o.y,seed,day:wild,night:'fox'})
+        }else{
+          groups.push({...o,dx:160,dy:54,seed,day:'finch',night:id%2?'owl':'moth',air:true})
+        }
+      }
+    }
+    groups.push({x:4150,y:13360,dx:98,dy:44,seed:1.1,day:'fish',night:'fish'})
+    for(const lake of relief.lakes)for(const dir of [-1,1]){
+      const x=lake.x+dir*lake.w*.55,y=lake.y-lake.h*.33
+      groups.push({x,y,dx:dir*45,dy:58,seed:random()*6.28,day:'fish',night:'fish'})
+    }
+  }
+  function reset(){
+    lastX=lastY=Infinity
+    active.length=0
+    for(const o of groups)o.item=o.wild=null
+  }
+  function update(dt){
+    if(abs(p.x-lastX)+abs(p.y-lastY)>345){
+      lastX=p.x;lastY=p.y;active.length=0
+      for(const o of groups)if(abs(o.x-p.x)<3900&&abs(o.y-p.y)<3400)active.push(o)
+    }
+    const dark=almanac.night()
+    for(const o of active){
+      const wild=dark?o.night:o.day
+      if(o.wild!==wild){
+        o.wild=wild;o.flight=0;o.u=0;o.item=null;o.left=false
+      }
+      if(abs(o.x-p.x)>2200||abs(o.y-p.y)>2400)continue
+      const space=dist(p,o)
+      if(!still.matches){
+        o.flight=clamp(o.flight+dt*(space<218?1.5:-.38),0,1)
+        o.u+=dt
+      }
+      const a=o.u+o.seed,flight=o.flight
+      const run=wild==='fish'? .5+.46*sin(a):o.air? .5+.65*sin(a*.63)+flight:.14+.14*sin(a)+flight*.68
+      const x=o.x+o.dx*run,y=o.y+o.dy*run
+      o.hide=!o.air&&(wild==='fish'?!overWater(x,y):overWater(x,y))
+      if(o.item&&abs(x-o.item.x)>.01)o.left=x<o.item.x
+      o.item={wild,x,y,left:o.left,a,flight}
+    }
+  }
+  function collect(items,visible){
+    for(const o of active)if(!o.hide&&o.item&&visible(o.item.x,o.item.y))items.push(o.item)
+  }
+  const edge='#422743',white='#fff0d2',gold='#ffb542'
+  function b(x,y,w,h,c){
+    ctx.fillStyle=c;ctx.fillRect(round(x),round(y),w,h)
+  }
+  function body(x,y,w,h,c){
+    b(x+1,y,w-2,h,edge);b(x,y+1,w,h-2,edge);b(x+1,y+1,w-2,h-2,c)
+  }
+  function animal(o){
+    const fast=o.flight>.02&&o.flight<.99
+    const walk=fast?round(2*sin(o.a*19)):0
+    const hop=o.wild==='hare'
+    const fox=o.wild==='fox'
+    const fur=hop?'#e1b281':fox?'#e5682c':'#c1793e'
+    ctx.translate(0,hop&&fast?-abs(walk)*2:0)
+    if(fox){
+      const y=round(sin(o.a*4))
+      for(let j=0;j<9;j++){
+        const v=-6-j*.7+y
+        b(-7-j,v,2,6,edge);b(-7-j,v+1,2,4,j>=6?white:fur)
+      }
+    }else body(hop?-8:-10,hop?-6:-13,5,5,white)
+    const h=hop?7:fox?10:16,w=hop?6:9
+    for(const j of [-1,1]){
+      b(j*(w-2)+j*walk,-h+5,3,h-4,edge)
+      b(j*(w-2)+j*walk+1,-h+6,1,h-6,fur)
+    }
+    body(-w,-h,2*w,hop?7:9,fur)
+    b(-w+3,-h+1,w-2,1,hop?white:'#ffbf74')
+    b(-2,-h+6,w,2,white)
+    if(!fox&&!hop){
+      for(const x of [-6,-2,2])b(x,-h+3,2,1,white)
+      body(4,-22,6,11,fur)
+    }
+    ctx.translate(w-1,hop?-10:fox?-14:-24)
+    if(!hop&&!fox){
+      for(const x of [-3,3]){
+        b(x,-6,1,8,edge);b(x-2,-5,3,1,edge);b(x-2,-7,1,3,edge)
+      }
+    }
+    for(const x of [-3,2]){
+      const k=hop?8:4
+      b(x,-k+1,3,k,edge);b(x+1,-k+2,1,k-1,hop?'#fb9999':fur)
+    }
+    body(-4,0,10,8,fur);b(1,4,5,3,white);b(5,4,2,2,edge);b(2,2,1,2,edge)
+  }
+  function draw(o){
+    const T=tileUnit,{wild,a}=o
+    const bird=wild==='owl'||wild==='finch'
+    const air=bird||wild==='moth'
+    const hop=air?round(22+6*sin(a*2)+o.flight*19):0
+    if(wild!=='fish'&&wild!=='moth')groundShadow(o.x,o.y,bird?14:wild==='deer'?28:19)
+    ctx.save();ctx.translate(round(o.x/T)*T,round(o.y/T)*T);ctx.scale(o.left?-T:T,T)
+    if(wild==='fish'){
+      const k=Math.max(0,sin(a*2.4))**4
+      b(-7,0,12,1,'#b1ffff');b(1,2,7,1,'#89ecfa')
+      if(k>.02){
+        body(-3,-4-k*10,8,5,'#59d6d9');b(-6,-4-k*10,4,4,'#325183')
+        b(-1,-2-k*10,4,2,white);b(2,-3-k*10,1,1,edge)
+        for(let j=-1;j<=1;j+=2)b(6*j,-k*6,2,2,'#d3ffff')
+      }
+    }else if(wild==='moth'){
+      for(let j=0;j<6;j++){
+        const x=sin(a*1.7+j*4)*13,y=-hop+sin(a*2+j)*10
+        glow(x,y,8,'#fff46787');b(x,y,2,2,'#feff98')
+      }
+    }else if(bird){
+      const owl=wild==='owl'
+      for(let j=0;j<(owl?1:3);j++){
+        ctx.save();ctx.translate(-j*13,-hop+(j===1?-9:0))
+        const flap=sin(a*(owl?6:12)+j)
+        if(owl){
+          body(-5,-7,11,12,'#ab837f');body(-5,-9,11,8,white)
+          for(const x of [-3,2]){b(x,-6,3,3,edge);b(x,-6,1,1,gold)}
+          b(0,-3,2,2,gold)
+        }else{
+          body(-4,-4,9,6,'#faaf46');b(5,-2,2,1,edge);b(2,-3,1,1,edge)
+        }
+        for(const side of [-1,1])for(let k=0;k<(owl?10:6);k++){
+          const x=side*(k+(owl?5:1)),y=round(k*flap)-3
+          b(x,y,1,owl?6:4,edge);b(x,y+1,1,owl?4:2,owl?'#dac2aa':'#578dbb')
+        }
+        ctx.restore()
+      }
+    }else animal(o)
+    ctx.restore()
+    // Only record animals whose sprites actually enter the camera frame.
+    if(!p.calendar.sightings[wild]){
+      const pt=ctx.getTransform().transformPoint({x:o.x,y:o.y-hop*T})
+      if(pt.x>0&&pt.x<canvas.width&&pt.y>0&&pt.y<canvas.height)
+        p.calendar.sightings[wild]=mapLocation(o)
+    }
+  }
+  function book(){
+    const pages=Object.entries(species).map(([id,[name,tip]])=>{
+      const seen=p.calendar.sightings[id]
+      return '<div class="entry"><h2>'+name+'</h2><small>'+(seen?'First seen · '+seen:tip)+'</small></div>'
+    })
+    show('Wildlife · '+Object.keys(p.calendar.sightings).length+' / '+pages.length,pages.join(''),'almanac.open()')
+    panel.classList.add('calendar')
+  }
+  return {install,reset,update,collect,draw,book}
+})()
+
 // Two people share a small piece of each town. Either can introduce the
 // project. The other finishes it in person, even if the hero visits years later.
 const neighborhood=(()=>{
@@ -17283,13 +17888,17 @@ const neighborhood=(()=>{
         o.left=p.x<o.x
         continue
       }
+      // Finish the current stretch before returning home. Keep every
+      // waypoint on the same surveyed lanes, even after skipping time.
+      const resting=almanac.resting(o)
+      if(resting&&dist(o,o.home)<1){o.walking=false;o.next=1;continue}
       if((o.pause-=dt)>0)continue
       const next=o.path[o.next],d=dist(o,next)
       const step=dt*(o.species?84:o.slot?48:58)
       if(d<=step){
         Object.assign(o,next)
         o.walking=false
-        o.pause=2.8+(o.i+o.next+o.slot)%4
+        o.pause=resting?0:almanac.breakTime(o)
         o.next=(o.next+1)%o.path.length
       }else{
         o.walking=true
@@ -17336,7 +17945,7 @@ const neighborhood=(()=>{
     const other=mate(o),name=t.pair[other.slot][1]
     bubble=null;quiet=8
     r.met[o.slot]++
-    const intro=line(o,r)
+    const intro=line(o,r)+almanac.story(o)
     function display(text,controls=''){
       show(person[1]+' · '+person[2],pic(o.imgName,'portrait')+'<small>'+towns[i][2]+'</small><p>'+text+'</p>'+controls)
       panel.classList.add('neighbor-talk')
@@ -17388,6 +17997,7 @@ const neighborhood=(()=>{
         display('The first snow? I’d better find that other mitten. He’s grown a foot since he left, but his hands are still smaller than mine.')
       }
     }
+    almanac.invite(o)
     if(o.speech){
       panel.insertAdjacentHTML('beforeend','<button id="localTip">Local tip</button>')
       $('localTip').onclick=()=>display(o.speech)
@@ -17454,7 +18064,7 @@ const neighborhood=(()=>{
     if(dist(o,p)>340)return
     const person=townsfolk[o.i].pair[o.slot]
     anchor(o)
-    signText(o.x,o.y-103,person[familiar(o)?6:5])
+    signText(o.x,o.y-103,almanac.call(o)||person[familiar(o)?6:5])
   }
   function critter(o,t,box){
     const bird=o.species==='gull'||o.species==='hen',dog=o.species==='dog'
@@ -20575,6 +21185,7 @@ window.onkeydown=e=>{
     if(k==='i')inventory()
     if(k==='r')relicBag()
     if(k==='j')journal()
+    if(k==='c'&&!delve)almanac.open()
     if(k==='h')hero()
     if(k==='k')tree()
   }
@@ -20628,7 +21239,7 @@ canvas.onpointerdown=e=>{
   }
   const ward=ruins.findIndex((r,i)=>!p.expedition.ruins.includes(i)&&dist(at(r),point)<100)
   if(ward>=0)return headFor(freePosition(at(ruins[ward])),()=>{if(ruinAt()===ward)ruinPanel(ward)})
-  if(!neighborhood.tap(point)&&!monuments.tap(point))headFor(point)
+  if(!almanac.tap(point)&&!neighborhood.tap(point)&&!monuments.tap(point))headFor(point)
 }
 setInterval(save,3000);window.onpagehide=()=>downed?finishDefeat():save()
 boot().catch(e=>{titleControls.textContent='Loading failed. Please refresh.';console.error(e)})

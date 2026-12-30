@@ -172,13 +172,17 @@ const neighborhood=(()=>{
         o.left=p.x<o.x
         continue
       }
+      // Finish the current stretch before returning home. Keep every
+      // waypoint on the same surveyed lanes, even after skipping time.
+      const resting=almanac.resting(o)
+      if(resting&&dist(o,o.home)<1){o.walking=false;o.next=1;continue}
       if((o.pause-=dt)>0)continue
       const next=o.path[o.next],d=dist(o,next)
       const step=dt*(o.species?84:o.slot?48:58)
       if(d<=step){
         Object.assign(o,next)
         o.walking=false
-        o.pause=2.8+(o.i+o.next+o.slot)%4
+        o.pause=resting?0:almanac.breakTime(o)
         o.next=(o.next+1)%o.path.length
       }else{
         o.walking=true
@@ -225,7 +229,7 @@ const neighborhood=(()=>{
     const other=mate(o),name=t.pair[other.slot][1]
     bubble=null;quiet=8
     r.met[o.slot]++
-    const intro=line(o,r)
+    const intro=line(o,r)+almanac.story(o)
     function display(text,controls=''){
       show(person[1]+' · '+person[2],pic(o.imgName,'portrait')+'<small>'+towns[i][2]+'</small><p>'+text+'</p>'+controls)
       panel.classList.add('neighbor-talk')
@@ -277,6 +281,7 @@ const neighborhood=(()=>{
         display('The first snow? I’d better find that other mitten. He’s grown a foot since he left, but his hands are still smaller than mine.')
       }
     }
+    almanac.invite(o)
     if(o.speech){
       panel.insertAdjacentHTML('beforeend','<button id="localTip">Local tip</button>')
       $('localTip').onclick=()=>display(o.speech)
@@ -343,7 +348,7 @@ const neighborhood=(()=>{
     if(dist(o,p)>340)return
     const person=townsfolk[o.i].pair[o.slot]
     anchor(o)
-    signText(o.x,o.y-103,person[familiar(o)?6:5])
+    signText(o.x,o.y-103,almanac.call(o)||person[familiar(o)?6:5])
   }
   function critter(o,t,box){
     const bird=o.species==='gull'||o.species==='hen',dog=o.species==='dog'
