@@ -29,9 +29,9 @@ No reflected hits, relic on-hit effects, or separate player guardian/keeper stri
 **Foes:** 20 overworld kinds, 20 dungeons by role, 7 guardians and 8 keepers have proposed affinities in `affinity.js`. The seven named bosses match the roadmap table. Theme hazards map to Water, Fire, Nature, Light, Earth or Neutral; slows, pulls, heals and shields are exempt. Falls and pits, the flood, and the Demon Lord finale stay immutable.
 
 **Decisions needed**
-1. Backstab and Smoke Bomb deal a Shadow-tagged strike and also poison. Proposed: strike Shadow, poison tick Nature (a separate status).
-2. Ranger basics: Neutral (arrow) by default, or Nature as path default?
-3. Guardians: body kind says Neutral (wolf) but the guardian is Earth. Proposed: guardian affinity overrides body kind.
+1. **Decided:** Backstab and Smoke Bomb deal Shadow; their poison tick is Nature, a separate status.
+2. **Decided:** Ranger basic attacks stay Neutral. Nature only through Entangle or a future infusion.
+3. Guardians: a guardian's own element overrides its body type (Amberclaw looks like a wolf but is Earth). Proposed; awaiting confirmation.
 4. Demon Lord's Eclipse cycles six patterns. Proposed: every pattern Neutral so the finale stays single-element.
 5. Cave bat and slime: give them affinities (Shadow, Water) or exempt them.
 
