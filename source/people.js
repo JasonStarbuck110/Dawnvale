@@ -204,6 +204,117 @@ const people=(()=>{
   // ---- Richer cast: 31 x 36 pixels with lit, rounded forms -----------------
   // Light comes from the upper left. Every rounded part is a shaded blob with
   // five tones, so heads, sleeves and hair read as solid shapes.
+
+  // Taller, 4-head proportions: small head, narrow waist, real limbs. 24x44.
+  function paintTall(spec,pose=0){
+    const [hairName,coatName,trimName,skinId,style,hat,item,beard]=spec
+    const H=palette[hairName],C=palette[coatName],T=palette[trimName],S=skin[skinId]
+    const {gold:G,leather:L,steel:M}=palette
+    const walk=pose===1||pose===2,blink=pose===3
+    const width=26,height=46,px=Array.from({length:height},()=>Array(width))
+    const put=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(c&&x>=0&&y>=0&&x<width&&y<height)px[y][x]=c}
+    const rect=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)put(x+i,y+j,c)}
+    const R=(t)=>Math.max(0,Math.min(4,t))
+    // shaded rows: [halfwidth per row], light from the left
+    function body(top,cx,halves,ramp,lift=0){
+      halves.forEach((h,j)=>{const x0=Math.round(cx-h),x1=Math.round(cx+h)
+        for(let x=x0;x<=x1;x++){const t=x===x0?3:x===x0+1?2.6:x>=x1?0.6:x>=x1-1?1.4:2
+          put(x,top+j,ramp[R(Math.round(t+lift))])}})
+    }
+    const cx=13,bob=walk?(pose===1?1:0):0
+    const robe=['sunStaff','crystal','gem','bell'].includes(item)||hat==='veil'||hat==='snow'
+    const armor=coatName==='steel',apron=['grain','coins','basket','mug','flowers'].includes(item)
+    const cape=['sword','bow','rapier','spear','scroll'].includes(item)
+    // cape behind
+    if(cape)body(17+bob,cx,[5,5,6,6,6,7,7,7,8,8,8,8,8,8],T,-1)
+    // legs
+    const stride=walk?(pose===1?2:-2):0
+    if(!robe){
+      for(const s of [-1,1]){
+        const lead=s*stride>0?-1:0,x=cx+s*2.5-1,top=31+bob
+        body(top,x+1,[1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2].slice(0,9+lead),C,-1)
+        rect(x-.5,top+9+lead,4,1,L[2])
+        body(top+9+lead,x+1.5,[1.6,1.8,2,2],L,0)
+        rect(x-1,top+12+lead,5,1,L[0])
+      }
+    }else{
+      body(28+bob,cx,[4,4.5,5,5.5,6,6.5,7,7.5,7.8,8,8.2,8.5,8.5,8.5],C,0)
+      rect(cx-8,41,17,1,C[0]);rect(cx-5,42,4,1,L[1]);rect(cx+1,42,4,1,L[1]);rect(cx-5,43,10,1,L[0])
+      for(let j=30;j<41;j+=3)put(cx+((j%2)?2:-3),j+bob,C[1])
+    }
+    // torso
+    const tw=armor?[5.5,6,6,5.5,5,4.5,4,4,4.2,4.5,4.8]:[5,5.5,5.5,5,4.5,4,3.8,3.8,4,4.3,4.6]
+    body(16+bob,cx,tw,C,0)
+    if(apron)body(22+bob,cx,[3.5,3.5,3.8,4,4.2,4.4,4.6,4.8],['#8a7a62','#b8a584','#d9ccaa','#efe6c8','#fff6dc'],0)
+    // belt
+    rect(cx-4,26+bob,9,2,L[2]);rect(cx-4,26+bob,9,1,L[3]);rect(cx-1,26+bob,3,2,G[3]);put(cx,26+bob,G[4])
+    // trim: collar / hem
+    rect(cx-2,16+bob,5,1,T[3]);rect(cx-1,17+bob,3,1,T[2])
+    if(armor){rect(cx-7,16+bob,4,2,M[3]);rect(cx+3,16+bob,4,2,M[1]);put(cx-7,16+bob,M[4])}
+    // arms hang free, swinging
+    for(const s of [-1,1]){
+      const sw=walk?(s*stride>0?1:-1):0,x=cx+s*(armor?7:6)-(s<0?1:0)+(s<0?0:-0)
+      const ah=[1,1,1,1,1,1,1,1,1,1,1]
+      body(17+bob+sw,x+.5,ah.map(()=>1),C,s<0?0:-1)
+      rect(x-.5,28+bob+sw,2,1,T[2]);rect(x-.5,29+bob+sw,2,2,S[2]);put(x-.5,29+bob+sw,S[3])
+    }
+    // neck + head
+    rect(cx-1,14+bob,3,2,S[1])
+    const hy=8+bob
+    body(hy-6,cx,[3.5,5,5.5,5.8,6,6,6,6,5.8,5.5,5,4.2,3],S,0)
+    // ears
+    put(cx-6,hy+1,S[2]);put(cx+6,hy+1,S[1])
+    // eyes
+    if(!(style==='cowl'))for(const s of [-1,1]){const ex=cx+s*2.5-(s<0?1:0)
+      if(blink){rect(ex,hy+1,2,1,'#3a2a2a')}
+      else{rect(ex,hy,2,2,'#fdfdfd');rect(ex+(s<0?1:0),hy,1,2,'#3b2a5a');put(ex+(s<0?1:0),hy,'#1a1030')}
+    }
+    rect(cx-1,hy+4,3,1,S[0]);
+    // blush/nose
+    put(cx,hy+2,S[3]);
+    // hair
+    const hairBack=['waves','braid','curls','wild','long'].includes(style)||beard==='x'
+    // hair mass: top cap
+    body(hy-7,cx,[3.5,5.5,6.5,7,7,6.6],H,0)
+    rect(cx-6,hy-1,2,3,H[2]);rect(cx+5,hy-1,2,3,H[1])        // sideburns
+    if(style==='sweep')rect(cx-5,hy-3,7,1,H[3])
+    if(style==='curls'||style==='wild'){for(const [dx,dy] of [[-6,-3],[6,-3],[-7,0],[7,0],[0,-8]])body(hy+dy-1,cx+dx,[1,1.5,1.5,1],H,1)}
+    if(['waves','long','braid'].includes(style)){
+      body(hy-2,cx-6.5,[1,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5],H,0)
+      body(hy-2,cx+6.5,[1,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5],H,-1)
+    }
+    // beard
+    if(beard==='beard')body(hy+3,cx,[5,5,4.5,4,3.5,3,2],H,0)
+    if(beard==='moustache')rect(cx-3,hy+3,7,1,H[1])
+    // hats
+    const hatH=(ramp)=>body(hy-9,cx,[3,5,6.5,7.2,7.5,7.2],ramp,0)
+    if(hat==='crown'||hat==='diadem'||hat==='circlet'){rect(cx-5,hy-6,11,2,G[3]);for(const d of[-4,0,4])rect(cx+d,hy-8,2,2,G[4]);put(cx,hy-6,'#d33')}
+    else if(hat==='road'||hat==='straw'){body(hy-9,cx,[3,5,6.5,7,7],G,1);rect(cx-10,hy-5,21,2,G[3]);rect(cx-10,hy-4,21,1,G[1])}
+    else if(hat==='helm'){body(hy-9,cx,[3,5,6.5,7.2,7.5,7.5,7.5],M,1);rect(cx-1,hy-9,3,8,M[4]);rect(cx-7,hy-2,3,3,M[2]);rect(cx+5,hy-2,3,3,M[1])}
+    else if(hat==='hood'||hat==='snow'||hat==='veil'){body(hy-9,cx,[3,5.5,7,7.8,8,8,8,8],C,1);rect(cx-3,hy-3,7,6,S[2]);rect(cx-2,hy-2,5,4,S[2])
+      for(const s of [-1,1]){const ex=cx+s*2.5-(s<0?1:0);rect(ex,hy-.5,2,2,'#fdfdfd');rect(ex+(s<0?1:0),hy-.5,1,2,'#3b2a5a')}}
+    else if(hat==='turban'){body(hy-9,cx,[4,6,7.5,8,8,7.6],T,1);rect(cx-7,hy-4,15,1,T[0])}
+    else if(hat==='feather'||hat==='sailor'||hat==='band'||hat==='linen'||hat==='wing'||hat==='leaf'||hat==='rose'||hat==='ribbon'){
+      body(hy-8,cx,[3,5,6.5,7,7,6.6],T,0);rect(cx-6,hy-3,13,1,T[0]);put(cx+6,hy-9,G[4]);put(cx+7,hy-10,G[3]);put(cx+8,hy-11,G[2])}
+    // items
+    const line=(x,y0,y1,c)=>{for(let y=y0;y<=y1;y++)put(x,y,c)}
+    if(item==='sunStaff'||item==='crystal'){line(cx+9,8+bob,38,L[2]);line(cx+10,9+bob,38,L[0]);rect(cx+8,5+bob,4,4,item==='crystal'?'#8fe3ff':G[4]);put(cx+9,6+bob,'#fff')}
+    if(item==='sword'||item==='rapier'){line(cx+9,22+bob,35,M[4]);line(cx+10,22+bob,35,M[2]);rect(cx+8,34+bob,4,1,G[3])}
+    if(item==='bow'){for(let y=10;y<32;y++){const d=Math.abs(y-21)/11;put(cx+10-Math.round(d*d*0),y+bob,L[3])}line(cx+11,11+bob,31,L[1])}
+    if(item==='spear'){line(cx+9,6+bob,40,L[2]);rect(cx+8,2+bob,3,5,M[4])}
+    if(item==='scroll'||item==='letter'){rect(cx+6,28+bob,5,4,'#f1e7c8');rect(cx+6,28+bob,5,1,'#fff');put(cx+8,30+bob,'#c33')}
+    if(item==='pack'||item==='satchel'){rect(cx-9,18+bob,3,9,L[2]);rect(cx-9,18+bob,1,9,L[3])}
+    if(item==='bell'||item==='gem'){rect(cx+7,29+bob,4,4,item==='bell'?G[4]:'#d8a8ff');put(cx+8,30+bob,'#fff')}
+    if(item==='basket'||item==='flowers'){rect(cx+6,29+bob,6,4,L[2]);rect(cx+6,29+bob,6,1,L[4]);if(item==='flowers')for(const d of[7,9,11])put(cx+d,28+bob,d%2?'#f58':'#fd5')}
+    // outline
+    const out=px.map(r=>r.slice())
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(!px[y][x]){
+      if((x>0&&px[y][x-1])||(x<width-1&&px[y][x+1])||(y>0&&px[y-1][x])||(y<height-1&&px[y+1][x]))out[y][x]=ink}
+    const c=document.createElement('canvas');c.width=width;c.height=height
+    const g=c.getContext('2d')
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(out[y][x]){g.fillStyle=out[y][x];g.fillRect(x,y,1,1)}
+    return c
+  }
   function paintRich(spec,pose=0){
     const [hairName,coatName,trimName,skinId,style,hat,item,beard]=spec
     const H=palette[hairName],C=palette[coatName],T=palette[trimName],S=skin[skinId]
@@ -446,5 +557,5 @@ const people=(()=>{
   function idle(name,now,offset=0){
     return !reduced.matches&&(now+offset*731)%3900>3750?frame(name,3):art[name]
   }
-  return {install,frame,host,trader,idle,rich:(name,pose=0)=>paintRich(cast[name],pose)}
+  return {install,frame,host,trader,idle,rich:(name,pose=0)=>paintRich(cast[name],pose),tall:(name,pose=0)=>paintTall(cast[name],pose)}
 })()
