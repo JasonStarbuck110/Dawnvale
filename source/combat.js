@@ -59,7 +59,7 @@ function basicFx(hits,endpoint){
   const dur=clamp(far*5,90,230)
   const t0=performance.now()
   const dmgColor=spellColor[el]||'#fffacd'
-  const pop=(i,delay)=>FX.popup(bodies[i].x,bodies[i].y-(c.dg?12:28),hits[i][1],dmgColor,{delay})
+  const pop=(i,delay)=>FX.popup(bodies[i].x,bodies[i].y-(c.dg?12:28),hits[i][1]+(hits[i][2]||''),dmgColor,{delay})
   const burst=(b,delay,r=10)=>FX.add({k:'burst',x:b.x,y:b.y,el,r,n:9,dur:300,dg:c.dg,t0:t0+delay})
   if(p.i===0){
     if(id===2){

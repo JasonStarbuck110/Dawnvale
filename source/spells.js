@@ -146,6 +146,7 @@ function impact(e,raw,a,opt={}){
   if(crit)d*=1.7
   const marked=Math.max(e.vuln||0,e.shock||0)>0
   if(marked)d*=1.25
+  const ef=elementFactor(e,a.el);d*=ef.mult
   d=Math.max(1,Math.round(d))
   e.h=Math.max(0,e.h-d)
   if(c.dg)e.flash=.22;else e.hit=now+230
@@ -161,7 +162,7 @@ function impact(e,raw,a,opt={}){
   }
   const col=crit?'#fff3a0':marked?'#ffe6a8':spellColor[a.el]||'#fffacd'
   const body=bodyOf(e,c)
-  FX.popup(body.x,body.y-(c.dg?12:28)*(c.dg?1:1),d,col,{crit,delay:opt.delay||0,big:raw>=3})
+  FX.popup(body.x,body.y-(c.dg?12:28)*(c.dg?1:1),d+ef.mark,col,{crit,delay:opt.delay||0,big:raw>=3})
   if(!e.h){
     if(c.dg)defeatFoe(e);else fieldKill(e,now)
   }else shove(e,opt.origin||c.o,opt.force??a.knock??(a.pulses||a.count||a.waves?2:5))

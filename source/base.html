@@ -9660,14 +9660,15 @@ function combatHits(list){
   if(id===7)count=[1,2,3,5][tier]
   if(id===8&&tier===3)count=2
   return list.slice(0,count).map((enemy,n)=>{
-    if(id===0)applyBurn(enemy,Math.ceil(strength*(.05+tier*.02)),3,.62)
+    const ef=elementFactor(enemy,basicElement()),base=strength*ef.mult
+    if(id===0)applyBurn(enemy,Math.ceil(base*(.05+tier*.02)),3,.62)
     if(id===8){
       const stacks=Math.min(3,1+(enemy.dot?.stacks||0))
-      enemy.dot={stacks,poison:true,wait:enemy.dot?.wait??.62,ticks:4,value:Math.max(1,Math.ceil(strength*(.05+tier*.02)*stacks))}
+      enemy.dot={stacks,poison:true,wait:enemy.dot?.wait??.62,ticks:4,value:Math.max(1,Math.ceil(base*(.05+tier*.02)*stacks))}
     }
     if(id===1||id===8&&tier>=2)enemy.slow=1.5+tier*.25
     if(id===3&&enemy.role!==3)enemy.stun=.10+.045*tier
-    return [enemy,Math.max(1,Math.round(damage*(n&&id!==7?.73:1)))]
+    return [enemy,Math.max(1,Math.round(damage*ef.mult*(n&&id!==7?.73:1))),ef.mark]
   })
 }
 function restore(n){p.hp=Math.min(stats()[1],p.hp+n)}

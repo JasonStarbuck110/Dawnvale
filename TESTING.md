@@ -202,3 +202,4 @@ The expanded verification passed **105 assertions**: the original 89 plus 16 new
 - `tools/sitetest.py`, `tools/colltest.py` — set pieces render and collide; bridges are crossable.
 - `tools/delvetest.py` — casts every spell inside a dungeon. `tools/icons.py` — spell icon sheet.
 - `tests/routes.js` now checks gates are hidden until discovered, then reachable once found.
+- `tests/elements.py` and `node tests/affinity.js` check the elemental damage matrix in the game and in the rules module.
