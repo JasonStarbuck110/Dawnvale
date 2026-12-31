@@ -4,17 +4,27 @@
 
 **The opening should give the player time to learn a class.** A player reports reaching level 10 in about ten minutes. The target is **level 3 at most after ten active minutes**, with the level 2 specialization choice still within reach. Make fights a little harder by rewarding a well-timed dodge or skill. Do not impose a timer, a forced pause, an artificial level cap or a requirement to farm the Sewers.
 
-**Development build [7fa15ae](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing.md)** · 2026-12-31
+**Development build [3c61210](https://github.com/JasonStarbuck110/Dawnvale/blob/3c612108f4b3f2cbc09c19790c4813a94386d95830456d45f5cee266d7564bb4/docs/recovery.md)** · 2026-12-31
+
+All 45 accelerated openings reached level 3 at ten minutes. The closest was 13 XP short of level 4. The empty bottle now offers the existing potion recipes, food and local merchants. In eight 30-minute Mage trials the same build recorded 34 deaths without brewing and none with it. The player still has to choose to spend materials. See the [checkpoints](https://github.com/JasonStarbuck110/Dawnvale/blob/3c612108f4b3f2cbc09c19790c4813a94386d95830456d45f5cee266d7564bb4/docs/pacing/recovery.csv) and [replay archive](https://github.com/JasonStarbuck110/Dawnvale/blob/3c612108f4b3f2cbc09c19790c4813a94386d95830456d45f5cee266d7564bb4/docs/pacing/recovery.json.gz).
+
+Verified parts of open tasks on this build
+
+- [x] **XP-02a** Check burn and poison last hits in the field and a dungeon, including the saved payout and a dungeon reload.
+- [x] **XP-05a** Compare earned potion refills against no brewing on Mage routes A and C over 30 simulated minutes. Check touch, Q, hotbar, ingredient costs, cooldown, food, town shops and trader distance.
+- [x] **DIF-03a** Test the level-one Sewer entrance and isolated level-one and level-two Hydra encounters with all three classes. Confirm the castle refuses 59 and permits 60 after the story gates. These checks do not count as a full dungeon clear.
+
+**Earlier build [7fa15ae](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing.md)** · 2026-12-31
 
 The first swarm completed the save and fixed-level combat checks and the isolated Hydra prototype. See the [test report](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing.md), [checkpoint table](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing/opening.csv) and [event logs](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing/runs.json.gz). These accelerated diagnostics support a candidate for testing. The real-time opening matrix, player observations and wider campaign review remain open.
 
 | Open task | Evidence so far | Next check |
 |---|---|---|
 | XP-01 | 27 baseline simulations, field scout and 14 initial corner stalls retained | Collect real-time runs with wall clock and separate profiles |
-| XP-02 | 41 event fixtures per build and all simulated checkpoints reconciled | Link real-time transactions to milestones, check status-effect kills and reproduce the top sources |
-| XP-03 | Compared first-clear, claim and curve scenarios. Tested 8% and 5% pilots and raised the story floor | Review Mage difficulty and human pacing before adopting this model |
-| XP-05 | All 27 primary and 9 additional simulations were level 2–3 at ten minutes | Observe new and returning players on desktop and physical touch devices. Include Mage C at seed 1031 |
-| DIF-03 | All primary heroes arrived at the Hydra at level 2 | Check level 1, touch-only combat and all mandatory fights at recommended and arrival levels |
+| XP-02 | 41 event fixtures per build and all simulated checkpoints reconciled | Link real-time transactions to milestones and reproduce the top sources |
+| XP-03 | Compared first-clear, claim and curve scenarios. Tested 8% and 5% pilots and raised the story floor | Review real player difficulty, supply use and pacing before adopting this model |
+| XP-05 | 45 ten-minute runs at level 3, including new seed 2719. Eight paired 30-minute Mage trials | Observe new and returning players on desktop and physical touch devices. Watch for Refill discovery, especially on Mage A and C at seed 1031 |
+| DIF-03 | Hydra tested at levels 1 and 2. Castle lock checked at 59 and 60 | Check touch-only combat, every mandatory boss and escape options at recommended, lower and arrival levels |
 | XP-06 | Measured through the opening and first Crypt training loop | Chart the full campaign and 20 entrances |
 
 [Swarm assignments](#swarm-assignments) · [Opening routes](#opening-routes) · [XP accounting](#xp-accounting) · [Tuning experiments](#tuning-experiments) · [Combat trials](#combat-trials) · [Campaign checks](#campaign-checks) · [Completion](#completion)
