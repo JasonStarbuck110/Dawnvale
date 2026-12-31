@@ -35,6 +35,8 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 | Date | Task | Owner | State | Build or change | Evidence or next check |
 |---|---|---|---|---|---|
 | 2026-12-31 | [01 · Progression](01-pacing.md) | Lead | Awaiting playtests | [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) | Observe new and returning players on desktop and physical touch devices. Check combat escapes, Refill discovery and late repeat pressure. |
+| 2026-12-30 | EN-01 (groundwork) | Claude | Open, in design | `claude/elements` | [Enemy map](03a-enemies-mapping.md). Access order and guardian regions still to verify. |
+| 2026-12-30 | EL-01, EL-02 (groundwork), EL-07 (partial) | Claude | Open, in design | `claude/elements` · `source/affinity.js`, `tests/affinity.js` (not in build) | [Design notes](02a-elements-design.md). `node tests/affinity.js` passes 256 matrix cells. Five open decisions listed there. |
 
 ## Scope notes
 
