@@ -12,6 +12,8 @@
 
 **Regional work** — [08 · World](08-world.md) on [e724107](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md). Ten of twelve parent tasks verified. The forest and town seam review and first-time navigation observation remain open.
 
+**Story work** — [09 · Story](09-story.md) on [0a2c405](https://github.com/JasonStarbuck110/Dawnvale/blob/0a2c405dff6db1518d829cb90f303b778d12f9268167010962a72adcf7564436/docs/story.md). Nine of ten parent tasks verified. Cross-system ordering and dialogue review remain open.
+
 ## Activity log
 
 | Date | Build and owner | Tasks | Result and next check |
@@ -24,6 +26,9 @@
 | 2026-12-31 | [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) · lead | XP-06, XP-03a, XP-05b and DIF-03b complete | Recorded all eight districts and 20 entrances per route. All six scripted campaigns reached the final report. Repetition and player difficulty need human review. |
 | 2026-12-31 | 60e7365 · world | WR-01–12 started | Isolated the regional work on codex/regional-world alongside 02 and 03. |
 | 2026-12-31 | [e724107](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md) · world | WR-01–09, WR-10a, WR-11a and WR-12 complete | Eight stories and 17 field objectives. Verified 84 seasonal combinations, 88.3% pond retention and old saves. [Evidence](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md) |
+| 2026-12-31 | e724107 · story | ST-01–10 started | Isolated the campaign scenes on codex/homecoming. Check the two report orders and one-time payment before expanding the ending. |
+| 2026-12-31 | [0a2c405](https://github.com/JasonStarbuck110/Dawnvale/blob/0a2c405dff6db1518d829cb90f303b778d12f9268167010962a72adcf7564436/docs/story.md) · story | ST-01–09 and ST-10a complete | Fourteen scenes, optional farewell, playable homecoming and credits. [Verification](https://github.com/JasonStarbuck110/Dawnvale/blob/0a2c405dff6db1518d829cb90f303b778d12f9268167010962a72adcf7564436/docs/story.md#verification-record) covers 168 contract orders, 112 mixed receipts, both save slots and three classes. |
+| 2026-12-31 | [e3b0e29](https://github.com/JasonStarbuck110/Dawnvale/blob/e3b0e29af240feeb4f21defcd757fdeaa9d158c3c5f90e38f5408c2e91a5199c/docs/story.md#verification-record) · story | ST-10b complete | All 24 delayed return routes passed with seven pending guardian prizes, all eight local stories and an older winner. Game files unchanged from 0a2c405. |
 
 ## Where changes go
 
@@ -40,6 +45,7 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 |---|---|---|---|---|---|
 | 2026-12-31 | [01 · Progression](01-pacing.md) | Lead | Awaiting playtests | [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) | Observe new and returning players on desktop and physical touch devices. Check combat escapes, Refill discovery and late repeat pressure. |
 | 2026-12-31 | [08 · World](08-world.md) | World | In review | [e724107](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md) | Check forest and town seams and observe a first-time player following an optional clue without an arrow. |
+| 2026-12-31 | [09 · Story](09-story.md) | Story | In review | [0a2c405](https://github.com/JasonStarbuck110/Dawnvale/blob/0a2c405dff6db1518d829cb90f303b778d12f9268167010962a72adcf7564436/docs/story.md) | Finish ST-10c and review dialogue before sign-off. |
 
 ## Scope notes
 
@@ -50,7 +56,7 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 | Real-time combat, damage over time, status effects and spell visuals | Define enduring elemental strengths and weaknesses and apply them consistently to all attack paths. |
 | 20 dungeons, room traits, rare drops, themed bosses, 28 contracts, seven guardians | Verify full fights, repeat rewards, progression, enemy tactics and class balance without assisted kills. |
 | Connected terrain, grottos, roads, settlement gates, day/night, festivals, wildlife and local recovery | Preserve routes and save IDs. Add regional moments and lasting consequences. |
-| Father and Mira scenes, final quest, replayable content | Complete the character arcs, confrontation, homecoming and post-victory experience. |
+| Fourteen story scenes, family homecoming, Memories and credits on development | Review dialogue and quest order. File 10 covers further post-victory reactions and remaining adventures. |
 | Touch controls, browser and offline builds, legacy saves, regression suites | Verify both save slots on fresh builds and physical devices. Historical accelerated clears do not establish human playtime. |
 
 ## Decision log
