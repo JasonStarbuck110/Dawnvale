@@ -3033,6 +3033,8 @@ function interaction(){
   if(id!==-1)return ['Open',id]
   id=errands.findIndex((t,i)=>p.side[i]===1&&dist(p,at(t))<145)
   if(id!==-1)return ['Collect',id]
+  const local=townStories.reach()
+  if(local)return [local.verb,local]
   const friend=neighborhood.closest()
   const i=nearbyTown(412)
   if(friend&&dist(p,friend)<55&&(i<0||dist(p,friend)<dist(p,npcAt(i))))return ['Chat',friend]
@@ -3052,6 +3054,7 @@ function interact(){
   const a=interaction()
   if(!a)return
   let [verb,i]=a
+  if(i?.storyArt)return townStories.use(i)
   if(i?.monument)return monuments.use(i)
   if(i===flood.dam)return flood.inspect()
   if(verb==='Inspect')return typeof i==='number'?relief.inspect(i):passages.inspect(towns[passages.order[i.high]][2],i.high)
@@ -3346,7 +3349,7 @@ function scenery(item,now){
   }else if(!item.inTown&&h>34&&img!=='reeds'&&img!=='flowers'&&img!=='wheat'&&img!=='fence'){
     ellipse(x+2,y-4,width*.42,Math.min(width*.13,14),'#17393251')
   }
-  const turn=img==='mill'?Math.floor(now/92)%16:0
+  const turn=img==='mill'?townStories.millFrame(now):0
   const restored=img==='guardian'&&p.side[1]===3
   stampImage(restored?'restoredOak':turn?'mill'+turn:img,x,y,h,flip)
   if(img==='lantern')glow(x+(flip?-13:13),y-h*.70,30,'#ffd06677')
@@ -3523,6 +3526,7 @@ function drawScene(now){
   almanac.collect(items,visible)
   wildlife.collect(items,visible)
   neighborhood.collect(items,visible)
+  townStories.collect(items,visible)
   monuments.collect(items,visible)
   passages.collect(items,visible,now)
   items.sort((a,b)=>projectedY(a.x,a.y)-projectedY(b.x,b.y))
@@ -3532,6 +3536,7 @@ function drawScene(now){
     else if(o.fall)drawFall(o,now)
     else if(o.fair)almanac.draw(o,now)
     else if(o.wild)wildlife.draw(o,now)
+    else if(o.storyArt)townStories.draw(o,now)
     else if(o.localArt)neighborhood.draw(o,now)
     else if(o.monument)monuments.draw(o,now)
     else if(o.img)scenery(o,now)
@@ -11265,7 +11270,7 @@ canvas.onpointerdown=e=>{
   if(inside)return roomPoint(e.clientX,e.clientY)
   const point=worldPoint(e.clientX,e.clientY)
   if(flood.tap(point)||passages.tap(point))return
-  if(tapDrop(point))return
+  if(tapDrop(point)||townStories.tap(point))return
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(point,tunnelEnd(g))<60)
   if(tunnel)return headFor(tunnelEnd(tunnel),()=>travelTunnel(tunnel,false))
   const aimedAt=(o,w,h,foot)=>{

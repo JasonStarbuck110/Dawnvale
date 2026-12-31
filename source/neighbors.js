@@ -10,7 +10,7 @@ const neighborhood=(()=>{
       note:'Your father came in for one little pie. Stayed to help roll out six. There’s flour on the tip of his nose and nobody’s going to tell him.  — Nell',
       spot:[0,4.62],art:'lights',pet:['cat',-4.9,.64,-2.85,.64],
       pair:[
-        ['courier','Kit','Courier','I used to race you down to the mill. I still think you took a shortcut.','I took the first letter down the dry road. Mossport sent back a whole sack.','Mind the ink!','Mail for home!'],
+        ['courier','Kit','Courier','I used to race you down to the mill. I still think you took a shortcut.','The road is finally dry. Now we can take the mail all the way to Mossport.','Mind the ink!','Mail for home!'],
         ['baker','Nell','Baker','Sit here a minute. Your mother used to eat the crust first, too.','Old Bram sent up a jar of salt from Mossport. Try the crust now.','Hot pies!','Saved you one!']
       ],
       second:[-5.55,-.66,-3.1,-.66],stop:[-4.5,-1.5],site:'mill',
@@ -130,6 +130,7 @@ const neighborhood=(()=>{
   }
   let bubble=null,quiet=0
   function load(){
+    townStories.reset()
     p.neighbors??={}
     quiet=0;bubble=null
     for(const o of families){
@@ -147,6 +148,7 @@ const neighborhood=(()=>{
     return best
   }
   function update(dt){
+    townStories.update(dt)
     quiet-=dt
     if(bubble&&(bubble.time-=dt)<=0)bubble=null
     for(const item of decor){
@@ -229,7 +231,8 @@ const neighborhood=(()=>{
     const other=mate(o),name=t.pair[other.slot][1]
     bubble=null;quiet=8
     r.met[o.slot]++
-    const intro=line(o,r)+almanac.story(o)
+    const memory=townStories.memory(o)
+    const intro=line(o,r)+almanac.story(o)+(memory?'<br><br>'+memory:'')
     function display(text,controls=''){
       show(person[1]+' · '+person[2],pic(o.imgName,'portrait')+'<small>'+towns[i][2]+'</small><p>'+text+'</p>'+controls)
       panel.classList.add('neighbor-talk')
@@ -281,10 +284,11 @@ const neighborhood=(()=>{
         display('The first snow? I’d better find that other mitten. He’s grown a foot since he left, but his hands are still smaller than mine.')
       }
     }
+    townStories.invite(o)
     almanac.invite(o)
     if(o.speech){
       panel.insertAdjacentHTML('beforeend','<button id="localTip">Local tip</button>')
-      $('localTip').onclick=()=>display(o.speech)
+      $('localTip').onclick=()=>display(o.speech+(townStories.clue(i)?'<br><br>'+townStories.clue(i):''))
     }
   }
   function hearth(i,kind){
@@ -310,7 +314,8 @@ const neighborhood=(()=>{
       rows.push('<button class="wide" data-town="'+i+'">'+pic(t.pair[r.met[0]?0:1][0])+'<span>'+towns[i][2]+' · '+names+'<small>'+t.project+' · '+msg+'</small></span><em>'+stamp+'</em></button>')
     }
     const message=p.neighbors[7]?.sent&&!p.neighbors[6]?.reply?'<p>Finn’s message · Find Hal by the Frostwatch gate.</p>':''
-    show('Neighbors',message+rows.join('')||'<p>Chat with the people in town. Start with Kit by the shop or Nell by the cottage in Briarbrook.</p>','journal()')
+    show('Neighbors',message+rows.join('')+townStories.journal()||'<p>Chat with the people in town. Start with Kit by the shop or Nell by the cottage in Briarbrook.</p>','journal()')
+    townStories.bind()
     panel.querySelectorAll('[data-town]').forEach(btn=>btn.onclick=()=>{
       const i=+btn.dataset.town,r=p.neighbors[i],t=townsfolk[i],who=r.choice==null?(r.met[0]?0:1):1-r.started
       const person=neighbors.find(o=>o.i===i&&o.slot===who)
@@ -326,8 +331,9 @@ const neighborhood=(()=>{
 
   // Let the town's host acknowledge the work on a later visit.
   function home(i){
-    if(!p.neighbors[i]?.done)return ''
-    return [
+    const local=townStories.home(i)
+    if(!p.neighbors[i]?.done)return local||''
+    return [local,[
       'I leave the shutters open so I can see your lights. Your mother would have liked them.',
       'May left a loaf on my desk. The crumbs are all over my charts.',
       'Your roses have taken root. I think I’ll leave my sword inside and tend them today.',
@@ -336,7 +342,7 @@ const neighborhood=(()=>{
       'When the wind blows I can tell your ribbon from all the others.',
       'I saw your fires from the ridge. Hal said you’d picked the color.',
       'I’ve been taking the long way home through the market just to see the stars.'
-    ][i]
+    ][i]].filter(Boolean).join(' ')
   }
   function collect(items,visible){
     for(const o of animals)if(visible(o.x,o.y))items.push(o)

@@ -1,3 +1,7 @@
+# Local stories
+
+Run `python3 tests/town_stories.py`, `python3 tests/town_routes.py` and `python3 tests/town_views.py` after building. For the paired screenshots, pass an output folder to the last command. See the [results and remaining player checks](docs/regional-stories.md).
+
 # Campaign pacing
 
 Run the [campaign checks](docs/campaign.md#reproduction-and-evidence) for opening, campaign and isolated boss comparisons. Use the same training lead on both builds. Keep human timing and device observations separate from scripted runs.

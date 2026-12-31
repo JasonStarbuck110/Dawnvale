@@ -29,6 +29,11 @@
       '.......gg','.....pvgg','....pvvlp','...yppvpyy','..ywwppwwyy',
       '.ywwwwwwwwyy','wwwwwwwwwwwww','yywwwyywwwyyy','oyywyoyywyoyo',
       'ppppppppppppp','vvvvvvppvvvpv','yyyyyyyyyyyyy','ooooooooooooo'
+    ]],
+    ['Amber honey',18,5,[
+      '...bbbbbbb','...byyyoyb','....bwwob','..bbwwwwobb',
+      '.bwwyyyyyyob','.bwyoyyyyyob','.bwyyooooyob','.byyowwwwoob',
+      '.boyyooooyob','.booooooooob','..bbbbbbbbb'
     ]]
   ].map(([name,heal,cost,pixels])=>({name,heal,cost,pixels}))
   const foodColors={r:'#ff4b4f',p:'#a82153',g:'#8ddd40',w:'#fffad5',y:'#ffd56b',o:'#e88535',
@@ -102,7 +107,7 @@
       const f=foods[i]
       stock.push({image:foodImage(f),name:f.name,cost:f.cost,
         info:'Eat for '+f.heal+' HP · In bag '+foodCount(i),
-        lock:()=>foodCount(i)>=5?'Limit 5':'',trade:()=>{p.bag.food??=foods.map(()=>0);p.bag.food[i]++}})
+        lock:()=>foodCount(i)>=5?'Limit 5':'',trade:()=>{p.bag.food??=foods.map(()=>0);p.bag.food[i]=foodCount(i)+1}})
     }
     goods.forEach((i,j)=>{
       stock.push({image:icon('material',i),name:materials[i][0],cost:[4,9,7,12][i]-(j?0:1),tag:j?'':'Deal',
@@ -131,7 +136,11 @@
   function shop(trader=false,tab='buy',message='',scroll=0,selection=0){
     if(!atMerchant(trader))return
     const seller=inside
-    const stall=trader?cartStock(traders.indexOf(trader)):townShops[seller.i]
+    let stall=trader?cartStock(traders.indexOf(trader)):townShops[seller.i]
+    if(!trader&&seller.i===1&&townStories.done(5)){
+      const [name,meals,goods,sources]=stall
+      stall=[name,[...meals,6],goods,sources]
+    }
     if(!stall)return
     const title=trader?trader.name+'’s Cart':towns[seller.i][2]+' Shop'
     const selling=tab==='sell',verb=selling?'Sell':'Buy'

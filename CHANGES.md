@@ -1,3 +1,9 @@
+# Local stories
+
+- Eight optional errands change what you see on return visits. Check the Neighbors journal and ask Kit about the mail after opening the dam.
+- Look for small clues on the ground leading to treasure. Emberleaf’s beekeeper can supply amber honey to the Sunmill bakery.
+- Main story requirements and XP rewards are unchanged.
+
 # Dungeon training and campaign pacing
 
 - Open the quest journal to find training dungeons and regional work for places you already cleared. The atlas explains blocked entrances.

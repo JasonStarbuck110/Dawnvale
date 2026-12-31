@@ -26,6 +26,16 @@ Open **Quest journal → Neighbors** to see who you’ve met, find the next pers
 
 Each of the [seven friendly towns](docs/neighbors.png) has an optional project and an animal you can pet. Tap the animal or press **E** when the action says **Pet**. Your choices stay with your hero. You can finish the main story without doing any of these activities.
 
+## Local stories
+
+After opening the dam, speak with Kit in Briarbrook and choose **The first dry post**. Carry the mail along the south road to the blue postbox on the far side of Beaver Pond. Return to Kit, then look for Nell’s shelf by the western cottage.
+
+Open **Quest journal → Neighbors → Local stories** for the next step. Tap an object or approach and press **E**. **Walk there** starts a normal walk. You can interrupt it at any time. Take the boat for a long swim. Return to the person who asked for help to finish the errand.
+
+Bram needs his bell back and Perrin needs the guardian oak restored. In later towns, ask Jory, Lark, Hal and Finn about their work. In Nightspire, read the watch logs from the south gate inward. You can finish these stories after the main quest. Ask about local tips to spot the trails leading to optional finds.
+
+[See all eight return visits](docs/regional-stories.md)
+
 ## Landmarks
 
 Open **Map → Landmarks**, select a picture or use the arrows, then choose **Track on foot**. The compass points to the place to stand. Your quest resumes when you arrive. A closed road shows its requirements. Your save remembers each place you discover.
