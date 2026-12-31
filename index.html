@@ -80,6 +80,11 @@ p button{margin:3px 5px}
 small{font:14px/1.45 system-ui;color:#c7dfeb}
 .portrait{height:100px;max-width:150px;margin:4px auto;filter:drop-shadow(0 3px 4px #0d142a80)}
 #panel .wide{display:flex;text-align:left;width:100%;margin:9px auto;align-items:center;gap:14px;padding:12px 16px}
+#panel.after .wide{min-height:49px;gap:12px;padding:9px 12px}
+#panel.after .wide span{min-width:0;overflow-wrap:anywhere}
+#panel.after .wide img{height:35px;width:35px;object-fit:contain}
+#panel.after button{min-height:44px}
+#panel.after h2{font-size:19px;margin:15px 0 7px}
 .wide img{height:41px;width:43px;flex-shrink:0}
 .wide small,.skill small{display:block;font-size:13px;margin-top:4px}
 .wide span{flex:1}.wide em{color:var(--gold);font:700 16px Georgia}
@@ -3148,6 +3153,7 @@ function spawnEnemies(){
 function mainObjective(){
   const need=passages.step()
   if(need)return need[0]
+  if(p.q===5&&p.trackHome&&!p.supper&&!p.promises[2])return 'Visit Father · Briarbrook'
   const giver=storyGiver()
   if(giver>=0)return returnTo(giver)
   if(p.q===1)return 'Find Mira · Sunmill (Lv 15)'
@@ -3158,10 +3164,12 @@ function mainObjective(){
 }
 function objective(){
   if(delve)return runTask()
+  const pin=afterNightspire.tracked()
+  if(pin)return pin.label
   if(monuments.tracked())return monuments.tracked().name
   if(p.route<=-2)return grottos[-2-p.route].name
   if(p.route>=0)return outposts[p.route].name
-  if(p.seek>=0)return dungeons[p.seek].name
+  if(p.seek>=0)return p.q===5&&!isFound(p.seek)?'Search for the hidden ruin':dungeons[p.seek].name
   if(p.track>=0){
     let i=p.track
     if(!p.side[i])return 'Talk to '+towns[4+i][3]+' · '+towns[4+i][2]
@@ -3171,6 +3179,8 @@ function objective(){
 }
 
 function goal(){
+  const pin=afterNightspire.tracked()
+  if(pin)return pin.point
   if(monuments.tracked())return monuments.tracked().step
   if(p.route<=-2)return grottos[-2-p.route]
   if(p.route>=0)return outposts[p.route]
@@ -3178,6 +3188,7 @@ function goal(){
   if(p.track>=0)return p.side[p.track]===1?at(errands[p.track]):npcAt(4+p.track)
   const need=passages.step()
   if(need)return need[1]
+  if(p.q===5&&p.trackHome&&!p.supper&&!p.promises[2])return npcAt(0)
   const giver=storyGiver()
   if(giver>=0)return npcAt(giver)
   if(p.q===2){
@@ -3186,7 +3197,7 @@ function goal(){
     return closest
   }
   if(p.q===4)return dungeons[19]
-  if(p.q===5)return p.trackHome&&!p.supper?npcAt(0):null
+  if(p.q===5)return null
   return npcAt([0,1,1,2][p.q])
 }
 function travel(i){
@@ -3258,7 +3269,7 @@ function interact(){
   if(verb==='Pet')return neighborhood.pet(i)
   if(verb==='Chat')return neighborhood.chat(i)
   if(verb==='Open'){
-    p.loot.push(i);const loot=chestDrop(i);save()
+    p.loot.push(i);afterNightspire.finish('chest',i);const loot=chestDrop(i);save()
     note('Treasure · '+loot.join(' · '));return
   }
   if(verb==='Collect'){
@@ -3618,7 +3629,7 @@ function drawDirection(now){
   let x=g.x-p.x,y=projectedY(g.x,g.y)-projectedY(p.x,p.y)
   if(Math.abs(x)<W*.43&&y<front*.78&&y>Math.max(-H*.38,-356)){
     anchor(g)
-    if(p.route===-1&&p.seek<0&&(p.track>=0&&p.side[p.track]===1||p.track<0&&p.q===2&&storyGiver()<0&&!trackedExpedition()))alertIcon(g.x,g.y-94,now,'!')
+    if(afterNightspire.tracked()||p.route===-1&&p.seek<0&&(p.track>=0&&p.side[p.track]===1||p.track<0&&p.q===2&&storyGiver()<0&&!trackedExpedition()))alertIcon(g.x,g.y-94,now,'!')
     return
   }
   const a=Math.atan2(y,x),r=108+Math.sin(now/300)*5
@@ -4010,9 +4021,10 @@ function trainingCards(){
 function journal(){
   if(delve)return floorMap()
   function entry(i,img,name,info,enabled){
-    const home=i===-1&&p.q===5&&!p.supper&&storyGiver()<0
+    const home=i===-1&&p.q===5&&!p.supper&&!p.promises[2]
     return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';'+(home?'p.trackHome=true;':'')+'resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()&&(!home||p.trackHome)?'<em>✦</em>':'')+'</button>'
   }
+  if(p.q===5)return afterNightspire.journal(entry)
   show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="almanac.open()">Calendar</button><button onclick="grottoJournal()">Grotto trails</button><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+trainingCards()+'<button onclick="dungeonAtlas()">All dungeons</button><button onclick="expeditionPanel()">Regional jobs</button><h2>Town errands</h2><small>'+p.loot.length+'/'+treasures.length+' treasure chests found</small>'+errands.map((job,i)=>{
     const t=towns[4+i]
     return entry(i,locals[4+i],job[2],['Talk to '+t[3]+' in '+t[2],'Recover the '+job[3],'Return to '+t[3],'Completed'][p.side[i]],p.side[i]===1||p.side[i]===2)
@@ -4086,7 +4098,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='99cf79baa4fd3128'
+  const build='ad08ea4fc604f00d'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -6336,7 +6348,7 @@ function trackDungeon(id){
   clearRoom()
   p.route=-1;p.seek=id
   resume()
-  note(id<0?'Quest tracking resumed':'Follow the arrow to '+dungeons[id].name)
+  note(id<0?'Quest tracking resumed':p.q===5&&!isFound(id)?'Search near the marker':'Follow the arrow to '+dungeons[id].name)
 }
 function returnToGate(id){
   if(delve||!p.visits[id]||passages.deny(dungeons[id]))return
@@ -8480,7 +8492,7 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
 </script>
 <script>// One record per dungeon. Gold and potions stay in the existing wallet.
 // Each source is evaluated from the same table shown in the drop guide.
-const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName}=(()=>{
+const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName,relicPlan}=(()=>{
   // Two everyday ingredients, a rare material, a boss material, then the two
   // pieces of equipment, their bonuses [power, health, defense] and art.
   const catalog=[
@@ -8700,6 +8712,16 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     ]
   }
   function affordable(r,row){return (row.name!=='Health potion'||p.pots<POTION_CAP)&&row.cost.every(([i,n])=>r.stock[i]>=n)}
+  function relicPlan(id){
+    const r=p.relics.items[id]
+    if(!r)return ''
+    const plans=recipes(id).slice(0,2).filter(Boolean)
+    const next=plans.find(row=>affordable(r,row))||plans[0]
+    if(!next)return r.rank[1]?'Ring and headgear complete':'Ring complete · Find boss headgear'
+    const detail=next.action+' '+next.name+(affordable(r,next)?' · Ready':' · Need '+
+      next.cost.map(([i,n])=>(n-r.stock[i])+' '+ingredientName(id,i)).join(', '))
+    return detail+(r.rank[1]?'':' · Find boss headgear')
+  }
   function workshop(ids,id){
     const r=p.relics.items[id],info=catalog[id]
     const locations=ids.map(i=>'<option value="'+i+'" '+(i===id?'selected':'')+'>'+dungeons[i].name+'</option>').join('')
@@ -8776,7 +8798,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
       relicBag(craft,id,notice,list.scrollTop)
     }
   }
-  return {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName}
+  return {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName,relicPlan}
 })()
 </script>
 <script>// Only p.run is serialized. Art, routes, effects and pending input are rebuilt
@@ -10215,7 +10237,7 @@ const {drawHeroMotion,heroMotionFrame,heroPortrait}=(()=>{
 </script>
 <script>// The two numeric gear tiers are equipped items. A saved bag keeps every
 // weapon and vest the hero found, even after another piece is equipped.
-const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gearSlot}=(()=>{
+const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gearSlot,gearPlans}=(()=>{
   const grades=['Travel','Silver','Sunsteel','Royal','Dawnsteel','Amber','Frost','Thorn','Star','Lunar','Eclipse','Phoenix','Dawnforged']
   const requires=[1,5,10,15,20,25,30,35,40,45,50,55,60]
   const materials=[
@@ -10372,6 +10394,9 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
   }
   function craftable(recipe){
     return (recipe.title!=='Health potion'||p.pots<POTION_CAP)&&recipe.min<=p.l&&recipe.cost.every(([i,n])=>p.bag.stock[i]>=n)
+  }
+  function gearPlans(){
+    return recipes().slice(1).map(r=>({title:r.title,ready:craftable(r)}))
   }
   function crafting(rows){
     const guide='<details class="bag-locations"><summary>Where to find materials</summary><dl>'+
@@ -10670,7 +10695,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
     }
   }
 
-  return {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gearSlot}
+  return {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gearSlot,gearPlans}
 })()
 </script>
 <script>// Each waystation fits the same plot. The door sits at the bottom center,
@@ -11480,8 +11505,13 @@ function pressRuinRune(i,n){
   const order=[i%3,(i+1)%3,(i+2)%3];if(i%2)order.reverse();
   if(n!==order[puzzleInput.length]){puzzleInput=[];return ruinPanel(i,'The runes faded. Try the inscription again.')}
   puzzleInput.push(n);if(puzzleInput.length<3)return ruinPanel(i,'The ward glows…');
-  p.expedition.ruins.push(i);const xp=expeditionXP(ruinsSolvedLevels[i],.55);reward(xp,4+Math.floor(ruinsSolvedLevels[i]/12));p.bag.stock[ruinsSolvedLevels[i]>=10?4:0]+=2;completeExpeditions();save();
-  show('Ward restored','<p>'+ruinNames[i]+' glows with golden light.</p><div class="ward-reward">'+arsenalSprite('monolith','holy')+'<b>+'+xp+' XP · Materials recovered</b><small>'+p.expedition.ruins.length+' / '+ruins.length+' wards restored</small></div>','resume()');panel.classList.add('arsenal-panel','rune-panel');
+  p.expedition.ruins.push(i)
+  afterNightspire.finish('ward',i)
+  const gold=4+Math.floor(ruinsSolvedLevels[i]/12),xp=p.l>=75?0:expeditionXP(ruinsSolvedLevels[i],.55)
+  reward(xp,gold)
+  p.bag.stock[ruinsSolvedLevels[i]>=10?4:0]+=2
+  completeExpeditions()
+  show('Ward restored','<p>'+ruinNames[i]+' glows with golden light.</p><div class="ward-reward">'+arsenalSprite('monolith','holy')+'<b>'+(xp?'+'+xp+' XP · ':'')+'+'+gold+' gold · Materials recovered</b><small>'+p.expedition.ruins.length+' / '+ruins.length+' wards restored</small></div>','resume()');panel.classList.add('arsenal-panel','rune-panel');
 }
 const baseSpawn=spawnEnemies;
 spawnEnemies=function(){baseSpawn();ensureExpedition();
@@ -11495,7 +11525,8 @@ spawnEnemies=function(){baseSpawn();ensureExpedition();
 const baseFieldKill=fieldKill;
 fieldKill=function(e,now){
   baseFieldKill(e,now);ensureExpedition();
-  if(e.miniboss!=null&&!p.expedition.bosses.includes(e.miniboss)){p.expedition.bosses.push(e.miniboss);e.dead=Infinity;
+  if(e.miniboss!=null&&!p.expedition.bosses.includes(e.miniboss)){p.expedition.bosses.push(e.miniboss);e.dead=Infinity
+    afterNightspire.finish('boss',e.miniboss)
     reward(expeditionXP(e.level,.75));note(e.name+' defeated · Walk near the loot')}
   else if(e.miniboss==null)expeditionJobs.forEach((j,id)=>{const job=p.expedition.jobs[id];if(job&&!job.done&&!job.prize&&j.type==='hunt'&&expeditionRegion(e.X,e.Y)===j.region&&e.level>=Math.max(1,j.level-5))job.count=Math.min(j.target,job.count+1)});
   completeExpeditions()
@@ -16017,11 +16048,11 @@ function questConversation(i){
     if(p.promises[2])speech='I heard the bells all the way from Rosehaven. Go tell Captain Fern you’re safe. I’ll set the table.'
     else{
       button=stories.welcome()
-      speech=button?'Father has left the kitchen door open. How will you let him know you’re home?':'Two cups and a plate of crusts. Sit down and tell me where you’ve been.'
+      speech=button?'Father has left the kitchen door open. How will you let him know you’re home?':'Two cups and a plate of crusts. Kit brought a sack of letters from Nightspire. Sit with me and we’ll open them together.'
     }
   }
-  if(p.q===5&&i===1)speech='I woke up to the mill whistle today. Your mother used to whistle that tune all the way to the fields.'
-  if(p.q===5&&i===2&&!prizes.length)speech='I took the long way round the fountain this morning. I could hear every step.'
+  if(p.q===5&&i===1)speech='I woke up to the mill whistle today. Your mother used to whistle that tune all the way to the fields. May’s gran has us baking bread for the blue post now.'
+  if(p.q===5&&i===2&&!prizes.length)speech='I took the long way round the fountain this morning. I could hear every step. We put a rose on the rim for each family that made it home.'
   const opening=passages.report(i)
   if(i===1&&p.q===3)speech=p.promises[0]?'Take my seal. Tell Father what the letter means before you travel to Rosehaven.':
     'Take my seal to Captain Fern in Rosehaven. She knows the road to Nightspire.'
@@ -16034,6 +16065,7 @@ function questConversation(i){
   if(i===2&&p.q===4&&p.passage===4&&!p.shrineFlame)speech='Defeat Lady Kitsura at Moonpetal Shrine northwest of town and bring its flame back to me.'
   if(i===2&&p.q===4&&p.passage===7&&!p.promises[2])speech='The road to Nightspire is open. Reach level 60 to enter Demon Castle.'
   turnInJobs(i,prizes)
+  afterNightspire.finish('pay',i)
   const receipt=payQuestRewards(prizes)
   const region=expeditionTowns.indexOf(i)
   if(region>=0)button+='<button onclick="expeditionPanel('+region+')">Regional jobs</button>'
@@ -18194,6 +18226,21 @@ const neighborhood=(()=>{
       }
     }
     townStories.invite(o)
+    if(p.q===5){
+      const news={
+        May:'Gran’s sending bread up to Nightspire on the blue mail cart. She said to pack a dozen. I caught her slipping in a thirteenth, just in case.',
+        Jory:'Gran sent a note with May’s bread. The reply came back covered in little floury handprints. We’ve pinned it to the mill door.',
+        Finn:'The blue cart came right down to the pier! Dad sent me a parcel with one mitten in it. He says I can come fetch the other one.',
+        Hal:p.neighbors[6]?.reply?'Finn’s letter came this morning. He drew a little snowflake where his name should be. I’ll meet him halfway.':
+          'I used to stand watch all night and wonder where Finn was. Now the post comes twice a week. He draws a different fish on every envelope.'
+      }[o.name]
+      if(news){
+        const btn=document.createElement('button')
+        btn.id='bluePost';btn.textContent='The blue post'
+        btn.onclick=()=>display(news)
+        panel.insertBefore(btn,panel.querySelector('button[onclick="resume()"]')?.parentElement||null)
+      }
+    }
     almanac.invite(o)
     if(o.speech){
       panel.insertAdjacentHTML('beforeend','<button id="localTip">Local tip</button>')
@@ -18670,8 +18717,17 @@ const townStories=(()=>{
     field(7,24757,16259,'ship'),field(7,24695,16472,'ship'),site(4,-9.36,3.55,'ship'),
     site(3,-1.45,13,'patrol'),site(3,1.62,6.2,'patrol')
   ]
+  // The post runs again after the castle falls. Keep the cart wheels off
+  // the road and leave both lanes, the well and the watch logs accessible.
+  const mailRun=[
+    field(3,23706,9415,'mailCart'),field(3,26011,9712,'mailCart'),
+    site(3,-2.76,10.08,'mailCart'),site(3,2.76,10.08,'post'),
+    site(0,2.58,3.48,'parcels'),site(1,-3.85,1.44,'loaves'),
+    site(2,2.35,3.13,'wreath'),site(6,2.12,2.86,'parcels')
+  ]
   function collect(items,visible){
     const add=o=>{if(visible(o.x,o.y))items.push(o)}
+    if(p.q===5)for(const o of mailRun)add(o)
     for(const trail of trails){
       if(p.loot.includes(trail.id)||passages.locked(trail.marks[0]))continue
       for(const mark of trail.marks)add(mark)
@@ -18738,6 +18794,57 @@ const townStories=(()=>{
     const boatColor=p.neighbors[4]?.choice===1?glass:scarlet
     if(!['rope','trail','bees','ship','ada','mara','patrol','couple'].includes(o.storyArt))box(-7,-1,16,3,'#30203b4d')
     switch(o.storyArt){
+      case 'mailCart':{
+        // A striped canvas hood, brass hubs and the blue post pennant.
+        box(-20,-1,42,4,'#21182f52')
+        post(0,39)
+        for(let x=1;x<15;x++){
+          const y=-39+Math.round(Math.sin(x*.36+t*3))
+          box(x,y,1,10-Math.floor(x/5),navy)
+          box(x,y+1,1,8-Math.floor(x/5),blue)
+          if(x>=4&&x<=8)box(x,y+3,1,3,ivory)
+        }
+        for(let k=0;k<9;k++){
+          const w=9+Math.round(Math.sqrt(64-(8-k)**2))
+          box(-w,-31+k,w*2+1,1,ink)
+          if(k)for(let x=1-w;x<w;x++)box(x,-31+k,1,1,Math.abs(x)%10<5?ivory:scarlet)
+        }
+        slab(-17,-23,35,15,timber,oak);box(-14,-22,29,10,plum)
+        slab(-12,-19,13,10,oak,gold);envelope(3,-18)
+        slab(-18,-13,37,7,timber,oak)
+        for(const x of [-12,12]){
+          box(x-4,-10,9,11,ink);box(x-5,-9,11,9,ink)
+          slab(x-4,-9,9,9,oak,gold);slab(x-2,-7,5,5,plum,oak)
+          box(x,-5,1,1,ivory)
+        }
+        if(dusk)lamp(18,-14,gold,true)
+        break
+      }
+      case 'parcels':{
+        slab(-14,-11,29,12,timber,oak)
+        for(let k=0;k<3;k++){
+          const x=-12+8*k,y=k===1?-18:-12
+          slab(x,y,10,8,k===1?scarlet:oak,ivory)
+          box(x+4,y,2,8,ivory);box(x,y+3,10,1,ivory)
+        }
+        slab(-15,-6,31,6,plum,oak);envelope(-5,-8)
+        break
+      }
+      case 'loaves':
+        slab(-15,-9,30,10,timber,gold)
+        for(let x=-12;x<=6;x+=6){
+          slab(x,-15+x%4,6,13,oak,gold)
+          for(let k=0;k<3;k++)box(x+1,-13+x%4+3*k,3,1,ivory)
+        }
+        slab(-16,-9,32,8,timber,oak);box(-15,-8,30,3,ivory)
+        envelope(3,-9);break
+      case 'wreath':
+        for(let x=-17;x<=17;x++){
+          const y=-5+Math.round(3*Math.cos(x*.13))
+          box(x,y,1,4,leaf);box(x,y,1,1,lime)
+          if(x%5===0)flower(x,y,x%2?scarlet:ivory)
+        }
+        break
       case 'post':
         post(0,18);slab(-9,-23,19,14,navy,blue);slab(-10,-25,21,5,blue,glass)
         box(-6,-18,13,3,ink);box(-6,-15,13,1,blue)
@@ -18868,6 +18975,154 @@ const townStories=(()=>{
     ctx.restore()
   }
   return {reset,invite,journal,bind,reach,use,tap,update,collect,draw,millFrame,home,memory,done,clue}
+})()
+
+// The victory journal is a view of the live quest, inventory and exploration
+// records. A pin uses the same route slot as landmarks, camps and grottos.
+const afterNightspire=(()=>{
+  const town=i=>towns[i][2]
+  const pending=i=>[
+    ...(storyReady(i)?[storyNames[i]]:[]),
+    ...(i>=4&&p.side[i-4]===2?[errands[i-4][2]]:[]),
+    ...expeditionJobs.filter((j,id)=>giverFor(id)===i&&contractReady(id)).map(j=>j.title)
+  ]
+  function destination(kind,id){
+    if(kind==='ward'&&ruins[id]&&!p.expedition.ruins.includes(id))
+      return {label:ruinNames[id],point:at(ruins[id])}
+    if(kind==='chest'&&treasures[id]&&!p.loot.includes(id))
+      return {label:'Treasure · '+bearing(at(treasures[id])),point:at(treasures[id])}
+    if(kind==='boss'&&expeditionBosses[id]&&!p.expedition.bosses.includes(id))
+      return {label:minibossNames[id],point:enemies.find(e=>e.miniboss===id&&e.h>0)||expeditionBosses[id]}
+    if(kind==='pay'&&npcAt(id)&&pending(id).length)
+      return {label:returnTo(id),point:npcAt(id)}
+  }
+  function tracked(){
+    if(p.q!==5||typeof p.route!=='string'||!p.route.startsWith('after:'))return
+    const [,kind,id]=p.route.split(':')
+    return destination(kind,+id)
+  }
+  function finish(kind,id){
+    if(p.route==='after:'+kind+':'+id)p.route=-1
+  }
+  function pin(kind,id){
+    if(delve||p.q!==5||!destination(kind,id))return
+    clearRoom()
+    p.route='after:'+kind+':'+id
+    p.track=p.seek=p.expedition.tracking=-1
+    resume()
+  }
+  // Provide bearings relative to a recognizable stop, even across biomes.
+  function bearing(o){
+    const i=passages.order.reduce((a,b)=>dist(at(towns[a]),o)<=dist(at(towns[b]),o)?a:b)
+    const [x,y]=towns[i]
+    if(dist({x,y},o)<210)return town(i)
+    const wind=['E','SE','S','SW','W','NW','N','NE']
+    return wind[(Math.round(Math.atan2(o.y-y,o.x-x)*4/Math.PI)+8)%8]+' of '+town(i)
+  }
+  const row=(icon,title,detail,action)=>'<button class="wide" onclick="'+action+'">'+pic(icon)+
+    '<span>'+title+'<small>'+detail+'</small></span></button>'
+  const link=(icon,title,detail,key)=>row(icon,title,detail,"afterNightspire.list('"+key+"')")
+  const pinAction=(kind,id)=>"afterNightspire.pin('"+kind+"',"+id+")"
+  const rest=(items,done)=>items.map((_,id)=>id).filter(id=>!done.includes(id))
+  function missing(){
+    return {
+      boss:rest(expeditionBosses,p.expedition.bosses),
+      ward:rest(ruins,p.expedition.ruins),
+      chest:rest(treasures,p.loot),
+      site:monuments.sites.map((s,i)=>p.sites?.[s.id]?-1:i).filter(i=>i>=0),
+      dungeon:dungeons.filter(d=>!p.clears[d.id]).map(d=>d.id)
+    }
+  }
+  function journal(entry){
+    const left=missing()
+    const count=key=>left[key].length?left[key].length+' left':'Complete'
+    const dues=expeditionTowns.filter(i=>waitingAt(i)).map(i=>
+      row(locals[i],returnTo(i),pending(i).join(' · '),pinAction('pay',i))).join('')
+    const home=!p.supper&&!p.promises[2]
+    const trackedPin=tracked()
+    const next=trackedPin?row('map',trackedPin.label,'Stop tracking','trackExpedition(-1)'):''
+    const jobs=expeditionJobs.filter((j,id)=>!p.expedition.jobs[id]?.done).length
+    const errandsLeft=errands.map((job,i)=>p.side[i]<2?
+      entry(i,locals[i+4],job[2],p.side[i]?'Recover the '+job[3]:'Talk to '+towns[i+4][3]+' in '+town(i+4),true):'').join('')
+    show('Quest journal',
+      '<b>✦ Story complete · The dawn returns</b><br><small>'+
+      (p.supper?'Homecoming complete':home?'Supper is waiting in Briarbrook.':'Tell Captain Fern before going home.')+'</small>'+
+      (dues?'<h2>Unpaid rewards</h2>'+dues:'')+
+      (home?entry(-1,'father','Visit Father · Briarbrook','Choose how to greet him at home.',true):'')+
+      next+'<h2>Discoveries</h2>'+
+      link('quest','Guardian hunts · '+count('boss'),'Ancient wards · '+count('ward'),'wild')+
+      link('chest','Treasure · '+count('chest'),'Fields, summits and grotto chests','chest')+
+      link('keep','Dungeons · '+count('dungeon'),'Uncleared gates and hidden ruins','dungeon')+
+      row('map','Landmarks · '+count('site'),'Visit the valley’s six landmarks.','landmarkAtlas('+(left.site[0]??0)+')')+
+      link('bag','Workshop','Gear, relic recipes and supplies','craft')+
+      '<h2>Across the valley</h2>'+
+      link('courier','The blue post','Follow the new mail route and visit two families.','post')+
+      row('quest','Regional jobs',jobs?jobs+' unsettled · including road patrols':'All jobs paid','expeditionPanel()')+
+      errandsLeft+
+      '<p><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button>'+
+      '<button onclick="grottoJournal()">Grotto trails</button></p>'+
+      '<h2>Repeatable adventures</h2>'+
+      row('keep','Demon Castle','Rematch the Demon Lord for fresh loot.','dungeonAtlas(19)')+
+      '<p><button onclick="dungeonAtlas()">All dungeons</button><button onclick="almanac.open()">Calendar</button>'+
+      '<button onclick="stories.memories()">Memories</button></p>')
+    panel.classList.add('after')
+  }
+  function list(key){
+    if(delve||p.q!==5)return
+    const left=missing()
+    const nearest=(ids,loc)=>ids.sort((a,b)=>dist(p,loc(a))-dist(p,loc(b)))
+    const targets=kind=>nearest(left[kind],id=>destination(kind,id).point).map(id=>{
+      const {point,label}=destination(kind,id)
+      if(kind==='chest'){
+        const g=grottos.find(g=>g.loot===id)
+        if(g)return row('chest',g.name,'Grotto · '+bearing(g)+' · Light both lanterns','trackGrotto('+g.id+')')
+        return row('chest',label,Math.round(dist(p,point)/lot)+' tiles away · Track chest',pinAction(kind,id))
+      }
+      const boss=kind==='boss'
+      return row(boss?'quest':'shrine',label,bearing(point)+(boss?' · Lv '+point.level:' · Restore the ward'),pinAction(kind,id))
+    }).join('')
+    let name,html
+    if(key==='wild'){
+      name='Hunts and wards'
+      html='<small>Nearest first. Choose a destination for your map and arrow. Previous victories count toward regional jobs.</small>'+
+        '<h2>Guardians</h2>'+(targets('boss')||'All guardians defeated.')+
+        '<h2>Ancient wards</h2>'+(targets('ward')||'Every ward restored.')+
+        '<p><button onclick="expeditionPanel()">Regional jobs</button></p>'
+    }else if(key==='chest'){
+      name='Treasure trails'
+      html=left.chest.length?'<small>Nearest first · Choose a chest to track it.</small>'+targets('chest'):'Every chest opened.'
+    }else if(key==='dungeon'){
+      name='Uncleared dungeons'
+      const point=id=>isFound(id)?dungeons[id]:rumorPoint(id)
+      html=nearest(left.dungeon,point).map(id=>row(isFound(id)?'keep':'hid'+id,
+        isFound(id)?dungeons[id].name:'Unknown ruin',bearing(point(id))+' · Lv '+dungeons[id].level+
+        (isFound(id)?' · View gate':' · Search near the marker'),'dungeonAtlas('+id+')')).join('')||'All dungeons cleared.'
+    }else if(key==='craft'){
+      name='Workshop'
+      const gear=gearPlans()
+      html=row('bag','Equipment',gear.length?gear.filter(r=>r.ready).length+' ready · '+gear.length+' unowned designs':'All equipment made or found','inventory(\'craft\')')+
+        row('coin','Weapon styles',p.forms?.length===weaponForms[p.i].length?'Every style unlocked':'Forge a new style with 12 gold, 3 resin and 3 hide.','weaponStylePanel()')+
+        '<small>Shops sell common materials and potion trios. Trade spare ingredients there. For rare parts, revisit a dungeon.</small>'+
+        '<h2>Relic recipes</h2>'+
+        '<small>Collect loot to open a workshop. Bosses drop headgear. Rings and headgear reach rank 3.</small>'+
+        dungeons.map(d=>{
+          const plan=relicPlan(d.id)
+          const name=isFound(d.id)?d.name:'Unknown ruin · '+bearing(rumorPoint(d.id))
+          if(!plan)return row('keep',name,'Find materials · Open the atlas','dungeonAtlas('+d.id+')')
+          return row('bag',name,plan,'relicBag(true,'+d.id+')')
+        }).join('')
+    }else if(key==='post'){
+      name='The blue post'
+      html='<p>The first mail carts have crossed the old ward. Look for the blue flags on both northern roads and at Nightspire’s south gate.</p>'+
+        '<small>Ask the families about the blue post. Choose a stop to travel there.</small>'+
+        [[1,'May and Jory','A baker’s dozen for the children'],[7,'Finn','A parcel from the pass'],[6,'Hal','Letters from the coast']].map(([i,who,tip])=>
+          row(landmarks[i],who+' · '+town(i),tip,p.visited.includes(i)?'travel('+i+')':'mapPanel()')).join('')+
+        '<p>Father has mail in Briarbrook. Ask Mira about the bread in Sunmill and Fern about the roses in Rosehaven.</p>'
+    }else return
+    show(name,html,'journal()')
+    panel.classList.add('after')
+  }
+  return {journal,list,tracked,pin,finish}
 })()
 
 // The pack, workshop and ground renderer all use the same pixel art.

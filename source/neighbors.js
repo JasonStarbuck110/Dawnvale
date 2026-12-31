@@ -285,6 +285,21 @@ const neighborhood=(()=>{
       }
     }
     townStories.invite(o)
+    if(p.q===5){
+      const news={
+        May:'Gran’s sending bread up to Nightspire on the blue mail cart. She said to pack a dozen. I caught her slipping in a thirteenth, just in case.',
+        Jory:'Gran sent a note with May’s bread. The reply came back covered in little floury handprints. We’ve pinned it to the mill door.',
+        Finn:'The blue cart came right down to the pier! Dad sent me a parcel with one mitten in it. He says I can come fetch the other one.',
+        Hal:p.neighbors[6]?.reply?'Finn’s letter came this morning. He drew a little snowflake where his name should be. I’ll meet him halfway.':
+          'I used to stand watch all night and wonder where Finn was. Now the post comes twice a week. He draws a different fish on every envelope.'
+      }[o.name]
+      if(news){
+        const btn=document.createElement('button')
+        btn.id='bluePost';btn.textContent='The blue post'
+        btn.onclick=()=>display(news)
+        panel.insertBefore(btn,panel.querySelector('button[onclick="resume()"]')?.parentElement||null)
+      }
+    }
     almanac.invite(o)
     if(o.speech){
       panel.insertAdjacentHTML('beforeend','<button id="localTip">Local tip</button>')

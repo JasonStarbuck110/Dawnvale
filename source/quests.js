@@ -140,11 +140,11 @@ function questConversation(i){
     if(p.promises[2])speech='I heard the bells all the way from Rosehaven. Go tell Captain Fern you’re safe. I’ll set the table.'
     else{
       button=stories.welcome()
-      speech=button?'Father has left the kitchen door open. How will you let him know you’re home?':'Two cups and a plate of crusts. Sit down and tell me where you’ve been.'
+      speech=button?'Father has left the kitchen door open. How will you let him know you’re home?':'Two cups and a plate of crusts. Kit brought a sack of letters from Nightspire. Sit with me and we’ll open them together.'
     }
   }
-  if(p.q===5&&i===1)speech='I woke up to the mill whistle today. Your mother used to whistle that tune all the way to the fields.'
-  if(p.q===5&&i===2&&!prizes.length)speech='I took the long way round the fountain this morning. I could hear every step.'
+  if(p.q===5&&i===1)speech='I woke up to the mill whistle today. Your mother used to whistle that tune all the way to the fields. May’s gran has us baking bread for the blue post now.'
+  if(p.q===5&&i===2&&!prizes.length)speech='I took the long way round the fountain this morning. I could hear every step. We put a rose on the rim for each family that made it home.'
   const opening=passages.report(i)
   if(i===1&&p.q===3)speech=p.promises[0]?'Take my seal. Tell Father what the letter means before you travel to Rosehaven.':
     'Take my seal to Captain Fern in Rosehaven. She knows the road to Nightspire.'
@@ -157,6 +157,7 @@ function questConversation(i){
   if(i===2&&p.q===4&&p.passage===4&&!p.shrineFlame)speech='Defeat Lady Kitsura at Moonpetal Shrine northwest of town and bring its flame back to me.'
   if(i===2&&p.q===4&&p.passage===7&&!p.promises[2])speech='The road to Nightspire is open. Reach level 60 to enter Demon Castle.'
   turnInJobs(i,prizes)
+  afterNightspire.finish('pay',i)
   const receipt=payQuestRewards(prizes)
   const region=expeditionTowns.indexOf(i)
   if(region>=0)button+='<button onclick="expeditionPanel('+region+')">Regional jobs</button>'

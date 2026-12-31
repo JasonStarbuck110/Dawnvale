@@ -253,8 +253,17 @@ const townStories=(()=>{
     field(7,24757,16259,'ship'),field(7,24695,16472,'ship'),site(4,-9.36,3.55,'ship'),
     site(3,-1.45,13,'patrol'),site(3,1.62,6.2,'patrol')
   ]
+  // The post runs again after the castle falls. Keep the cart wheels off
+  // the road and leave both lanes, the well and the watch logs accessible.
+  const mailRun=[
+    field(3,23706,9415,'mailCart'),field(3,26011,9712,'mailCart'),
+    site(3,-2.76,10.08,'mailCart'),site(3,2.76,10.08,'post'),
+    site(0,2.58,3.48,'parcels'),site(1,-3.85,1.44,'loaves'),
+    site(2,2.35,3.13,'wreath'),site(6,2.12,2.86,'parcels')
+  ]
   function collect(items,visible){
     const add=o=>{if(visible(o.x,o.y))items.push(o)}
+    if(p.q===5)for(const o of mailRun)add(o)
     for(const trail of trails){
       if(p.loot.includes(trail.id)||passages.locked(trail.marks[0]))continue
       for(const mark of trail.marks)add(mark)
@@ -321,6 +330,57 @@ const townStories=(()=>{
     const boatColor=p.neighbors[4]?.choice===1?glass:scarlet
     if(!['rope','trail','bees','ship','ada','mara','patrol','couple'].includes(o.storyArt))box(-7,-1,16,3,'#30203b4d')
     switch(o.storyArt){
+      case 'mailCart':{
+        // A striped canvas hood, brass hubs and the blue post pennant.
+        box(-20,-1,42,4,'#21182f52')
+        post(0,39)
+        for(let x=1;x<15;x++){
+          const y=-39+Math.round(Math.sin(x*.36+t*3))
+          box(x,y,1,10-Math.floor(x/5),navy)
+          box(x,y+1,1,8-Math.floor(x/5),blue)
+          if(x>=4&&x<=8)box(x,y+3,1,3,ivory)
+        }
+        for(let k=0;k<9;k++){
+          const w=9+Math.round(Math.sqrt(64-(8-k)**2))
+          box(-w,-31+k,w*2+1,1,ink)
+          if(k)for(let x=1-w;x<w;x++)box(x,-31+k,1,1,Math.abs(x)%10<5?ivory:scarlet)
+        }
+        slab(-17,-23,35,15,timber,oak);box(-14,-22,29,10,plum)
+        slab(-12,-19,13,10,oak,gold);envelope(3,-18)
+        slab(-18,-13,37,7,timber,oak)
+        for(const x of [-12,12]){
+          box(x-4,-10,9,11,ink);box(x-5,-9,11,9,ink)
+          slab(x-4,-9,9,9,oak,gold);slab(x-2,-7,5,5,plum,oak)
+          box(x,-5,1,1,ivory)
+        }
+        if(dusk)lamp(18,-14,gold,true)
+        break
+      }
+      case 'parcels':{
+        slab(-14,-11,29,12,timber,oak)
+        for(let k=0;k<3;k++){
+          const x=-12+8*k,y=k===1?-18:-12
+          slab(x,y,10,8,k===1?scarlet:oak,ivory)
+          box(x+4,y,2,8,ivory);box(x,y+3,10,1,ivory)
+        }
+        slab(-15,-6,31,6,plum,oak);envelope(-5,-8)
+        break
+      }
+      case 'loaves':
+        slab(-15,-9,30,10,timber,gold)
+        for(let x=-12;x<=6;x+=6){
+          slab(x,-15+x%4,6,13,oak,gold)
+          for(let k=0;k<3;k++)box(x+1,-13+x%4+3*k,3,1,ivory)
+        }
+        slab(-16,-9,32,8,timber,oak);box(-15,-8,30,3,ivory)
+        envelope(3,-9);break
+      case 'wreath':
+        for(let x=-17;x<=17;x++){
+          const y=-5+Math.round(3*Math.cos(x*.13))
+          box(x,y,1,4,leaf);box(x,y,1,1,lime)
+          if(x%5===0)flower(x,y,x%2?scarlet:ivory)
+        }
+        break
       case 'post':
         post(0,18);slab(-9,-23,19,14,navy,blue);slab(-10,-25,21,5,blue,glass)
         box(-6,-18,13,3,ink);box(-6,-15,13,1,blue)

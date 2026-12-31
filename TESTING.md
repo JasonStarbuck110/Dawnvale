@@ -1,3 +1,7 @@
+# After Nightspire
+
+Build with `python3 tools/build.py` and run `python3 tests/after_nightspire.py`. An optional output directory saves the journal and gate captures. Use `python3 tests/castle_rematch.py` for all three rematch saves. Its optional argument is an MP4 file path. See [postgame coverage](docs/after-nightspire.md#verification).
+
 # The sound of home
 
 Build with `python3 tools/build.py`. Run `python3 tests/homecoming.py` with an optional output directory for captures and a synthetic save. Run `python3 tests/story_contracts.py` for guardian, patrol, ward and grouped contract checks. See [story triggers and coverage](docs/story.md) for companion tests.

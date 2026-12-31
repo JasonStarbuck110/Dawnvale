@@ -1,3 +1,9 @@
+# After Nightspire
+
+- Mail carts now cross the old ward after victory. Look for parcels, fresh bread and roses, then ask two families about the blue post.
+- The victory journal groups unpaid rewards by contact and guides you to missing treasure, guardians, wards, landmarks and dungeons. Open the workshop to see your remaining recipes.
+- Level 75 heroes now see the gold and materials earned from restoring a ward without an XP notice.
+
 # The sound of home
 
 - Twelve new scenes and two revised scenes follow the family letter from Briarbrook to Nightspire. Rosehaven's fountain changes with the story.
