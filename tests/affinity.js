@@ -30,7 +30,7 @@ assert.strictEqual(strike.damage,125);assert.strictEqual(burn,19)
 assert.deepStrictEqual([a.resolve(100,'fire','fire').damage,a.resolve(100,'fire','water').damage],[80,125])
 // Data: 20 dungeons, 7 guardians, 8 keepers, and the seven named bosses match the roadmap table.
 assert.strictEqual(a.dungeon.length,20);assert.strictEqual(a.guardian.length,7);assert.strictEqual(a.keeper.length,8)
-const boss={4:'fire',0:'water',13:'storm',8:'earth',7:'nature',10:'light',1:'shadow'}
+const boss={4:'fire',0:'water',13:'storm',8:'earth',7:'nature',10:'light',1:'shadow',11:'earth',9:'light',14:'fire',16:'water',15:'light',12:'water',18:'shadow',19:'shadow',2:'neutral'}
 for(const [id,el] of Object.entries(boss))assert.strictEqual(a.of(3,+id),el,'boss '+id)
 assert.strictEqual(a.of(0,0),'neutral') // Wharf Rat
 for(const row of a.dungeon)for(const e of row)assert(a.types.includes(e))

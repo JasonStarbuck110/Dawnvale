@@ -44,11 +44,12 @@ const affinity=(()=>{
   const dungeon=[
     ['neutral','water','neutral','water'],['shadow','light','shadow','shadow'],['neutral','neutral','neutral','neutral'],['water','water','water','water'],
     ['earth','fire','fire','fire'],['nature','nature','nature','nature'],['water','water','water','water'],['nature','nature','nature','nature'],
-    ['earth','light','earth','earth'],['water','light','water','water'],['nature','light','light','light'],['neutral','storm','neutral','neutral'],
-    ['water','water','water','water'],['storm','storm','storm','storm'],['earth','nature','earth','light'],['neutral','light','neutral','light'],
-    ['neutral','fire','shadow','shadow'],['neutral','fire','fire','fire'],['shadow','shadow','shadow','shadow'],['shadow','fire','shadow','shadow']
+    ['earth','light','earth','earth'],['water','light','water','light'],['nature','light','light','light'],['neutral','storm','neutral','earth'],
+    ['water','water','water','water'],['storm','storm','storm','storm'],['earth','nature','earth','fire'],['neutral','light','neutral','light'],
+    ['neutral','fire','shadow','water'],['neutral','fire','fire','fire'],['shadow','shadow','shadow','shadow'],['shadow','fire','shadow','shadow']
   ]
   // Boss attack element where it differs from the boss's own affinity.
+  // King Slime (3) rotates affinity per 06-dungeons DG-18; water until that mechanic exists.
   const bossAttack={3:'neutral',15:'neutral',16:'neutral',19:'neutral'}
   const guardian=['nature','water','earth','nature','light','water','water']
   const keeper=['light','fire','water','nature','water','nature','shadow','nature']
