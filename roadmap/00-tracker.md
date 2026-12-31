@@ -12,7 +12,7 @@
 
 **Regional work** — [08 · World](08-world.md) on [e724107](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md). Ten of twelve parent tasks verified. The forest and town seam review and first-time navigation observation remain open.
 
-**Story work** — [09 · Story](09-story.md) on [d45673a](https://github.com/JasonStarbuck110/Dawnvale/blob/d45673a1cc4e3f79558e1646fdcecdf4fd24bd266d6e453cf05cb1ce1f7b15fe/docs/story.md#quest-order-audit-and-victory-saves). All ten parent tasks verified. Creator dialogue review remains open. [10 · Life after Nightspire](10-endgame.md) has one of three required tasks verified.
+**Story work** — [09 · Story](09-story.md) on [d45673a](https://github.com/JasonStarbuck110/Dawnvale/blob/d45673a1cc4e3f79558e1646fdcecdf4fd24bd266d6e453cf05cb1ce1f7b15fe/docs/story.md#quest-order-audit-and-victory-saves). All ten parent tasks verified. Creator dialogue review remains open. [10 · Life after Nightspire](10-endgame.md) has all three required tasks verified on [be82e23](https://github.com/JasonStarbuck110/Dawnvale/blob/be82e2379d0e52f89a055808c263d23e3052f8f4e7c397917c3e054dfdecec75/docs/after-nightspire.md). Five optional ideas remain open.
 
 ## Activity log
 
@@ -31,6 +31,8 @@
 | 2026-12-31 | [e3b0e29](https://github.com/JasonStarbuck110/Dawnvale/blob/e3b0e29af240feeb4f21defcd757fdeaa9d158c3c5f90e38f5408c2e91a5199c/docs/story.md#verification-record) · story | ST-10b complete | All 24 delayed return routes passed with seven pending guardian prizes, all eight local stories and an older winner. Game files unchanged from 0a2c405. |
 | 2026-12-31 | e3b0e29 · story | ST-10c and END-01 started | Follow unfinished work across the first victory, Fern’s payment, homecoming and a return to the castle. |
 | 2026-12-31 | [d45673a](https://github.com/JasonStarbuck110/Dawnvale/blob/d45673a1cc4e3f79558e1646fdcecdf4fd24bd266d6e453cf05cb1ce1f7b15fe/docs/story.md#quest-order-audit-and-victory-saves) · story | ST-10c, ST-10 and END-01 complete | 37 report sequences, 75 interrupted objectives, three rematch states and seven regression suites passed. Checked dialogue and older saves. |
+| 2026-12-31 | d45673a · postgame | END-02 and END-03 started | Work on codex/after-nightspire. Check returning families, road scenery, journal routes and level 75 rewards. |
+| 2026-12-31 | [be82e23](https://github.com/JasonStarbuck110/Dawnvale/blob/be82e2379d0e52f89a055808c263d23e3052f8f4e7c397917c3e054dfdecec75/docs/after-nightspire.md) · postgame | END-02 and END-03 complete | Checked road and town changes, family conversations, discovery tracking, level 75 receipts, purchases and rematches. Physical phone and economy playtests remain. |
 
 ## Where changes go
 
@@ -48,7 +50,7 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 | 2026-12-31 | [01 · Progression](01-pacing.md) | Lead | Awaiting playtests | [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) | Observe new and returning players on desktop and physical touch devices. Check combat escapes, Refill discovery and late repeat pressure. |
 | 2026-12-31 | [08 · World](08-world.md) | World | In review | [e724107](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md) | Check forest and town seams and observe a first-time player following an optional clue without an arrow. |
 | 2026-12-31 | [09 · Story](09-story.md) | Story | Verified | [d45673a](https://github.com/JasonStarbuck110/Dawnvale/blob/d45673a1cc4e3f79558e1646fdcecdf4fd24bd266d6e453cf05cb1ce1f7b15fe/docs/story.md#quest-order-audit-and-victory-saves) | Creator read-through and physical phone check remain open. |
-| 2026-12-31 | [10 · Life after Nightspire](10-endgame.md) | Story | END-01 verified | [d45673a](https://github.com/JasonStarbuck110/Dawnvale/blob/d45673a1cc4e3f79558e1646fdcecdf4fd24bd266d6e453cf05cb1ce1f7b15fe/docs/story.md#quest-order-audit-and-victory-saves) | END-02 and END-03 cover visible changes, journal guidance and remaining adventures. |
+| 2026-12-31 | [10 · Life after Nightspire](10-endgame.md) | Postgame | Core verified | [be82e23](https://github.com/JasonStarbuck110/Dawnvale/blob/be82e2379d0e52f89a055808c263d23e3052f8f4e7c397917c3e054dfdecec75/docs/after-nightspire.md) | Check the new journal on a phone and review spending during ordinary play. Leave EX-01–05 open. |
 
 ## Scope notes
 
@@ -59,7 +61,7 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 | Real-time combat, damage over time, status effects and spell visuals | Define enduring elemental strengths and weaknesses and apply them consistently to all attack paths. |
 | 20 dungeons, room traits, rare drops, themed bosses, 28 contracts, seven guardians | Verify full fights, repeat rewards, progression, enemy tactics and class balance without assisted kills. |
 | Connected terrain, grottos, roads, settlement gates, day/night, festivals, wildlife and local recovery | Preserve routes and save IDs. Add regional moments and lasting consequences. |
-| Fourteen story scenes, family homecoming, Memories and credits on development | Creator review of dialogue remains open. File 10 covers further post-victory reactions and remaining adventures. |
+| Fourteen story scenes, family homecoming, Memories, credits, the blue post and victory journal on development | Creator dialogue review and postgame playtests remain open. |
 | Touch controls, browser and offline builds, legacy saves, regression suites | Verify both save slots on fresh builds and physical devices. Historical accelerated clears do not establish human playtime. |
 
 ## Decision log
