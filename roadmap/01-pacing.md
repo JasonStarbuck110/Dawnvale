@@ -1,10 +1,21 @@
 # 01 · Progression and difficulty
 
-[Roadmap](README.md) · [Tracker](00-tracker.md) · [Run sheet](13-playtest-record.md) · P0 · **Planning only**
+[Roadmap](README.md) · [Tracker](00-tracker.md) · [Run sheet](13-playtest-record.md) · P0 · **In progress on development**
 
 **The opening should give the player time to learn a class.** A player reports reaching level 10 in about ten minutes. The target is **level 3 at most after ten active minutes**, with the level 2 specialization choice still within reach. Make fights a little harder by rewarding a well-timed dodge or skill. Do not impose a timer, a forced pause, an artificial level cap or a requirement to farm the Sewers.
 
-**First action after development authorization** — freeze the current game build and measure three routes before changing any rewards. All nine tasks remain open. The values below are calculations and proposed experiments. No runs have been recorded for this plan.
+**Development build [7fa15ae](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing.md)** · 2026-12-31
+
+The first swarm completed the save and fixed-level combat checks and the isolated Hydra prototype. See the [test report](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing.md), [checkpoint table](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing/opening.csv) and [event logs](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing/runs.json.gz). These accelerated diagnostics support a candidate for testing. The real-time opening matrix, player observations and wider campaign review remain open.
+
+| Open task | Evidence so far | Next check |
+|---|---|---|
+| XP-01 | 27 baseline simulations, field scout and 14 initial corner stalls retained | Collect real-time runs with wall clock and separate profiles |
+| XP-02 | 41 event fixtures per build and all simulated checkpoints reconciled | Link real-time transactions to milestones, check status-effect kills and reproduce the top sources |
+| XP-03 | Compared first-clear, claim and curve scenarios. Tested 8% and 5% pilots and raised the story floor | Review Mage difficulty and human pacing before adopting this model |
+| XP-05 | All 27 primary and 9 additional simulations were level 2–3 at ten minutes | Observe new and returning players on desktop and physical touch devices. Include Mage C at seed 1031 |
+| DIF-03 | All primary heroes arrived at the Hydra at level 2 | Check level 1, touch-only combat and all mandatory fights at recommended and arrival levels |
+| XP-06 | Measured through the opening and first Crypt training loop | Chart the full campaign and 20 entrances |
 
 [Swarm assignments](#swarm-assignments) · [Opening routes](#opening-routes) · [XP accounting](#xp-accounting) · [Tuning experiments](#tuning-experiments) · [Combat trials](#combat-trials) · [Campaign checks](#campaign-checks) · [Completion](#completion)
 
@@ -115,7 +126,7 @@ Keep first victories attractive through signature materials, recipes and explora
 
 ### Preserve progression and saves
 
-- [ ] **XP-04** Pass the boundary and migration checks below on both save slots. Retain original earned progress and honor outstanding rewards exactly once.
+- [x] **XP-04** Pass the boundary and migration checks below on both save slots. Retain original earned progress and honor outstanding rewards exactly once.
 
 | Fixture | Required result |
 |---|---|
@@ -131,7 +142,7 @@ Use the fixtures in [release safety](12-release.md). If thresholds stay fixed, r
 
 ## Combat trials
 
-- [ ] **DIF-01** Establish how much survival depends on player decisions at fixed levels. Record damage taken, fight duration, potion use, missed cues, healing by source, deaths, recovery time and XP lost for each tactic.
+- [x] **DIF-01** Establish how much survival depends on player decisions at fixed levels. Record damage taken, fight duration, potion use, missed cues, healing by source, deaths, recovery time and XP lost for each tactic.
 
 Match hero, gear, difficulty, room seed, enemy group, starting health and supplies. Run three trials per tactic with each class. Start with a single meadow foe, a mixed sewer room, the Hydra and a guardian. Use the same consumable rule across tactics. Log any healing from leveling separately.
 
@@ -141,7 +152,7 @@ Match hero, gear, difficulty, room seed, enemy group, starting health and suppli
 | Evade | Same attack plus movement and dodge in response to cues | Measures the value of reading and avoiding danger |
 | Adapt | Movement plus deliberate skill timing, interrupt or guard | Measures whether the available build creates a useful decision |
 
-- [ ] **DIF-02** Prototype modest encounter changes only where the baseline shows a problem. Change one cue, recovery window or enemy behavior per trial. Test a flanking angle or an interruptible cast before considering any broad increase in health or damage. Preserve identical XP when isolating combat difficulty.
+- [x] **DIF-02** Prototype modest encounter changes only where the baseline shows a problem. Change one cue, recovery window or enemy behavior per trial. Test a flanking angle or an interruptible cast before considering any broad increase in health or damage. Preserve identical XP when isolating combat difficulty.
 
 **Hydra pilot.** Identify the current first dangerous attack, cue length, safe lane and recovery. If standing still reliably wins, try a clearly marked jet across the hero’s last position with time to step out, then an opening long enough for a Swordsman to strike and retreat. When water rises, verify a route to the safe lane. If the attack already rewards moving, leave it alone and inspect the next encounter. Avoid adding late-game phase mechanics during this test.
 

@@ -1,8 +1,8 @@
 # Dawnvale · Roadmap to 1.0
 
-**Planning only · Development has not started on this backlog.** This folder tracks work remaining after [the Beaver Pond and seasons release](https://github.com/JasonStarbuck110/Dawnvale/commit/ad043ea2c44c47960bfbe3d3d5caac374891f5e2003613d944f0f79e4dadd262). It replaces the older Hidden Grottos planning baseline for prioritization. Existing features remain documented in the [guide](../Guide.md), [change history](../CHANGES.md) and [test notes](../TESTING.md).
+**Opening progression is in development.** This folder tracks work remaining after [the Beaver Pond and seasons release](https://github.com/JasonStarbuck110/Dawnvale/commit/ad043ea2c44c47960bfbe3d3d5caac374891f5e2003613d944f0f79e4dadd262). It replaces the older Hidden Grottos planning baseline for prioritization. Existing features remain documented in the [guide](../Guide.md), [change history](../CHANGES.md) and [test notes](../TESTING.md).
 
-**Start here when authorized** — [XP-01 and XP-02](01-pacing.md) measure how a fresh hero reaches level 10 in roughly ten minutes. The opening target is **level 3 at most after ten minutes**, with interesting decisions and no timed lock. Preserve the early specialization choice, three stat points per level, equipment progression, the minimum kill reward below cap and existing saves.
+**Current work** — [XP-01 and XP-02](01-pacing.md) measure how a fresh hero reaches level 10 in roughly ten minutes. The opening target is **level 3 at most after ten minutes**, with interesting decisions and no timed lock. Preserve the early specialization choice, three stat points per level, equipment progression, the minimum kill reward below cap and existing saves.
 
 The player asked for more relic types, elemental enemies, weapons, attacks, strengths and weaknesses, and a modest increase in challenge. The names, counts, multipliers and story beats below are proposals. Test small batches before committing to the full set. Record any change in scope in [the decision log](00-tracker.md).
 

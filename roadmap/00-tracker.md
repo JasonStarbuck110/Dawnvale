@@ -8,7 +8,16 @@
 - [x] **PLAN-02** Establish `deployment` from that live baseline and a separate `codex/roadmap` branch from `deployment`. The two pre-existing branches are unchanged by planning.
 - [x] **PLAN-03** Write the remaining backlog, proposed content, dependencies, test criteria and completion procedure in this folder. No game task is credited for drafting a description.
 
-**Current activity** — planning only. No active development assignments. No playtest data collected for this backlog. The first candidate task is XP-01.
+**Current activity** — opening progression and difficulty on [development](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing.md). Three of nine pacing tasks are verified. The live game remains on main.
+
+## Activity log
+
+| Date | Build and owner | Tasks | Result and next check |
+|---|---|---|---|
+| 2026-12-31 | 237492c · lead, rewards, combat and saves | XP-01–04, DIF-01–02 | Froze the playable baseline. Captured accelerated opening, ledger, combat and save fixtures. Real-time observations remain open. |
+| 2026-12-31 | [7fa15ae](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing.md) · saves | XP-04 complete | Both slots passed all 74 transitions, pending claims, rescue, hook and cap fixtures. No migration needed. |
+| 2026-12-31 | [7fa15ae](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing.md#hydra-counterplay) · combat | DIF-01 and DIF-02 complete | 108 baseline fights and matched trials for the warning, Hydra health and combined game. All nine active Hydra trials dodged and won. |
+| 2026-12-31 | [7fa15ae](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing.md#remaining-difficulty-risk) · lead and rewards | XP-01–03, XP-05–06, DIF-03 in progress | 27 paired runs and nine additional candidate runs met the simulated ten-minute range. Test Mage survival, restocking, physical controls and full campaign before release. |
 
 ## Where changes go
 
@@ -41,7 +50,7 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 
 | Topic | State | Rule for the next pass |
 |---|---|---|
-| Scope and branching | Requested | Documentation only on the separate planning branches. No changes to code, generated files, balance, assets or Pages settings. |
+| Scope and branching | Requested | Roadmap edits go through codex/roadmap to deployment. Authorized game work goes to development. Keep unfinished builds off main. |
 | Difficulty | Requested | Address the reported level 10 in about ten minutes. Use the earlier level 3 maximum as the opening benchmark. Do not impose a timer. |
 | Combat depth | Proposed | Seven affinities plus neutral, seven common/rare pairs, three new relic types sharing one slot, nine named weapons and twelve new player techniques. Pilot before rollout. |
 | Campaign length | Open | Measure time to every town and level 60 before choosing a total duration. Record observed and desired times separately. |
