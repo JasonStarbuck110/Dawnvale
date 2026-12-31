@@ -58,6 +58,15 @@ with sync_playwright() as pw:
       // Attacker elements: typed foes, guardians, bosses; untyped stay neutral.
       check(attackElement({kind:'wasp'})==='nature'&&attackElement({kind:'imp'})==='fire'&&attackElement({kind:'wolf'})==='neutral','field attackers')
       check(attackElement({miniboss:1,kind:'wolf'})==='water','guardian attacker')
+      // Choices: ward and basic infusion are independent, neutral always wins, and both survive a save.
+      p.ward=null;p.infusion=null;p.neutralBasic=false;p.path=0
+      cycleWard();check(p.ward==='fire','cycle ward')
+      cycleBasic();cycleBasic();check(p.neutralBasic===false&&p.infusion==='fire','cycle basic to fire '+p.infusion+p.neutralBasic)
+      check(basicElement()==='fire','infusion applies')
+      p.neutralBasic=true;check(basicElement()==='neutral','neutral wins over infusion');p.neutralBasic=false
+      check(/Resists Fire/.test(elementsPanel())&&/Weak to Water/.test(elementsPanel()),'preview text')
+      check(JSON.parse(JSON.stringify(p)).ward==='fire','ward saved')
+      p.ward=null;p.infusion=null
       Math.random=rand
       return 'Elemental hits passed: spells, basics, guardians, bosses, ticks, exemptions, neutral override'
     }"""))

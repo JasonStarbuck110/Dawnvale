@@ -3,7 +3,9 @@
 const basicElements=['fire','water','storm','neutral','light','neutral','neutral','neutral','nature']
 // A free neutral basic option always wins (EL-05). Ranger, Knight and Sword Saint basics are neutral by default.
 function basicElement(){
-  if(p.neutralBasic||p.path<0)return 'neutral'
+  if(p.neutralBasic)return 'neutral'
+  if(p.infusion)return p.infusion
+  if(p.path<0)return 'neutral'
   return basicElements[pathId()]||'neutral'
 }
 function foeAffinity(e){
@@ -49,3 +51,26 @@ function attackElement(e){
 }
 // The hero's ward grants resistance to its element and exposes its counter. No ward means neutral defense.
 const wardFactor=el=>el?affinity.multiplier(p.ward||'neutral',el,false):1
+
+// Equipment-style choices (EL-04, EL-05): an offensive infusion for basic attacks and a defensive ward, chosen independently.
+const wardChoices=[null,'fire','water','storm','earth','nature','light','shadow']
+const basicChoices=['path','neutral','fire','water','storm','earth','nature','light','shadow']
+const elementName=s=>s?s[0].toUpperCase()+s.slice(1):'None'
+function basicChoice(){return p.neutralBasic?'neutral':p.infusion||'path'}
+function cycleWard(){p.ward=wardChoices[(wardChoices.indexOf(p.ward||null)+1)%wardChoices.length];hero();save()}
+function cycleBasic(){
+  const next=basicChoices[(basicChoices.indexOf(basicChoice())+1)%basicChoices.length]
+  p.neutralBasic=next==='neutral';p.infusion=next==='path'||next==='neutral'?null:next
+  hero();save()
+}
+function elementsPanel(){
+  const w=p.ward,t=affinity.table
+  const ward=w?'Resists '+elementName(w)+' \u25BC \u00B7 Weak to '+elementName(t[w].weak)+' \u25B2':'No ward \u00B7 neutral defense'
+  const b=basicChoice(),basicLabel=b==='path'?'Path ('+elementName(basicElementFor(true))+')':elementName(b)
+  const seen=Object.keys(p.matchups||{}).map(k=>{const [x,y]=k.split('>');return elementName(y)+(p.matchups[k]==='weak'?' \u25B2 ':' \u25BC ')+elementName(x)})
+  return '<h2>Elements</h2><p><button onclick="cycleWard()">Ward \u00B7 '+(w?elementName(w):'None')+'</button><button onclick="cycleBasic()">Basic \u00B7 '+basicLabel+'</button></p><small>'+ward+'<br>Foes show \u25B2 weak or \u25BC resist after a hit.'+(seen.length?'<br>Seen: '+seen.join(', '):'')+'</small>'
+}
+function basicElementFor(pathOnly){
+  const saved=[p.neutralBasic,p.infusion];if(pathOnly){p.neutralBasic=false;p.infusion=null}
+  const el=basicElement();[p.neutralBasic,p.infusion]=saved;return el
+}

@@ -3790,7 +3790,7 @@ function wallet(){
   return '<div class="wallet">'+pic('coin')+'<b>'+p.gold+' gold</b>　'+pic('potion')+p.pots+'/'+POTION_CAP+' potions</div>'
 }
 function hero(){
-  show('Level '+p.l+' '+classes[p.i],'<button class="gold" onclick="inventory()">Inventory</button>'+wallet()+'<p>'+p.xp+' / '+xpGoal()+' XP · '+p.pts+' stat points</p>'+stats().map((v,i)=>'<button class="wide" '+(!p.pts?'disabled':'')+' onclick="p.s['+i+']++;if('+i+'===1)p.hp+=2;p.pts--;hero();save()"><span>'+['Power','Health','Defense'][i]+'　'+v+'</span><em>+'+(i===1?2:1)+'</em></button>').join('')+'<h2>Equipped</h2><small>'+gear(0)+' · '+gear(1)+'<br>'+relicSummary()+'</small><p><button onclick="relicBag()">Relics</button><button onclick="tree()">Skills</button></p>')
+  show('Level '+p.l+' '+classes[p.i],'<button class="gold" onclick="inventory()">Inventory</button>'+wallet()+'<p>'+p.xp+' / '+xpGoal()+' XP · '+p.pts+' stat points</p>'+stats().map((v,i)=>'<button class="wide" '+(!p.pts?'disabled':'')+' onclick="p.s['+i+']++;if('+i+'===1)p.hp+=2;p.pts--;hero();save()"><span>'+['Power','Health','Defense'][i]+'　'+v+'</span><em>+'+(i===1?2:1)+'</em></button>').join('')+'<h2>Equipped</h2><small>'+gear(0)+' · '+gear(1)+'<br>'+relicSummary()+'</small>'+elementsPanel()+'<p><button onclick="relicBag()">Relics</button><button onclick="tree()">Skills</button></p>')
 }
 // Keep the atlas and journal on the same side of each quest barrier.
 function dungeonLock(d){

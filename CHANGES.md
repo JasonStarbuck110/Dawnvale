@@ -19,7 +19,7 @@
 
 # Dungeon training and campaign pacing
 
-- Elemental hits (roadmap EL-03): spells and basic attacks now deal 125% to a foe's weakness and 80% to its resistance (bosses and guardians 115% and 90%). Foes take their element from kind, dungeon or guardian, so saved rooms are unchanged. A ▲ or ▼ follows the damage number, and the first time you see a matchup it is noted and remembered. Burns and poison take the adjusted hit once. Neutral hits are unchanged.
+- Elemental hits (roadmap EL-03): spells and basic attacks now deal 125% to a foe's weakness and 80% to its resistance (bosses and guardians 115% and 90%). Foes take their element from kind, dungeon or guardian, so saved rooms are unchanged. A ▲ or ▼ follows the damage number, and the first time you see a matchup it is noted and remembered. Burns and poison take the adjusted hit once. Neutral hits are unchanged. Foes' attacks carry elements too. The hero panel has a Ward (resists one element, exposed to its counter) and a Basic choice (path default, neutral or any element), set independently and saved.
 - Open the quest journal to find training dungeons and regional work for places you already cleared. The atlas explains blocked entrances.
 - From level 4, regular dungeon fights contribute more XP. First boss bonuses are smaller later in the game. The opening and saved XP bars stay intact.
 - Demon Castle offers preparation advice if your supplies or gear are low.
