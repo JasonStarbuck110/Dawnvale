@@ -80,6 +80,11 @@ p button{margin:3px 5px}
 small{font:14px/1.45 system-ui;color:#c7dfeb}
 .portrait{height:100px;max-width:150px;margin:4px auto;filter:drop-shadow(0 3px 4px #0d142a80)}
 #panel .wide{display:flex;text-align:left;width:100%;margin:9px auto;align-items:center;gap:14px;padding:12px 16px}
+#panel.after .wide{min-height:49px;gap:12px;padding:9px 12px}
+#panel.after .wide span{min-width:0;overflow-wrap:anywhere}
+#panel.after .wide img{height:35px;width:35px;object-fit:contain}
+#panel.after button{min-height:44px}
+#panel.after h2{font-size:19px;margin:15px 0 7px}
 .wide img{height:41px;width:43px;flex-shrink:0}
 .wide small,.skill small{display:block;font-size:13px;margin-top:4px}
 .wide span{flex:1}.wide em{color:var(--gold);font:700 16px Georgia}
@@ -1590,7 +1595,7 @@ function layOutVillage(i){
       npc(-.79,.27)
       gardenHouse('shrine',5.5,-1);gardenHouse('shopfront',-4.5,-2)
       gardenHouse('inn',5.5,7.9);gardenHouse('cottage',-4.5,-9)
-      place('fountain',2.35,2.73)
+      place('fountain',2.35,2.73).rosehaven=true
       patch('inlay',.82,.18,3.07,3.07)
       place('banner',3.06,-.7);place('banner',7.98,-.7,true)
       trees(-6.14,3.67,3)
@@ -2889,6 +2894,7 @@ function start(data){
   almanac.load()
   neighborhood.load()
   p.promises??={}
+  p.k??=0
 
   p.hollows??={};edgeHold=landing=null
   if(p.version!==2){
@@ -2926,6 +2932,7 @@ function start(data){
   Object.assign(p,freePosition(p))
   cover.hidden=true;hud.hidden=false;effects=[];last=0;backFacing=sideFacing=left=false;hurt=0
   spawnEnemies()
+  reconcileContracts(false)
   setupHUD()
   if(p.run)prepareRoom()
   sky=null;resume()
@@ -2960,19 +2967,23 @@ function spawnEnemies(){
 function mainObjective(){
   const need=passages.step()
   if(need)return need[0]
+  if(p.q===5&&p.trackHome&&!p.supper&&!p.promises[2])return 'Visit Father · Briarbrook'
   const giver=storyGiver()
   if(giver>=0)return returnTo(giver)
   if(p.q===1)return 'Find Mira · Sunmill (Lv 15)'
   if(p.q===3)return 'Meet Fern · Rosehaven (Lv 35)'
   if(p.q===4)return 'Demon Castle · Lv 60 required'
+  if(p.q===5&&!p.supper)return 'Visit Father · Briarbrook'
   return quests[p.q]
 }
 function objective(){
   if(delve)return runTask()
+  const pin=afterNightspire.tracked()
+  if(pin)return pin.label
   if(monuments.tracked())return monuments.tracked().name
   if(p.route<=-2)return grottos[-2-p.route].name
   if(p.route>=0)return outposts[p.route].name
-  if(p.seek>=0)return dungeons[p.seek].name
+  if(p.seek>=0)return p.q===5&&!isFound(p.seek)?'Search for the hidden ruin':dungeons[p.seek].name
   if(p.track>=0){
     let i=p.track
     if(!p.side[i])return 'Talk to '+towns[4+i][3]+' · '+towns[4+i][2]
@@ -2982,6 +2993,8 @@ function objective(){
 }
 
 function goal(){
+  const pin=afterNightspire.tracked()
+  if(pin)return pin.point
   if(monuments.tracked())return monuments.tracked().step
   if(p.route<=-2)return grottos[-2-p.route]
   if(p.route>=0)return outposts[p.route]
@@ -2989,6 +3002,7 @@ function goal(){
   if(p.track>=0)return p.side[p.track]===1?at(errands[p.track]):npcAt(4+p.track)
   const need=passages.step()
   if(need)return need[1]
+  if(p.q===5&&p.trackHome&&!p.supper&&!p.promises[2])return npcAt(0)
   const giver=storyGiver()
   if(giver>=0)return npcAt(giver)
   if(p.q===2){
@@ -3033,6 +3047,8 @@ function interaction(){
   if(id!==-1)return ['Open',id]
   id=errands.findIndex((t,i)=>p.side[i]===1&&dist(p,at(t))<145)
   if(id!==-1)return ['Collect',id]
+  const local=townStories.reach()
+  if(local)return [local.verb,local]
   const friend=neighborhood.closest()
   const i=nearbyTown(412)
   if(friend&&dist(p,friend)<55&&(i<0||dist(p,friend)<dist(p,npcAt(i))))return ['Chat',friend]
@@ -3052,6 +3068,7 @@ function interact(){
   const a=interaction()
   if(!a)return
   let [verb,i]=a
+  if(i?.storyArt)return townStories.use(i)
   if(i?.monument)return monuments.use(i)
   if(i===flood.dam)return flood.inspect()
   if(verb==='Inspect')return typeof i==='number'?relief.inspect(i):passages.inspect(towns[passages.order[i.high]][2],i.high)
@@ -3066,7 +3083,7 @@ function interact(){
   if(verb==='Pet')return neighborhood.pet(i)
   if(verb==='Chat')return neighborhood.chat(i)
   if(verb==='Open'){
-    p.loot.push(i);const loot=chestDrop(i);save()
+    p.loot.push(i);afterNightspire.finish('chest',i);const loot=chestDrop(i);save()
     note('Treasure · '+loot.join(' · '));return
   }
   if(verb==='Collect'){
@@ -3346,7 +3363,7 @@ function scenery(item,now){
   }else if(!item.inTown&&h>34&&img!=='reeds'&&img!=='flowers'&&img!=='wheat'&&img!=='fence'){
     ellipse(x+2,y-4,width*.42,Math.min(width*.13,14),'#17393251')
   }
-  const turn=img==='mill'?Math.floor(now/92)%16:0
+  const turn=img==='mill'?townStories.millFrame(now):0
   const restored=img==='guardian'&&p.side[1]===3
   stampImage(restored?'restoredOak':turn?'mill'+turn:img,x,y,h,flip)
   if(img==='lantern')glow(x+(flip?-13:13),y-h*.70,30,'#ffd06677')
@@ -3357,7 +3374,13 @@ function scenery(item,now){
       ellipse(x+h*offset+32*t+Math.sin(t*6)*6,y-h*(.96+t*.39),6+t*10,7+t*8,'rgba(255,255,246,'+.46*(1-t)+')')
     }
   }
-  if(img==='fountain'||img==='crystal'||img==='portal'||restored){
+  if(item.rosehaven&&p.q===4&&!p.shrineFlame){
+    // The tower's shadow falls only on Rosehaven's fountain.
+    const time=matchMedia('(prefers-reduced-motion: reduce)').matches?0:now
+    ellipse(x,y-h*.25,h*.46,h*.13,'#311454d6')
+    glow(x,y-h*.62,h*.65,'#5d1e93df')
+    stampImage('demon',x,y-h*.47+Math.sin(time/450)*3,h*.49)
+  }else if(img==='fountain'||img==='crystal'||img==='portal'||restored){
     for(let i=0;i<5;i++){
       const t=(now/1900+i*.2)%1
       sparkle(x+Math.sin(i*22+now/2100)*h*.35,y-(.33+t*.75)*h,Math.sin(t*Math.PI)*7,'#daffff')
@@ -3417,7 +3440,7 @@ function drawDirection(now){
   let x=g.x-p.x,y=projectedY(g.x,g.y)-projectedY(p.x,p.y)
   if(Math.abs(x)<W*.43&&y<front*.78&&y>Math.max(-H*.38,-356)){
     anchor(g)
-    if(p.route===-1&&p.seek<0&&(p.track>=0&&p.side[p.track]===1||p.track<0&&p.q===2&&storyGiver()<0&&!trackedExpedition()))alertIcon(g.x,g.y-94,now,'!')
+    if(afterNightspire.tracked()||p.route===-1&&p.seek<0&&(p.track>=0&&p.side[p.track]===1||p.track<0&&p.q===2&&storyGiver()<0&&!trackedExpedition()))alertIcon(g.x,g.y-94,now,'!')
     return
   }
   const a=Math.atan2(y,x),r=108+Math.sin(now/300)*5
@@ -3523,6 +3546,7 @@ function drawScene(now){
   almanac.collect(items,visible)
   wildlife.collect(items,visible)
   neighborhood.collect(items,visible)
+  townStories.collect(items,visible)
   monuments.collect(items,visible)
   passages.collect(items,visible,now)
   items.sort((a,b)=>projectedY(a.x,a.y)-projectedY(b.x,b.y))
@@ -3532,6 +3556,7 @@ function drawScene(now){
     else if(o.fall)drawFall(o,now)
     else if(o.fair)almanac.draw(o,now)
     else if(o.wild)wildlife.draw(o,now)
+    else if(o.storyArt)townStories.draw(o,now)
     else if(o.localArt)neighborhood.draw(o,now)
     else if(o.monument)monuments.draw(o,now)
     else if(o.img)scenery(o,now)
@@ -3807,8 +3832,10 @@ function trainingCards(){
 function journal(){
   if(delve)return floorMap()
   function entry(i,img,name,info,enabled){
-    return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()?'<em>✦</em>':'')+'</button>'
+    const home=i===-1&&p.q===5&&!p.supper&&!p.promises[2]
+    return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';'+(home?'p.trackHome=true;':'')+'resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()&&(!home||p.trackHome)?'<em>✦</em>':'')+'</button>'
   }
+  if(p.q===5)return afterNightspire.journal(entry)
   show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="almanac.open()">Calendar</button><button onclick="grottoJournal()">Grotto trails</button><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+trainingCards()+'<button onclick="dungeonAtlas()">All dungeons</button><button onclick="expeditionPanel()">Regional jobs</button><h2>Town errands</h2><small>'+p.loot.length+'/'+treasures.length+' treasure chests found</small>'+errands.map((job,i)=>{
     const t=towns[4+i]
     return entry(i,locals[4+i],job[2],['Talk to '+t[3]+' in '+t[2],'Recover the '+job[3],'Return to '+t[3],'Completed'][p.side[i]],p.side[i]===1||p.side[i]===2)
@@ -6132,7 +6159,7 @@ function trackDungeon(id){
   clearRoom()
   p.route=-1;p.seek=id
   resume()
-  note(id<0?'Quest tracking resumed':'Follow the arrow to '+dungeons[id].name)
+  note(id<0?'Quest tracking resumed':p.q===5&&!isFound(id)?'Search near the marker':'Follow the arrow to '+dungeons[id].name)
 }
 function returnToGate(id){
   if(delve||!p.visits[id]||passages.deny(dungeons[id]))return
@@ -6171,6 +6198,11 @@ function gatePanel(id){
   show(d.name,'<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+'</b><br>Boss Lv '+(d.level+(id===19?5:3))+' · Recommended Lv '+d.level+'<br><small>'+flags.join(' · ')+'</small></div></div>'+
     '<p>'+depthLore[id]+'</p>'+advice+dungeonTraits.guide(d)+'<small>Defeat the sigil keepers to open the boss door. Each visit restores the monsters and treasure.</small><p>'+enter+
     '<button onclick="lootPanel(dungeons['+id+'],\'gatePanel('+id+')\')">Loot table</button></p><small>'+p.clears[id]+' clears · Your level '+p.l+(p.clears[id]&&p.l>d.level?'<br>Reduced XP at your level · Full loot':'')+'</small>')
+  if(id===19&&p.q===4&&p.l>=60&&!p.towerVisit){
+    p.towerVisit=true
+    save()
+    stories.play('door')
+  }
 }
 </script>
 <script>// Sewers through Sunken Abbey. Shapes are inked one sprite pixel at a time,
@@ -8270,7 +8302,7 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
 </script>
 <script>// One record per dungeon. Gold and potions stay in the existing wallet.
 // Each source is evaluated from the same table shown in the drop guide.
-const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName}=(()=>{
+const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName,relicPlan}=(()=>{
   // Two everyday ingredients, a rare material, a boss material, then the two
   // pieces of equipment, their bonuses [power, health, defense] and art.
   const catalog=[
@@ -8484,6 +8516,16 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     ]
   }
   function affordable(r,row){return (row.name!=='Health potion'||p.pots<POTION_CAP)&&row.cost.every(([i,n])=>r.stock[i]>=n)}
+  function relicPlan(id){
+    const r=p.relics.items[id]
+    if(!r)return ''
+    const plans=recipes(id).slice(0,2).filter(Boolean)
+    const next=plans.find(row=>affordable(r,row))||plans[0]
+    if(!next)return r.rank[1]?'Ring and headgear complete':'Ring complete · Find boss headgear'
+    const detail=next.action+' '+next.name+(affordable(r,next)?' · Ready':' · Need '+
+      next.cost.map(([i,n])=>(n-r.stock[i])+' '+ingredientName(id,i)).join(', '))
+    return detail+(r.rank[1]?'':' · Find boss headgear')
+  }
   function workshop(ids,id){
     const r=p.relics.items[id],info=catalog[id]
     const locations=ids.map(i=>'<option value="'+i+'" '+(i===id?'selected':'')+'>'+dungeons[i].name+'</option>').join('')
@@ -8560,7 +8602,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
       relicBag(craft,id,notice,list.scrollTop)
     }
   }
-  return {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName}
+  return {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName,relicPlan}
 })()
 </script>
 <script>// Only p.run is serialized. Art, routes, effects and pending input are rebuilt
@@ -9284,6 +9326,7 @@ function victoryPanel(finale){
   show(finale?'The dawn returns':'Dungeon cleared','<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+' defeated</b><br><small>'+d.name+' · Clear '+p.clears[d.id]+'</small></div></div>'+text+
     '<p>Walk near the spoils to collect them. Any unclaimed loot will wait outside the gate.</p><small>'+run.kills+(run.kills===1?' foe':' foes')+' · '+run.xp+' XP · '+run.found+'/'+d.chests+' vaults opened</small>'+
     '<div class="reward-actions"><button class="gold" onclick="resume()">Gather loot</button><button onclick="leaveRun()">Return outside</button><button onclick="relicBag()">Relics</button></div>','')
+  if(finale)stories.play('dawn')
 }
 function runPause(){
   if(delve?.run.cave!=null)return keeperMenu()
@@ -9997,7 +10040,7 @@ const {drawHeroMotion,heroMotionFrame,heroPortrait}=(()=>{
 </script>
 <script>// The two numeric gear tiers are equipped items. A saved bag keeps every
 // weapon and vest the hero found, even after another piece is equipped.
-const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gearSlot}=(()=>{
+const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gearSlot,gearPlans}=(()=>{
   const grades=['Travel','Silver','Sunsteel','Royal','Dawnsteel','Amber','Frost','Thorn','Star','Lunar','Eclipse','Phoenix','Dawnforged']
   const requires=[1,5,10,15,20,25,30,35,40,45,50,55,60]
   const materials=[
@@ -10155,6 +10198,9 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
   function craftable(recipe){
     return (recipe.title!=='Health potion'||p.pots<POTION_CAP)&&recipe.min<=p.l&&recipe.cost.every(([i,n])=>p.bag.stock[i]>=n)
   }
+  function gearPlans(){
+    return recipes().slice(1).map(r=>({title:r.title,ready:craftable(r)}))
+  }
   function crafting(rows){
     const guide='<details class="bag-locations"><summary>Where to find materials</summary><dl>'+
       materials.map(([name,from])=>'<dt>'+name+'</dt><dd>'+from+'</dd>').join('')+'</dl></details>'
@@ -10250,7 +10296,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
     return inside?.kind==='shopfront'&&roomInteraction()?.[0]==='Shop'
   }
   /* Market counter */
-  return {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gearSlot}
+  return {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gearSlot,gearPlans}
 })()
 </script>
 <script>// Each waystation fits the same plot. The door sits at the bottom center,
@@ -10947,10 +10993,10 @@ const expeditionBosses=expeditionTowns.map((town,i)=>{
 });
 const expeditionJobs=expeditionTowns.flatMap((town,i)=>{
  const lv=Math.max(1,trailLevel(towns[town][0],towns[town][1])),d=dungeons[expeditionDungeons[i]],r=expeditionRuins[i],boss=expeditionBosses[i];
- return [{type:'hunt',region:i,level:lv,target:6+i,title:'Road patrol',desc:'Defeat '+(6+i)+' ordinary enemies on nearby trails at their listed level.'},
+ return [{type:'hunt',region:i,level:lv,target:6+i,title:'Road patrol',desc:'Defeat '+(6+i)+' ordinary enemies on nearby trails at level '+Math.max(1,lv-5)+' or higher.'},
  {type:'dungeon',region:i,level:d.level,target:1,id:d.id,title:d.name,desc:'Clear '+d.name+'. Previous first clears count.'},
  {type:'ruin',region:i,level:ruinsSolvedLevels[r],target:1,id:r,title:ruinNames[r],desc:'Discover the ruins and activate its ancient ward.'},
- {type:'boss',region:i,level:boss.level,target:1,id:i,title:boss.name,desc:'Defeat the roaming guardian near '+ruinNames[r]+'.'}];
+ {type:'boss',region:i,level:boss.level,target:1,id:i,title:boss.name,desc:'Defeat the roaming guardian near '+ruinNames[r]+'. Prior victories count.'}];
 });
 function ensureExpedition(){
   if(!p)return;p.expedition??={jobs:{},ruins:[],bosses:[],tracking:-1};
@@ -11030,8 +11076,13 @@ function pressRuinRune(i,n){
   const order=[i%3,(i+1)%3,(i+2)%3];if(i%2)order.reverse();
   if(n!==order[puzzleInput.length]){puzzleInput=[];return ruinPanel(i,'The runes faded. Try the inscription again.')}
   puzzleInput.push(n);if(puzzleInput.length<3)return ruinPanel(i,'The ward glows…');
-  p.expedition.ruins.push(i);const xp=expeditionXP(ruinsSolvedLevels[i],.55);reward(xp,4+Math.floor(ruinsSolvedLevels[i]/12));p.bag.stock[ruinsSolvedLevels[i]>=10?4:0]+=2;completeExpeditions();save();
-  show('Ward restored','<p>'+ruinNames[i]+' glows with golden light.</p><div class="ward-reward">'+arsenalSprite('monolith','holy')+'<b>+'+xp+' XP · Materials recovered</b><small>'+p.expedition.ruins.length+' / '+ruins.length+' wards restored</small></div>','resume()');panel.classList.add('arsenal-panel','rune-panel');
+  p.expedition.ruins.push(i)
+  afterNightspire.finish('ward',i)
+  const gold=4+Math.floor(ruinsSolvedLevels[i]/12),xp=p.l>=75?0:expeditionXP(ruinsSolvedLevels[i],.55)
+  reward(xp,gold)
+  p.bag.stock[ruinsSolvedLevels[i]>=10?4:0]+=2
+  completeExpeditions()
+  show('Ward restored','<p>'+ruinNames[i]+' glows with golden light.</p><div class="ward-reward">'+arsenalSprite('monolith','holy')+'<b>'+(xp?'+'+xp+' XP · ':'')+'+'+gold+' gold · Materials recovered</b><small>'+p.expedition.ruins.length+' / '+ruins.length+' wards restored</small></div>','resume()');panel.classList.add('arsenal-panel','rune-panel');
 }
 const baseSpawn=spawnEnemies;
 spawnEnemies=function(){baseSpawn();ensureExpedition();
@@ -11045,7 +11096,8 @@ spawnEnemies=function(){baseSpawn();ensureExpedition();
 const baseFieldKill=fieldKill;
 fieldKill=function(e,now){
   baseFieldKill(e,now);ensureExpedition();
-  if(e.miniboss!=null&&!p.expedition.bosses.includes(e.miniboss)){p.expedition.bosses.push(e.miniboss);e.dead=Infinity;
+  if(e.miniboss!=null&&!p.expedition.bosses.includes(e.miniboss)){p.expedition.bosses.push(e.miniboss);e.dead=Infinity
+    afterNightspire.finish('boss',e.miniboss)
     reward(expeditionXP(e.level,.75));note(e.name+' defeated · Walk near the loot')}
   else if(e.miniboss==null)expeditionJobs.forEach((j,id)=>{const job=p.expedition.jobs[id];if(job&&!job.done&&!job.prize&&j.type==='hunt'&&expeditionRegion(e.X,e.Y)===j.region&&e.level>=Math.max(1,j.level-5))job.count=Math.min(j.target,job.count+1)});
   completeExpeditions()
@@ -11266,7 +11318,7 @@ canvas.onpointerdown=e=>{
   if(inside)return roomPoint(e.clientX,e.clientY)
   const point=worldPoint(e.clientX,e.clientY)
   if(flood.tap(point)||passages.tap(point))return
-  if(tapDrop(point))return
+  if(tapDrop(point)||townStories.tap(point))return
   const tunnel=grottos.find(g=>p.hollows[g.id]?.won&&dist(point,tunnelEnd(g))<60)
   if(tunnel)return headFor(tunnelEnd(tunnel),()=>travelTunnel(tunnel,false))
   const aimedAt=(o,w,h,foot)=>{

@@ -1,3 +1,22 @@
+# After Nightspire
+
+- Mail carts now cross the old ward after victory. Look for parcels, fresh bread and roses, then ask two families about the blue post.
+- The victory journal groups unpaid rewards by contact and guides you to missing treasure, guardians, wards, landmarks and dungeons. Open the workshop to see your remaining recipes.
+- Level 75 heroes now see the gold and materials earned from restoring a ward without an XP notice.
+
+# The sound of home
+
+- Twelve new scenes and two revised scenes follow the family letter from Briarbrook to Nightspire. Rosehaven's fountain changes with the story.
+- Players can make a farewell visit, report the final victory to Fern and go home for a class-specific ending. Memories includes replay and credits.
+- Quest rewards wait for a scene to finish before the text rises. Patrols now show the minimum enemy level that counts.
+- Older heroes can collect outstanding story and contract payments without replaying earlier chapters. Interrupted local stories show the next step in the journal.
+
+# Local stories
+
+- Eight optional errands change what you see on return visits. Check the Neighbors journal and ask Kit about the mail after opening the dam.
+- Look for small clues on the ground leading to treasure. Emberleaf’s beekeeper can supply amber honey to the Sunmill bakery.
+- Main story requirements and XP rewards are unchanged.
+
 # Dungeon training and campaign pacing
 
 - Elemental hits (roadmap EL-03): spells and basic attacks now deal 125% to a foe's weakness and 80% to its resistance (bosses and guardians 115% and 90%). Foes take their element from kind, dungeon or guardian, so saved rooms are unchanged. A ▲ or ▼ follows the damage number, and the first time you see a matchup it is noted and remembered. Burns and poison take the adjusted hit once. Neutral hits are unchanged.

@@ -4,12 +4,12 @@ const storyNames=['A letter at sunrise','Trial of the sun','The last dawn']
 function returnTo(i){return 'Return to '+towns[i][3]+' · '+towns[i][2]}
 function storyReady(i){
   if(i===0)return p.q>=2&&!!p.promises[0]
-  if(i===1)return p.q===2&&p.k>=4
+  if(i===1)return p.q===2?p.k>=4:p.q>2&&!!p.promises[1]
   return i===2&&p.q===5&&!!p.promises[2]
 }
 function storyGiver(){
-  if(storyReady(1))return 1
   if(storyReady(2))return 2
+  if(storyReady(1))return 1
   if(storyReady(0))return 0
   return -1
 }
@@ -43,14 +43,19 @@ function waitingAt(i){
 // Lock in the scaled payout when the objective is met. This also handles
 // previously cleared dungeons, wards and guardians accepted from the journal.
 function completeExpeditions(){
+  reconcileContracts()
+  save()
+}
+// A reload may land between recording a boss clear and marking its job ready.
+// Preserve the amount on every existing receipt, including older saves.
+function reconcileContracts(announce=true){
   ensureExpedition()
   expeditionJobs.forEach((j,id)=>{
     const job=p.expedition.jobs[id]
     if(!job||job.done||job.prize||questCount(j,id)<j.target)return
     job.prize=contractPrize(j)
-    if(p.expedition.tracking===id)note(returnTo(giverFor(id)))
+    if(announce&&p.expedition.tracking===id)note(returnTo(giverFor(id)))
   })
-  save()
 }
 function turnInJobs(i,prizes){
   const region=expeditionTowns.indexOf(i)
@@ -67,15 +72,24 @@ function questConversation(i){
   // Only the nearby outdoor quest giver can settle work. Boards, journal,
   // outposts, and fast travel never call the payment path.
   if(inside||delve||!npcAt(i)||dist(p,npcAt(i))>=165)return
-  const cutscene=i<2&&i===p.q
+  let cutscene
+  const firstFlame=!p.shrineFlame
   const prizes=[]
   let speech=p.q===5?'You brought the light home.':'We’ll keep a bed for you. Come back whenever you need to rest.'
   let button=''
   if(i>=4){
     const j=i-4,job=errands[j]
-    speech=p.side[j]<2?job[4]:job[5]
+    speech=p.side[j]===3?[
+      'My brother rings back twice now, even in clear weather.',
+      'The bridges are holding. Come listen to the roots when it rains.',
+      'All the bridge crews made it home by beacon light.',
+      'The tide gates are holding. I’ve given the key to the harbor keeper.'
+    ][j]:p.side[j]<2?job[4]:job[5]
     if(p.side[j]===0)button='<button class="gold" onclick="accept('+j+')">Accept errand</button>'
     if(p.side[j]===2){
+      // Older heroes can finish bypassed errands after beating the castle.
+      // Keep the earlier road dialogue in Memories for those heroes.
+      if(p.q<5)cutscene=['bell','oak','beacon','key'][j]
       p.side[j]=3
       relief.sync()
       speech+=' '+relief.seals[j][3]
@@ -87,13 +101,21 @@ function questConversation(i){
       prizes.push({name:storyNames[i],...p.promises[i]})
       delete p.promises[i]
     }
-    if(i===0)speech='Mira recognized the mark? Then the old tales are true. I’m proud of you, son.'+
-      (p.q===2?' Free four wild slimes and report back to her in Sunmill.':'')
-    if(i===1){
+    // A late payment must never move a hero back to an earlier chapter.
+    if(i===0&&p.q<=3){
+      cutscene='promise'
+      speech='Mira recognized the mark? Then the old tales are true. I’m proud of you, son.'
+      if(p.q===2)speech+=p.k>=4?' Report back to Mira in Sunmill.':
+        ' You’ve freed '+p.k+' of the four slimes. Return to Mira when all four are safe.'
+    }
+    if(i===1&&p.q===2){
+      cutscene='trial'
       p.q=3
       speech='Four little spirits set free. Take my seal to Captain Fern in Rosehaven. She knows the road to Nightspire.'
+    }else if(i===1){
+      speech='I still hear the little bell you freed. I put your reward aside for you.'
     }
-    if(i===2)speech='The watchfires are out. For the first time in years, we can see the stars over Nightspire. You brought us the dawn.'
+    if(i===2)speech='The watchfires are out. For the first time in years, we can see the stars over Nightspire. You brought us the dawn. Your father’s waiting in Briarbrook.'
   }else if(p.q===[0,1,3][i]){
     const text=[
       'Take my letter to Elder Mira in Sunmill. The rains have flooded the south road. Bring me the Iron Hook from the Sluice Hydra in Briarbrook Sewers.',
@@ -102,21 +124,40 @@ function questConversation(i){
     ]
     p.promises[i]={xp:i===0?40:storyXP(Math.min(p.l,i===1?15:35),.65),gold:3,pots:i===2?3:0}
     p.q++
+    cutscene=['letter','sun','well'][i]
     speech=text[i]
     if(i<2)tutorialEvent(i?'mira':'father')
-  }else if(i===0&&p.q===1)speech=p.passage?'Take my letter to Elder Mira in Sunmill. Come home once she’s read it.':flood.hint()
+  }else if(i===0&&p.q===1)speech=flood.hint()
   else if(i===1&&p.q===2)speech='You’ve freed '+p.k+' of the four slimes. Come back when the others are safe.'
   else if(i===2&&p.q===4)speech='Return here when the Demon Lord falls. I’ll keep watch until then.'
 
+  if(i===0&&!cutscene&&p.q===4&&p.passage===7&&!p.farewell){
+    p.farewell=true
+    cutscene='farewell'
+    speech='I’ll keep the kettle on. Reach level 60 before you go into Demon Castle.'
+  }
+  if(p.q===5&&i===0){
+    if(p.promises[2])speech='I heard the bells all the way from Rosehaven. Go tell Captain Fern you’re safe. I’ll set the table.'
+    else{
+      button=stories.welcome()
+      speech=button?'Father has left the kitchen door open. How will you let him know you’re home?':'Two cups and a plate of crusts. Kit brought a sack of letters from Nightspire. Sit with me and we’ll open them together.'
+    }
+  }
+  if(p.q===5&&i===1)speech='I woke up to the mill whistle today. Your mother used to whistle that tune all the way to the fields. May’s gran has us baking bread for the blue post now.'
+  if(p.q===5&&i===2&&!prizes.length)speech='I took the long way round the fountain this morning. I could hear every step. We put a rose on the rim for each family that made it home.'
   const opening=passages.report(i)
-  if(i===1&&p.q===3&&p.promises[0])speech='Take my seal. Tell Father what the letter means before you travel to Rosehaven.'
-  if(i===0&&!p.passage&&p.bag.ironHook==='bare'){
+  if(i===1&&p.q===3)speech=p.promises[0]?'Take my seal. Tell Father what the letter means before you travel to Rosehaven.':
+    'Take my seal to Captain Fern in Rosehaven. She knows the road to Nightspire.'
+  if(i===0&&p.q===1&&p.passage)speech='Take my letter to Elder Mira in Sunmill. Come home once she’s read it.'
+  if(i===0&&p.q===1&&!p.passage&&p.bag.ironHook==='bare'){
     p.bag.ironHook='rigged'
     speech='That’s the hook! I’ve knotted a rope through the eye. Take it south to the flooded road. Stand by the reeds at the water’s edge and pull the branches loose. Give the beaver room to swim away.'
   }
-  if(i===2&&opening)speech='The shrine flame burns again. I’ll send it to the pass. When the Demon Lord falls, return to me here in Rosehaven.'
-  if(i===2&&p.q===4&&p.passage===4)speech='Defeat Lady Kitsura at Moonpetal Shrine northwest of town and bring its flame back to me.'
+  if(i===2&&firstFlame&&p.shrineFlame&&p.q===4)speech='Listen! The fountain is singing again. I’ll send the shrine flame to the pass. When the Demon Lord falls, return to me here in Rosehaven.'
+  if(i===2&&p.q===4&&p.passage===4&&!p.shrineFlame)speech='Defeat Lady Kitsura at Moonpetal Shrine northwest of town and bring its flame back to me.'
+  if(i===2&&p.q===4&&p.passage===7&&!p.promises[2])speech='The road to Nightspire is open. Reach level 60 to enter Demon Castle.'
   turnInJobs(i,prizes)
+  afterNightspire.finish('pay',i)
   const receipt=payQuestRewards(prizes)
   const region=expeditionTowns.indexOf(i)
   if(region>=0)button+='<button onclick="expeditionPanel('+region+')">Regional jobs</button>'
@@ -127,7 +168,7 @@ function questConversation(i){
   save()
   show(towns[i][3],pic(locals[i],'portrait')+'<p>'+speech+'</p>'+opening+receipt+'<small>Health restored</small><p>'+button+'</p>')
   if(receipt)panel.classList.add('turn-in')
-  if(cutscene)stories.play(i)
+  if(cutscene)stories.play(cutscene)
 }
 function payQuestRewards(prizes){
   if(!prizes.length)return ''

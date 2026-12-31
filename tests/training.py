@@ -72,6 +72,7 @@ with sync_playwright() as pw:
       p.l=60;p.q=3;startRun(19)
       check(!delve,'early story')
       p.q=4;gatePanel(19)
+      check(stories.active(),"first visit scene");$("skipScene").click()
       check(panel.innerText.includes('Craft gear'),'gear suggestion')
     }""")
     page.get_by_role('button',name='Craft gear').tap()

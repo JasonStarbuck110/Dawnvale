@@ -1,0 +1,256 @@
+{
+  "version": 2,
+  "land": 1,
+  "passage": 7,
+  "path": -1,
+  "i": 0,
+  "x": 12041.36,
+  "y": 8414.432,
+  "hp": 350,
+  "gold": 0,
+  "pots": 1,
+  "l": 61,
+  "xp": 4052,
+  "pts": 3,
+  "sp": 0,
+  "s": [
+    0,
+    0,
+    0
+  ],
+  "skills": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "gear": [
+    0,
+    0
+  ],
+  "q": 5,
+  "k": 4,
+  "visited": [
+    0,
+    4,
+    5,
+    1,
+    2,
+    6,
+    7
+  ],
+  "calendar": {
+    "seconds": 60,
+    "keepsakes": {},
+    "sightings": {}
+  },
+  "neighbors": {
+    "0": {
+      "met": [
+        1,
+        0
+      ]
+    },
+    "1": {
+      "met": [
+        0,
+        1
+      ]
+    },
+    "2": {
+      "met": [
+        1,
+        0
+      ]
+    },
+    "4": {
+      "met": [
+        0,
+        1
+      ]
+    },
+    "5": {
+      "met": [
+        0,
+        1
+      ]
+    },
+    "6": {
+      "met": [
+        1,
+        0
+      ]
+    },
+    "7": {
+      "met": [
+        0,
+        1
+      ]
+    }
+  },
+  "promises": {
+    "2": {
+      "gold": 3,
+      "xp": 12,
+      "pots": 3
+    }
+  },
+  "hollows": {},
+  "loot": [],
+  "nooks": [],
+  "side": [
+    3,
+    3,
+    3,
+    3
+  ],
+  "track": -1,
+  "home": 0,
+  "camps": [],
+  "route": -1,
+  "visits": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+  ],
+  "clears": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+  ],
+  "seek": -1,
+  "relics": {
+    "items": {},
+    "worn": [
+      -1,
+      -1
+    ],
+    "latest": -1
+  },
+  "bag": {
+    "owned": [
+      [
+        0
+      ],
+      [
+        0
+      ]
+    ],
+    "stock": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "frontier": 1,
+  "expedition": {
+    "jobs": {},
+    "ruins": [],
+    "bosses": [],
+    "tracking": -1
+  },
+  "hotbar": [
+    "dodge",
+    "technique",
+    "technique2",
+    "utility",
+    null
+  ],
+  "barManual": [
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "forms": [
+    0
+  ],
+  "form": 0,
+  "abilityTimers": {
+    "at": 1798740153977,
+    "remaining": {}
+  },
+  "southRoad": true,
+  "shrineFlame": true,
+  "townStories": {
+    "0": 1,
+    "1": 1,
+    "2": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1,
+    "7": 1
+  },
+  "towerVisit": true,
+  "run": null,
+  "ground": [
+    {
+      "x": 25846,
+      "y": 3164.4,
+      "grade": 2,
+      "packs": [
+        {
+          "gold": 19,
+          "pots": 0,
+          "stock": {
+            "3": 9,
+            "4": 5,
+            "5": 4
+          },
+          "relic": {
+            "id": 19,
+            "rolls": [
+              [
+                3,
+                1
+              ],
+              [
+                "helm",
+                1
+              ]
+            ]
+          }
+        }
+      ],
+      "potionsOnly": false
+    }
+  ]
+}

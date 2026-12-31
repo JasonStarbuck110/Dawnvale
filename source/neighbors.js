@@ -10,7 +10,7 @@ const neighborhood=(()=>{
       note:'Your father came in for one little pie. Stayed to help roll out six. There’s flour on the tip of his nose and nobody’s going to tell him.  — Nell',
       spot:[0,4.62],art:'lights',pet:['cat',-4.9,.64,-2.85,.64],
       pair:[
-        ['courier','Kit','Courier','I used to race you down to the mill. I still think you took a shortcut.','I took the first letter down the dry road. Mossport sent back a whole sack.','Mind the ink!','Mail for home!'],
+        ['courier','Kit','Courier','I used to race you down to the mill. I still think you took a shortcut.','The road is finally dry. Now we can take the mail all the way to Mossport.','Mind the ink!','Mail for home!'],
         ['baker','Nell','Baker','Sit here a minute. Your mother used to eat the crust first, too.','Old Bram sent up a jar of salt from Mossport. Try the crust now.','Hot pies!','Saved you one!']
       ],
       second:[-5.55,-.66,-3.1,-.66],stop:[-4.5,-1.5],site:'mill',
@@ -61,7 +61,7 @@ const neighborhood=(()=>{
     2:{
       project:'The chapel garden',choices:['Sun roses','Snow roses'],colors:['#ffb827','#fffee4'],
       ask:'Fern gave us two cuttings from her first rose. Which should we plant along the garden fence?',
-      finish:'Pat the earth down with your palm. There. The mark on your hand is making the buds open!',
+      finish:'Pat the earth down with your palm. There. Your hands are warm enough to wake the buds!',
       after:['Someone took a cutting north. Imagine our little garden in the snow.','I wear one of our blooms when I ring the chapel bell. It helps with the nerves.'],
       note:'I rang the chapel bell on my own today. I missed the rope the first time. Lark pretended to be very interested in the roses.  — Ivo',
       spot:[-4.6,7.55],art:'roses',pet:['cat',3.8,4.38,6.93,4.38],
@@ -130,6 +130,7 @@ const neighborhood=(()=>{
   }
   let bubble=null,quiet=0
   function load(){
+    townStories.reset()
     p.neighbors??={}
     quiet=0;bubble=null
     for(const o of families){
@@ -147,6 +148,7 @@ const neighborhood=(()=>{
     return best
   }
   function update(dt){
+    townStories.update(dt)
     quiet-=dt
     if(bubble&&(bubble.time-=dt)<=0)bubble=null
     for(const item of decor){
@@ -229,7 +231,8 @@ const neighborhood=(()=>{
     const other=mate(o),name=t.pair[other.slot][1]
     bubble=null;quiet=8
     r.met[o.slot]++
-    const intro=line(o,r)+almanac.story(o)
+    const memory=townStories.memory(o)
+    const intro=line(o,r)+almanac.story(o)+(memory?'<br><br>'+memory:'')
     function display(text,controls=''){
       show(person[1]+' · '+person[2],pic(o.imgName,'portrait')+'<small>'+towns[i][2]+'</small><p>'+text+'</p>'+controls)
       panel.classList.add('neighbor-talk')
@@ -281,10 +284,26 @@ const neighborhood=(()=>{
         display('The first snow? I’d better find that other mitten. He’s grown a foot since he left, but his hands are still smaller than mine.')
       }
     }
+    townStories.invite(o)
+    if(p.q===5){
+      const news={
+        May:'Gran’s sending bread up to Nightspire on the blue mail cart. She said to pack a dozen. I caught her slipping in a thirteenth, just in case.',
+        Jory:'Gran sent a note with May’s bread. The reply came back covered in little floury handprints. We’ve pinned it to the mill door.',
+        Finn:'The blue cart came right down to the pier! Dad sent me a parcel with one mitten in it. He says I can come fetch the other one.',
+        Hal:p.neighbors[6]?.reply?'Finn’s letter came this morning. He drew a little snowflake where his name should be. I’ll meet him halfway.':
+          'I used to stand watch all night and wonder where Finn was. Now the post comes twice a week. He draws a different fish on every envelope.'
+      }[o.name]
+      if(news){
+        const btn=document.createElement('button')
+        btn.id='bluePost';btn.textContent='The blue post'
+        btn.onclick=()=>display(news)
+        panel.insertBefore(btn,panel.querySelector('button[onclick="resume()"]')?.parentElement||null)
+      }
+    }
     almanac.invite(o)
     if(o.speech){
       panel.insertAdjacentHTML('beforeend','<button id="localTip">Local tip</button>')
-      $('localTip').onclick=()=>display(o.speech)
+      $('localTip').onclick=()=>display(o.speech+(townStories.clue(i)?'<br><br>'+townStories.clue(i):''))
     }
   }
   function hearth(i,kind){
@@ -310,7 +329,8 @@ const neighborhood=(()=>{
       rows.push('<button class="wide" data-town="'+i+'">'+pic(t.pair[r.met[0]?0:1][0])+'<span>'+towns[i][2]+' · '+names+'<small>'+t.project+' · '+msg+'</small></span><em>'+stamp+'</em></button>')
     }
     const message=p.neighbors[7]?.sent&&!p.neighbors[6]?.reply?'<p>Finn’s message · Find Hal by the Frostwatch gate.</p>':''
-    show('Neighbors',message+rows.join('')||'<p>Chat with the people in town. Start with Kit by the shop or Nell by the cottage in Briarbrook.</p>','journal()')
+    show('Neighbors',message+rows.join('')+townStories.journal()||'<p>Chat with the people in town. Start with Kit by the shop or Nell by the cottage in Briarbrook.</p>','journal()')
+    townStories.bind()
     panel.querySelectorAll('[data-town]').forEach(btn=>btn.onclick=()=>{
       const i=+btn.dataset.town,r=p.neighbors[i],t=townsfolk[i],who=r.choice==null?(r.met[0]?0:1):1-r.started
       const person=neighbors.find(o=>o.i===i&&o.slot===who)
@@ -326,8 +346,9 @@ const neighborhood=(()=>{
 
   // Let the town's host acknowledge the work on a later visit.
   function home(i){
-    if(!p.neighbors[i]?.done)return ''
-    return [
+    const local=townStories.home(i)
+    if(!p.neighbors[i]?.done)return local||''
+    return [local,[
       'I leave the shutters open so I can see your lights. Your mother would have liked them.',
       'May left a loaf on my desk. The crumbs are all over my charts.',
       'Your roses have taken root. I think I’ll leave my sword inside and tend them today.',
@@ -336,7 +357,7 @@ const neighborhood=(()=>{
       'When the wind blows I can tell your ribbon from all the others.',
       'I saw your fires from the ridge. Hal said you’d picked the color.',
       'I’ve been taking the long way home through the market just to see the stars.'
-    ][i]
+    ][i]].filter(Boolean).join(' ')
   }
   function collect(items,visible){
     for(const o of animals)if(visible(o.x,o.y))items.push(o)
@@ -480,5 +501,22 @@ const neighborhood=(()=>{
     if(!o)return false
     approach(o);return true
   }
-  return {install,load,update,closest,approach,chat,pet,animal,tap,book,home,hearth,collect,draw,greet}
+  function souvenir(){
+    for(const i of passages.order){
+      const r=p.neighbors[i],project=townsfolk[i]
+      if(!project||!r?.done||!project.choices[r.choice])continue
+      const pick=project.choices[r.choice].toLowerCase()
+      return [
+        'I saw the '+pick+' lights all the way down the hill.',
+        'I brought some '+pick+' from Sunmill. I may have eaten one.',
+        'We should try growing '+pick+' here, like the ones at the chapel.',
+        '',
+        'You should see the little fleet at Mossport. I picked the '+pick+'.',
+        'We tied '+pick+' to the oak. It’s probably still fluttering.',
+        'I can still see those '+pick+' in the snow when I close my eyes.',
+        'I picked '+pick+' for the lights at Tidefall. I thought you’d like it.'
+      ][i]
+    }
+  }
+  return {souvenir,install,load,update,closest,approach,chat,pet,animal,tap,book,home,hearth,collect,draw,greet}
 })()

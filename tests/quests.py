@@ -99,7 +99,11 @@ with sync_playwright() as pw:
           const prior=p.sp;visitGiver(i+4)
           check(p.side[i]===3&&p.gold===20&&p.sp===prior+1,'errand payout '+[i,p.side,p.gold,p.sp,prior,p.l])
           const f=document.querySelector('.quest-float')
-          const a=f.getAnimations()[0];a.pause();a.currentTime=350
+          check(stories.active()&&f.getAnimations()[0].playState==='paused','wait for the scene')
+          $('skipScene').click()
+          const a=f.getAnimations()[0]
+          check(a.playState==='running','start receipt on return')
+          a.pause();a.currentTime=350
         }""",i)
         if len(sys.argv)>1:
             page.screenshot(path=Path(sys.argv[1])/f'quest-{w}.png')
