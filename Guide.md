@@ -2,6 +2,10 @@
 
 Open **Dawnvale.html** in a current browser. The game is self-contained and works offline. Back up your previous copy before updating. To reuse a local browser save, replace the prior file at the same location (browser file-URL storage can differ by path and browser). The new systems initialize automatically in older saves.
 
+## Dungeon training
+
+Open the quest journal outside a dungeon to check XP remaining and find a new challenge or a familiar run. Select a suggestion to see its map or search area. A regional job may credit a previous clear. Visit the region panel to check its requirements and collect any earned reward.
+
 ## A year in Dawnvale
 
 Open **Menu → Calendar**, press **C** in the overworld or tap the clock on larger screens. New heroes and returning saves without a calendar begin at 8 am on First Bloom. A day runs from dawn to dawn and takes twelve minutes of active play. Menus and time away from the game pause the clock. Each season lasts three days.

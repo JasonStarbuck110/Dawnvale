@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PILOT = r"""({seeds, sites}) => {
+PILOT = r"""({seeds, sites, roster, expanded, tier}) => {
   // Skip the renderer, storage and sound. Drive the same update and cast
   // functions as gameplay with a monotonic clock advancing in 40 ms steps.
   let now = 100000
@@ -49,7 +49,7 @@ PILOT = r"""({seeds, sites}) => {
     }
     jx=vx;jy=vy
     if(active===2&&clear){
-      for(const key of ['technique','path0']){
+      for(const key of (roster&&expanded?['path1','path2','technique','path0']:['technique','path0'])){
         if(!e.h||delve?.victory)break
         if(now>=(abilityReady[key]||0)&&castAbility(key))rec.skills++
       }
@@ -59,6 +59,38 @@ PILOT = r"""({seeds, sites}) => {
     now+=100000
     later.clear();FX.clear();resetTouch()
     begin(cls);resume()
+    if(typeof site==='object'){
+      const {id,level}=site, d=dungeons[id]
+      // A late story save fixture. Use the real entrance, never skip the
+      // castle level requirement. No relics, upgrade materials or quest SP.
+      Object.assign(p,{q:4,southRoad:true,shrineFlame:true,side:[3,3,3,3]})
+      passages.load();relief.sync()
+      while(p.l<level)reward(xpGoal())
+      while(p.pts){p.s[p.pts%3===1?2:0]++;p.pts--}
+      if(level>=2){choosePath(0);resume()}
+      for(let more=true;more;){
+        more=false
+        for(const i of [3,2,0,1])while(canLearn(i)){learn(i);resume();more=true}
+      }
+      if(level>=5){
+        p.gear=[tier,tier]
+        for(const owned of p.bag.owned)owned.push(tier)
+        applyGear()
+      }
+      Object.assign(p,gateStep(d))
+      discoverTick()
+      Math.random=randomStream(seed)
+      startRun(id)
+      check(delve?.d.id===id&&p.l===level,'entrance '+id+' level '+level)
+      clearDelve()
+      const run=p.run,room=run.rooms.find(r=>r.kind==='boss')
+      run.current=room.index
+      const door=doorSpots[Object.keys(room.exits)[0]]
+      run.x=door.x;run.y=door.y
+      prepareRoom()
+      p.hp=stats()[1];p.pots=3
+      return room.foes
+    }
     if(site!=='meadow'&&site!=='entry'){
       reward(xpGoal())
       p.s=[2,0,1];p.pts=0
@@ -119,6 +151,7 @@ PILOT = r"""({seeds, sites}) => {
       runSeed:delve?.run.seed,x:hero.x,y:hero.y,hp:p.hp,
       damage:0,hits:0,dodges:0,skills:0,potions:0,potionHeal:0,levelHeal:0,
       cue:null,hitsAfterCue:0,resetMs:0,xpLost:0}
+    if(typeof site==='object')Object.assign(rec,{gear:p.gear.slice(),ranks:p.skills.slice(),stats:stats(),zone:passages.zone(delve.d)})
     let hp=p.hp
     Object.defineProperty(p,'hp',{enumerable:true,configurable:true,get:()=>hp,set:n=>{
       const diff=Math.max(0,n)-Math.max(0,hp)
@@ -127,7 +160,7 @@ PILOT = r"""({seeds, sites}) => {
       hp=n
     }})
     keys[' ']=1
-    while(now-started<30000&&!downed&&foes.some(e=>e.h>0)){
+    while(now-started<(roster?90000:30000)&&!downed&&foes.some(e=>e.h>0)){
       check(overlay.hidden,'menu in trial')
       const foe=foes.filter(e=>e.h>0).sort((a,b)=>dist(hero,a)-dist(hero,b))[0]
       if(p.hp<=stats()[1]-potionHeal()&&p.pots&&canHeal()){
@@ -141,6 +174,12 @@ PILOT = r"""({seeds, sites}) => {
       update(now,.04)
       check(!delve||delve.run===hero,'room transition')
       if(delve?.events.some(v=>v.hostile))rec.firstCast??=now-started
+    }
+    if(roster){
+      rec.turns=foes[0].turn
+      rec.bossRemaining=foes[0].h
+      rec.paid=delve.run.xp
+      if(!foes[0].h)check(delve.run.done&&p.clears[site.id]===1,'boss victory')
     }
     rec.endHp=p.hp
     rec.ms=now-started
@@ -160,8 +199,15 @@ PILOT = r"""({seeds, sites}) => {
     return rec
   }
   const rows=[]
+  if(roster){
+    for(const {id} of frontier){
+      if(expanded&&id!==19)continue
+      const {name,level}=dungeons[id]
+      for(const l of [level,...(level>1&&id!==19?[level-1]:[])])sites.push({id,name,level:l,recommended:level})
+    }
+  }
   for(const site of sites)for(let cls=0;cls<3;cls++)for(const seed of seeds){
-    const group=[0,1,2].map(t=>trial(site,cls,seed,t))
+    const group=(roster?[2]:[0,1,2]).map(t=>trial(site,cls,seed,t))
     const signature=r=>JSON.stringify([r.enemy,r.x,r.y,r.hp,r.runSeed])
     check(group.every(r=>signature(r)===signature(group[0])),'unmatched fixture')
     rows.push(...group)
@@ -170,7 +216,7 @@ PILOT = r"""({seeds, sites}) => {
 }"""
 
 
-def run(game, sites):
+def run(game, sites, roster=False, expanded=False, tier=1):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--no-sandbox'])
         page = browser.new_page(viewport={'width': 960, 'height': 735})
@@ -180,8 +226,8 @@ def run(game, sites):
         page.add_init_script('window.requestAnimationFrame=()=>0')
         page.goto('http://local.test/')
         page.wait_for_function('ready', polling=100, timeout=120000)
-        rows = page.evaluate(PILOT, dict(seeds=[77, 281, 991], sites=sites))
-        assert len(rows) == 27 * len(sites)
+        rows = page.evaluate(PILOT, dict(seeds=[77, 281, 991], sites=sites, roster=roster, expanded=expanded, tier=tier))
+        assert len(rows) == (9 if expanded else 38 * 9 if roster else 27 * len(sites))
         assert not errors, errors
         browser.close()
     return rows
@@ -191,16 +237,31 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('game', nargs='?', type=Path, default=ROOT / 'Dawnvale.html')
     parser.add_argument('--json', type=Path, help='write per-attempt results')
-    parser.add_argument('--entry', action='store_true', help='also fight the Hydra at level one with starter gear')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--entry', action='store_true', help='also fight the Hydra at level one with starter gear')
+    mode.add_argument('--roster', action='store_true', help='all 20 bosses at recommended and legal lower levels')
+    mode.add_argument('--castle', action='store_true', help='use both later path skills against the Demon Lord')
+    parser.add_argument('--tier', type=int, default=1, choices=range(1,13), help='castle gear grade, from Silver (1) to Dawnforged (12)')
     args = parser.parse_args()
+    if args.tier!=1 and not args.castle:
+        parser.error('only the level 60 castle fixture accepts --tier')
+    if args.castle:
+        args.roster = True
     sites = ['hydra', 'mixed', 'meadow', 'guardian']
     if args.entry:
         sites.append('entry')
-    rows = run(args.game.resolve(), sites)
+    rows = run(args.game.resolve(), [] if args.roster else sites, args.roster, args.castle, args.tier)
     digest = hashlib.sha256(args.game.read_bytes()).hexdigest()
     if args.json:
-        args.json.write_text(json.dumps({'sha256': digest, 'attempts': rows}, indent=2))
+        args.json.write_text(json.dumps({'sha256': digest, 'attempts': rows}, indent=2, allow_nan=False))
     print('Accelerated fixtures', digest)
+    if args.roster:
+        for i in range(0,len(rows),9):
+            group = rows[i:i+9]
+            print(group[0]['site']['name'], group[0]['heroLevel'],
+                  'wins', sum(r['outcome']=='win' for r in group),
+                  'median ms',median(r['ms'] for r in group))
+        raise SystemExit
     print('Scene/class | Hold | Evade | Adapt (wins/3, median damage, median ms, total potions)')
     for site in sites:
         for cls, name in enumerate(('Mage', 'Swordsman', 'Archer')):

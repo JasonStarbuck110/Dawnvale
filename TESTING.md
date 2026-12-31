@@ -1,3 +1,7 @@
+# Campaign pacing
+
+Run the [campaign checks](docs/campaign.md#reproduction-and-evidence) for opening, campaign and isolated boss comparisons. Use the same training lead on both builds. Keep human timing and device observations separate from scripted runs.
+
 # Mage survival and resupply
 
 Run `python3 tests/recovery.py` after building. It checks casting, burn strength and duration, poison and burn XP, ingredient costs, healing cooldowns, touch and keyboard shortcuts, and walking to the shops. Use `python3 tests/gap_attacks.py` for bank targeting after knockback. See the [recovery report](docs/recovery.md) for the opening comparisons and level-one Hydra trials.

@@ -3954,16 +3954,52 @@ function wallet(){
 function hero(){
   show('Level '+p.l+' '+classes[p.i],'<button class="gold" onclick="inventory()">Inventory</button>'+wallet()+'<p>'+p.xp+' / '+xpGoal()+' XP · '+p.pts+' stat points</p>'+stats().map((v,i)=>'<button class="wide" '+(!p.pts?'disabled':'')+' onclick="p.s['+i+']++;if('+i+'===1)p.hp+=2;p.pts--;hero();save()"><span>'+['Power','Health','Defense'][i]+'　'+v+'</span><em>+'+(i===1?2:1)+'</em></button>').join('')+'<h2>Equipped</h2><small>'+gear(0)+' · '+gear(1)+'<br>'+relicSummary()+'</small><p><button onclick="relicBag()">Relics</button><button onclick="tree()">Skills</button></p>')
 }
+// Keep the atlas and journal on the same side of each quest barrier.
+function dungeonLock(d){
+  if(passages.locked(d))return 'road'
+  if(relief.locked(d.id))return 'errand'
+  if(d.id===19&&(p.q<4||p.l<60))return 'castle'
+  return ''
+}
+function trainingOptions(){
+  const limit=p.l+(p.l>=5?2:1)
+  const open=frontier.map(g=>dungeons[g.id]).filter(d=>d.level<=limit&&!dungeonLock(d))
+  const fresh=open.filter(d=>!p.clears[d.id])
+  // Prefer a new, level-appropriate challenge. Keep a familiar run for
+  // players who need supplies before moving on.
+  const next=fresh.filter(d=>d.level<=p.l).at(-1)||fresh[0]
+  const repeat=open.filter(d=>p.clears[d.id]&&d.level<=p.l).at(-1)
+  return [next,repeat].filter(Boolean)
+}
+function trainingCards(){
+  const clears=p.clears.filter(Boolean).length
+  const progress=p.l>=75?'Max level':(xpGoal()-p.xp)+' XP to Lv '+(p.l+1)
+  const rows=trainingOptions().map(d=>{
+    const first=!p.clears[d.id],known=isFound(d.id)
+    const image=known?pic('chest'):pic('hid'+d.id)
+    const reward=first?(p.l<75?'First clear bonus':'Uncleared'):'Cleared ×'+p.clears[d.id]
+    const hint=known?(p.visits[d.id]?'Fast travel available':'View on map'):'Search near the marker'
+    return '<button class="wide" data-training="'+d.id+'" onclick="dungeonAtlas('+d.id+')">'+image+
+      '<span>'+d.name+' · Lv '+d.level+'<small>'+reward+' · '+hint+'</small></span></button>'
+  }).join('')
+  // A completed dungeon can still earn its regional contract. Never
+  // accept or pay it here. Its region panel keeps the normal hand-in.
+  const job=expeditionJobs.find((j,id)=>j.type==='dungeon'&&p.clears[j.id]&&
+    p.visited.includes(expeditionTowns[j.region])&&p.l>=j.level-5&&!p.expedition.jobs[id]?.done)
+  const work=job?'<button class="wide" data-contract onclick="expeditionPanel('+job.region+')">'+pic('quest')+
+    '<span>'+expeditionNames[job.region]+'<small>'+dungeons[job.id].name+' counts toward a job in '+
+    towns[expeditionTowns[job.region]][2]+'.</small></span></button>':''
+  return '<h2>Dungeon training</h2><small>'+progress+' · '+clears+'/'+dungeons.length+' cleared</small>'+rows+work
+}
 function journal(){
   if(delve)return floorMap()
   function entry(i,img,name,info,enabled){
     return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()?'<em>✦</em>':'')+'</button>'
   }
-  const next=frontier.map(g=>dungeons[g.id]).filter(d=>d.level<=p.l&&!passages.locked(d)&&!relief.locked(d.id)).at(-1)
-  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="almanac.open()">Calendar</button><button onclick="grottoJournal()">Grotto trails</button><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button><button class="wide" onclick="dungeonAtlas('+next.id+')">Train at '+next.name+' · Lv '+next.level+'</button><small>Follow local quests to open roads. Choose a quest to follow · '+p.loot.length+'/'+treasures.length+' treasure chests</small>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+errands.map((job,i)=>{
+  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="almanac.open()">Calendar</button><button onclick="grottoJournal()">Grotto trails</button><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+trainingCards()+'<button onclick="dungeonAtlas()">All dungeons</button><button onclick="expeditionPanel()">Regional jobs</button><h2>Town errands</h2><small>'+p.loot.length+'/'+treasures.length+' treasure chests found</small>'+errands.map((job,i)=>{
     const t=towns[4+i]
     return entry(i,locals[4+i],job[2],['Talk to '+t[3]+' in '+t[2],'Recover the '+job[3],'Return to '+t[3],'Completed'][p.side[i]],p.side[i]===1||p.side[i]===2)
-  }).join('')+'<button onclick="dungeonAtlas()">Dungeons</button>')
+  }).join(''))
 }
 function setupHUD(){
   applyGear()
@@ -4033,7 +4069,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='24bb3d1241e95a9b'
+  const build='6090a1be6d1cbe5c'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -4355,9 +4391,18 @@ const {mapPanel,dungeonAtlas,outpostAtlas,landmarkAtlas} = (() => {
       const tiles=Math.round(dist(d,p)/lot)
       const direction=['east','southeast','south','southwest','west','northwest','north','northeast'][(8+Math.round(Math.atan2(d.y-p.y,d.x-p.x)*4/Math.PI))%8]
       find('.atlas-distance span').textContent=tiles<=1?'You are here':tiles+' tiles '+direction+' of you'
-      const closed=passages.locked(site||camp?d:dungeons[i])
-      track.textContent=closed?'Requirements':tracked===i?'Stop tracking':'Track on foot'
-      track.onclick=()=>closed?passages.inspect(d.name,passages.zone(d)):(site?monuments.track:camp?trackCamp:trackDungeon)(tracked===i?-1:i)
+      const destination=site||camp?d:dungeons[i]
+      const closed=site||camp?(passages.locked(d)?'road':''):dungeonLock(destination)
+      if(closed==='castle')find('.atlas-rank').textContent=p.l<60?'Requires Lv 60 · You are Lv '+p.l:'Sealed · Meet Captain Fern'
+      if(closed==='errand')find('.atlas-rank').textContent='Lv '+d.level+' · Errand required'
+      const stop=tracked===i
+      track.textContent=stop?'Stop tracking':closed?'Requirements':'Track on foot'
+      track.onclick=()=>{
+        if(!stop&&closed==='road')return passages.inspect(d.name,passages.zone(destination))
+        if(!stop&&closed==='errand')return relief.inspect(i)
+        if(!stop&&closed==='castle')return gatePanel(i)
+        return (site?monuments.track:camp?trackCamp:trackDungeon)(stop?-1:i)
+      }
       fast.hidden=site||closed||!visited(i)
       fast.onclick=()=>{(camp?travelCamp:returnToGate)(i)}
       if(!camp&&!site)find('.atlas-loot').onclick=()=>lootPanel(d,'dungeonAtlas('+i+')')
@@ -6309,8 +6354,10 @@ function gatePanel(id){
   const flags=[d.total+' rooms',d.chests+(d.chests===1?' vault':' vaults'),d.sigils+(d.sigils===1?' sigil':' sigils')]
   const enter=id===19&&p.l<60?'<p><b>Requires level 60</b> · Train in the outer dungeons and meet Captain Fern.</p>':sealed?'<p><b>Sealed</b> · Follow Father’s quest and meet Captain Fern in Rosehaven.</p>':
     '<button class="gold" onclick="startRun('+id+')">'+(p.visits[id]?'Enter again':'Enter dungeon')+'</button>'
+  const advice=id===19&&p.l>=60&&p.q>=4&&(p.gear.some(t=>t<6)||p.pots<3)?
+    '<p>Pack at least 3 potions. Try a Frost weapon and vest or better, and assign your later skills.</p><button onclick="inventory(\'craft\')">Craft gear</button>':''
   show(d.name,'<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+'</b><br>Boss Lv '+(d.level+(id===19?5:3))+' · Recommended Lv '+d.level+'<br><small>'+flags.join(' · ')+'</small></div></div>'+
-    '<p>'+depthLore[id]+'</p>'+dungeonTraits.guide(d)+'<small>Defeat the sigil keepers to open the boss door. Each visit restores the monsters and treasure.</small><p>'+enter+
+    '<p>'+depthLore[id]+'</p>'+advice+dungeonTraits.guide(d)+'<small>Defeat the sigil keepers to open the boss door. Each visit restores the monsters and treasure.</small><p>'+enter+
     '<button onclick="lootPanel(dungeons['+id+'],\'gatePanel('+id+')\')">Loot table</button></p><small>'+p.clears[id]+' clears · Your level '+p.l+(p.clears[id]&&p.l>d.level?'<br>Reduced XP at your level · Full loot':'')+'</small>')
 }
 </script>
@@ -8752,7 +8799,7 @@ function generateRun(d){
   return {id:d.id,seed,rooms,current:rooms.findIndex(r=>r.tag==='S'),x:160,y:170,kills:0,found:0,keys:0,xp:0,done:false,recent:[]}
 }
 function startRun(id){
-  if(!p||!dungeons[id]||passages.locked(dungeons[id])||relief.locked(id)||id===19&&(p.q<4||p.l<60))return
+  if(!p||!dungeons[id]||dungeonLock(dungeons[id]))return
   if(!delve&&nearestGate()?.id!==id||delve&&(!delve.run.done||delve.d.id!==id))return
   const d=dungeons[id]
   Object.assign(p,gateStep(d))
@@ -9689,7 +9736,7 @@ function xpGoal(l=p.l){return 180+45*(l-1)+2*(l-1)**2}
 // Keep saved bars and outstanding promises in their original units.
 // Fade in the normal campaign rates from level 3 through level 15.
 function openingRate(){
-  return .05+.95*clamp((p.l-3)/12,0,1)
+  return .05+.95*Math.sqrt(clamp((p.l-3)/12,0,1))
 }
 function potionHeal(){return 32+22*Math.floor(p.l/10)}
 function skillLevel(i){return pathLevels[i]+p.skills[i]*[6,6,6,4][i]}
@@ -9700,8 +9747,12 @@ function killXP(level,role=0){
   // Let the first group of enemies teach the hero a specialization.
   // A boss bonus always uses the opening rate, even on a level 1 rush.
   const scale=openingRate()
-  const ordinary=p.l===1&&role!==3?1.15:scale
-  const bonus=delve&&role===3&&!p.clears[delve.d.id]?1.78*scale:0
+  // Shift part of the first-clear spike to ordinary dungeon rooms.
+  // The opening, wilderness and hidden grottos keep their kill weights.
+  const dungeon=delve&&delve.run.cave==null
+  const roomRate=dungeon&&role!==3&&p.l>=4?1.25:1
+  const ordinary=p.l===1&&role!==3?1.15:scale*roomRate
+  const bonus=dungeon&&role===3&&!p.clears[delve.d.id]?Math.min(.85,1.78*scale):0
   return Math.max(1,Math.round(xpGoal(Math.min(level,p.l+2))*(rate*ordinary/(30+p.l*.30)+bonus)*(gap<0?.76**-gap:1+.1*gap)))
 }
 function stats(){
@@ -11432,8 +11483,6 @@ const baseRefreshHUD=refreshHUD;
 refreshHUD=function(){baseRefreshHUD();if(p)renderHotbar()};
 const baseTree=tree;
 tree=function(){baseTree();panel.innerHTML+='<p><button class="gold" onclick="hotbarPanel()">Assign spells</button></p>'};
-const baseJournal=journal;
-journal=function(){baseJournal();if(!delve){panel.innerHTML+='<p><button class="gold" onclick="expeditionPanel()">Regional expeditions</button><button onclick="trackExpedition(-1)">Main story</button></p>'}};
 const baseHero=hero;
 hero=function(){baseHero();panel.innerHTML+='<p><button onclick="weaponStylePanel()">Weapon styles</button><button onclick="hotbarPanel()">Spell hotbar</button></p>'};
 const oldTrackDungeon=trackDungeon,oldTrackCamp=trackCamp;

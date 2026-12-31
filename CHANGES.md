@@ -1,3 +1,9 @@
+# Dungeon training and campaign pacing
+
+- Open the quest journal to find training dungeons and regional work for places you already cleared. The atlas explains blocked entrances.
+- From level 4, regular dungeon fights contribute more XP. First boss bonuses are smaller later in the game. The opening and saved XP bars stay intact.
+- Demon Castle offers preparation advice if your supplies or gear are low.
+
 # Mage combat and restocking
 
 - A basic fire hit keeps a stronger spell burn ticking. Arcane Burst and other offensive blasts keep their cooldown ready when nothing is in the circle.

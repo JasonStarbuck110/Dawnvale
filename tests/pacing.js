@@ -17,7 +17,7 @@
     events.push([clock,xp,before,bar,p.l,p.xp,delve?.d.id??-1,delve?.room.tag??'',p.passage,new Error().stack.split('\n')[2].trim().split(' ')[1],source])
     source=null
   }
-  window.runOpening=([cls,route,seed,minutes,brew])=>{
+  window.runOpening=([cls,route,seed,minutes,brew,campaign,lead=2])=>{
     // Lowercase routes repeat the same inputs but restock after a rescue.
     const restock=route===route.toLowerCase(),caseId=route
     route=route.toUpperCase()
@@ -28,6 +28,47 @@
     const brews=[],checks=[],runs=[],milestones=[],losses=[]
     localStorage.clear();target=null;strikeUntil=0;later.clear();FX.clear();resetTouch();begin(cls);resume()
     let shopping=false,lastCorner=null,cornerTime=0,deaths=0,stuck='',action='',prev='',since=0,passed=0
+    let drinks=0,lastRoad=-1,lastGear='',done=false
+    const chart=[]
+    function mark(kind,id){
+      const entry={sec:clock/1000,kind,id,level:p.l,xp:p.xp,need:xpGoal()-p.xp,
+        drinks,pots:p.pots,gear:p.gear.slice(),gold:p.gold,deaths,
+        clears:p.clears.reduce((a,b)=>a+b,0)}
+      if(kind==='enter')entry.attempt=p.visits[id]
+      if(kind==='clear')entry.attempt=p.clears[id]
+      chart.push(entry)
+      console.log(cls,route,kind,id,p.l,p.xp,entry.sec,entry.gear.join('/'),p.pots,deaths)
+    }
+    function outfit(){
+      // Use the real bag actions. Prioritize the best craftable tier.
+      inventory('craft')
+      for(let n=0;n<2;n++){
+        const option=[...panel.querySelectorAll('[data-bag^="make-"]:enabled')].filter(b=>b.dataset.bag!=='make-0').at(-1)
+        if(!option)break
+        option.click()
+      }
+      inventory('gear')
+      for(const slot of [0,1]){
+        const button=panel.querySelector('[data-bag^="equip-'+slot+'-"]:enabled')
+        if(button&&+button.dataset.bag.split('-')[2]>p.gear[slot])button.click()
+      }
+      resume()
+    }
+    function waypoint(dest){
+      const known=[...p.visited.filter(i=>i!==3).map(i=>({at:at(towns[i]),go:()=>travel(i)})),
+        ...dungeons.filter(d=>p.visits[d.id]).map(d=>({at:d,go:()=>returnToGate(d.id)}))]
+      known.sort((a,b)=>dist(a.at,dest)-dist(b.at,dest))
+      if(dist(p,dest)>dist(known[0].at,dest)+900)known[0].go()
+    }
+    function practice(goal){
+      const available=frontier.map(g=>dungeons[g.id]).filter(d=>!passages.locked(d)&&!relief.locked(d.id)&&d.id!==19)
+      const legal=available.filter(d=>d.level<=p.l+(p.l>=5?lead:1))
+      const d=legal.find(d=>!p.clears[d.id])||legal.at(-1)
+      if(!d||p.l>=goal&&p.clears[d.id])return false
+      if(!target)waypoint(d)
+      enter(d.id)
+      return true
+    }
     const step=50,end=minutes*60000
     function tick(){
       clock+=step
@@ -56,10 +97,13 @@
       if(!foe)return
       if(delve){
         delve.sleep=false
+        if(campaign&&delve.aim?.holdBank&&!inRunReach(foe,runRange())&&clock%1000===0)delve.aim=null
         if(delve.aim?.foe!==foe)delve.aim={foe,path:[]}
         if(!inRunReach(foe,runRange()))return
       }else attack()
-      for(const k of ['path0','technique','utility']){
+      if(campaign&&delve&&clock>=(abilityReady.dodge||0)&&delve.events.some(e=>e.type==='warning'&&e.t<.35&&e.t>0&&dist(e,origin)<e.r))castAbility('dodge')
+      for(const k of (campaign?['path1','path2','path0','technique','utility']:['path0','technique','utility'])){
+        if(campaign&&!p.hotbar.includes(k))continue
         if(k==='utility'&&p.l<4||k==='path0'&&p.path<0)continue
         if(clock>=(abilityReady[k]||0)&&castAbility(k))break
       }
@@ -88,8 +132,12 @@
     function dungeon(){
       const {room,run,d}=delve
       action='room '+run.id+'/'+room.index+' '+room.tag
+      if(campaign&&room.kind==='boss'&&chart.at(-1)?.kind!=='boss')mark('boss',run.id)
       if(run.done){
-        if(clock>=delve.finaleAt){delete delve.victory;leaveRun()}
+        if(clock>=delve.finaleAt){
+          if(campaign)mark('clear',run.id)
+          delete delve.victory;leaveRun()
+        }
         return
       }
       if(living(room).length){fight();return}
@@ -120,6 +168,7 @@
       walk(gateStep(dungeons[id]),'enter '+id,40,()=>{
         if(nearestGate()?.id===id){
           startRun(id)
+          if(campaign&&delve)mark('enter',id)
           if(delve)runs.push([clock,id,p.l,p.run.seed])
         }
       })
@@ -151,6 +200,7 @@
     }
     function field(){
       if(clock%150===0)fight()
+      if(campaign&&surface(p)==='swim'&&!flood.wet(p.x,p.y))launchSkiff()
       if(!p.q)return talk(0)
       if(route==='F'){
         if(action.startsWith('patrol ')&&clock-since>10000){travel(0);since=clock}
@@ -185,6 +235,19 @@
         if(drop)return walk(drop,'hook',10,()=>pickUpDrops())
         return enter(0)
       }
+      if(campaign){
+        if(!target&&p.q===5&&p.promises[2])waypoint(npcAt(2))
+        if(!target&&p.passage===4&&p.clears[10])waypoint(npcAt(2))
+        if(!target&&p.passage===7&&p.l>=60&&p.q===4)waypoint(dungeons[19])
+        if(p.q===5){
+          if(p.promises[2])return talk(2)
+          done=true;mark('end',19);return
+        }
+        const gearKey=[p.l,runs.length,deaths].join('-')
+        if(p.l>=5&&gearKey!==lastGear){lastGear=gearKey;outfit()}
+        if(p.passage===4&&p.q===4&&!p.clears[10]&&practice(34))return
+        if(p.passage===7&&practice(60))return
+      }
       if([1,2,5,6].includes(p.passage)){
         const i=passages.order[p.passage],j=i-4
         if(!p.side[j]&&i===5&&p.y>12900){travel(0);return}
@@ -208,7 +271,8 @@
       }
       return enter(p.l>=60?19:16)
     }
-    while(clock<end){
+    while(clock<end&&!done){
+      if(campaign&&lastRoad!==p.passage){lastRoad=p.passage;mark("road",lastRoad)}
       if(!overlay.hidden)resume()
       if(!downed&&!delve?.victory&&!flood.draining(clock)){
         if(p.pts||p.path<0&&p.l>=2||p.sp&&clock%1000===0)train()
@@ -220,7 +284,7 @@
             if(p.pots!==1||!overlay.hidden)throw Error('Failed to brew')
             brews.push([clock,recipe.dataset.supply])
           }
-          if(p.pots)drink()
+          if(p.pots&&drink())drinks++
         }
         if(delve)dungeon()
         else if(shopping||inside)resupply()
@@ -230,7 +294,7 @@
         if(!action.startsWith('room'))milestones.push([clock,action,p.l])
         prev=action;since=clock
       }
-      if(clock-since>55000){
+      if(clock-since>(campaign?150000:55000)){
         stuck=[clock,action,p.x,p.y,p.run?.x,p.run?.y,delve?.room.foes.map(e=>e.h),p.q,target?.path?.slice(0,3),delve?.aim?.path?.slice(0,3),delve?.room.exits]
         break
       }
@@ -239,6 +303,6 @@
     const net=events.reduce((n,e)=>n+e[1],0)-losses.reduce((n,e)=>n+e[1],0)
     const saved=p.xp+Array.from({length:p.l-1},(_,i)=>xpGoal(i+1)).reduce((a,b)=>a+b,0)
     if(net!==saved)throw Error('Unexplained XP '+net+' vs '+saved)
-    return {cls,route:caseId,seed,checks,events,runs,brews,losses,milestones,end:stuck||action}
+    return {...(campaign?{done,chart}:{}),cls,route:caseId,seed,checks,events,runs,brews,losses,milestones,end:stuck||action}
   }
 }
