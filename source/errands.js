@@ -96,6 +96,10 @@ const townStories=(()=>{
     save()
     sound.fx(done(i)?'quest':'click',1,0,.45)
   }
+  function thanks(i){
+    if(i===2&&almanac.stage(2))return 'The roses are blooming! Come see the wedding party under the arch. Ivo has the bell rope ready.'
+    return jobs[i].thanks
+  }
   function dialog(i,text){
     const j=jobs[i],next=seeking(i)
     if(i===3&&phase(i)>=2&&clue(i))text+='<br><br>'+clue(i)
@@ -132,8 +136,8 @@ const townStories=(()=>{
           advance(i);dialog(i,'Thank you. I’ll be here when you get back.')
         }
       }else if(returning(i)){
-        advance(i);dialog(i,j.thanks)
-      }else dialog(i,done(i)?instruction(i):j.ask)
+        advance(i);dialog(i,thanks(i))
+      }else dialog(i,done(i)?instruction(i):'Here’s where to go next.')
     })
   }
   function journal(){
@@ -151,7 +155,10 @@ const townStories=(()=>{
     for(const b of panel.querySelectorAll('[data-errand]'))b.onclick=()=>{
       const i=+b.dataset.errand,j=jobs[i]
       const tip=i===3?'Look for signs of the old watch.':'An invitation from '+j.who+'.'
-      dialog(i,done(i)?j.thanks:phase(i)&&j.ask?j.ask:tip)
+      // A completed step must not ask the player to retrieve its item again.
+      const text=done(i)?instruction(i):returning(i)&&i!==3?'The work is done. Time to give '+j.who+' the news.':
+        phase(i)&&j.ask?'Your next stop in '+towns[i][2]+'.':tip
+      dialog(i,text)
     }
   }
   function nearby(o){

@@ -1,5 +1,5 @@
-const integrity = 'sha256-OS0rVWoKnoJUomWud/CwaEii8z4nPyphsAumY+9L3C0='
-const release = 'da608ab7fc2ffb44'
+const integrity = 'sha256-J+MlvZzfmHREdLHw9E32bRtZtKGFSZMeJu+2gCxNHF0='
+const release = '99cf79baa4fd3128'
 // Each release gets one verified copy of the self-contained game. The
 // browser's localStorage holds the heroes separately and is never touched.
 const base = self.registration.scope

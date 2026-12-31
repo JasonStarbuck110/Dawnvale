@@ -61,4 +61,26 @@ Chromium automation used the built standalone game. The phone sizes are emulated
 
 The delayed-return test loads a synthetic winner from before road flags, with four items awaiting return and seven unclaimed guardian prizes. All 24 return orders passed. Each run also visits all eight local stories, checks journal instructions, reloads between reports and alternates which type of reward is claimed first. The test places the hero on the interaction points. The separate local story test checks the walking routes.
 
-These checks cover discrete orders within each system. They do not exhaust every interleaving between towns, optional stories and old saves. Dialogue awaits the creator’s read-through. A human reading-speed and audio pass on a real phone remains useful.
+The tests below cover interrupted and overlapping objectives. Together these checks exercise the distinct quest transitions and payment orders. They do not enumerate every possible playthrough. Dialogue awaits the creator’s read-through. Reading speed and audio still need a check on a physical phone.
+
+## Quest order audit and victory saves
+
+A saved hero can return to Demon Castle after the first victory. The level 60 requirement still applies. The final quest, loot and credits have separate triggers.
+
+| Save after the first clear | What the player can do | What survives a rematch |
+|---|---|---|
+| [Before Fern pays](story/saves/unpaid.json) | Leave the castle, gather loot, resume local tasks or report to Fern. Father reminds the player to see Fern first. | Fern keeps the original promise. The repeat fight cannot replace the amount. |
+| [After Fern pays](story/saves/paid.json) | Collect other outstanding payments, visit Father or continue exploring. | The greeting stays available. No new promise or automatic credits. |
+| [After homecoming](story/saves/home.json) | Continue from Briarbrook, revisit the castle or choose Memories for the ending and credits. | The saved greeting and original ending remain available. No automatic replay. |
+
+Every boss clear has its own ordinary drops. Uncollected items move to the entrance. A first clear also has a one-time cache. A reload checks accepted contracts against saved kills, wards and dungeon clears, including a save made between the kill and the contract update. Existing offers keep their amounts. A missing story promise on an older hero is treated as paid. Recorded promises remain collectible from the proper giver, even past the original chapter.
+
+The dialogue review covered both early reports, late letter and trial payments, the unpaid return from Nightspire, the family greeting, repeated conversations and local objectives. Mira can now settle an old trial without repeating it. Father gives current directions. The journal shows the next local step or the return contact. Lark recognizes an already recovered Rosehaven.
+
+### Checks
+
+- `tests/story_transitions.py` exercised 37 report sequences across chapters two through five. It checked the missing slime counter, an interrupted contract update and older victories with an outdated road index.
+- Twelve accelerated first victories covered 75 interruptions. These pair 17 field steps and eight report or survivor stages with three times to finish the task, before payment, after payment or after supper. The test reloads during the victory transition and checks the same three rematch states. Some runs use a level 75 hero with a full potion pouch.
+- The three example saves use test amounts and accelerated progression. They are for isolated browser tests. Keep personal saves separate.
+- `tests/castle_rematch.py` loaded all three fixtures, collected the first stash and re-entered Demon Castle. In every case a second clear preserved the ending, promises and local progress, returned to the ordinary loot panel and left one new drop. Collecting it and reloading did not duplicate gold. The [silent repeat-clear recording](story/rematch.mp4) shows the scripted final hit, defeat animation, loot panel and exit after homecoming. The test skips traversal and most of the fight.
+- The regression run included `quests.py`, `story_contracts.py`, `homecoming.py`, `town_stories.py`, `passages.py`, `pacing_ledger.py` and `pacing_saves.py` with both slots imported from e3b0e29. All passed in Chromium.

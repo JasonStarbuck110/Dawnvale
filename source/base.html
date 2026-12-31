@@ -2889,6 +2889,7 @@ function start(data){
   almanac.load()
   neighborhood.load()
   p.promises??={}
+  p.k??=0
 
   p.hollows??={};edgeHold=landing=null
   if(p.version!==2){
@@ -2926,6 +2927,7 @@ function start(data){
   Object.assign(p,freePosition(p))
   cover.hidden=true;hud.hidden=false;effects=[];last=0;backFacing=sideFacing=left=false;hurt=0
   spawnEnemies()
+  reconcileContracts(false)
   setupHUD()
   if(p.run)prepareRoom()
   sky=null;resume()

@@ -129,6 +129,9 @@ const passages=(()=>{
       if(p.q&&p.clears[0])p.passage=Math.max(1,p.passage)
       if(p.clears[10]&&p.q>=4)p.passage=Math.max(5,p.passage)
     }
+    // A completed campaign has already crossed every road, including on
+    // saves that still contain an older district index. Keep errands unpaid.
+    if(p.q===5)p.passage=7
     flood.load()
     advance()
     sync()

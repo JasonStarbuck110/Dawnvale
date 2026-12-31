@@ -3,6 +3,7 @@
 - Twelve new scenes and two revised scenes follow the family letter from Briarbrook to Nightspire. Rosehaven's fountain changes with the story.
 - Players can make a farewell visit, report the final victory to Fern and go home for a class-specific ending. Memories includes replay and credits.
 - Quest rewards wait for a scene to finish before the text rises. Patrols now show the minimum enemy level that counts.
+- Older heroes can collect outstanding story and contract payments without replaying earlier chapters. Interrupted local stories show the next step in the journal.
 
 # Local stories
 
