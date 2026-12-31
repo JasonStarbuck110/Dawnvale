@@ -3426,7 +3426,7 @@ function update(now,dt){
       const shooting=foeCaster(e,r,now,dt)
       if(!shooting&&(r>50||!terrainClear(p,e)))pursueTerrain(e,p,dt*foeSpeed(e,now)*(e.slow>0?.42:1),now)
       if(!shooting&&r<foeReach(e)&&now>e.next&&terrainClear(p,e)){
-        e.next=now+1100;p.hp-=hurtAmount((9+(e.level-1)*2.15)*(e.miniboss!=null?1.60:1)*foeDmg(e));hurt=now+180
+        e.next=now+1100;p.hp-=hurtAmount((9+(e.level-1)*2.15)*(e.miniboss!=null?1.60:1)*foeDmg(e),attackElement(e));hurt=now+180
         if(p.hp<=0)return beginDefeat(now)
       }
     }else if(leash>4)pursueTerrain(e,{x:e.X,y:e.Y},dt*85,now)
@@ -4098,7 +4098,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='ac0f999e8d4135ce'
+  const build='18f65ec9c89dd152'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -9030,10 +9030,10 @@ function runAttack(now){
     else shove(e,run,strikeForce())
   }
 }
-function hurtHero(power,now){
+function hurtHero(power,now,el){
   power*=1+.09*Math.max(0,delve.d.level-p.l)
   if(downed||delve.shield>0||!overlay.hidden)return
-  const damage=hurtAmount(power)
+  const damage=hurtAmount(power,el)
   p.hp=Math.max(0,p.hp-damage)
   if(!p.hp)return beginDefeat(now)
   delve.shield=.67;hurt=now+300
@@ -9046,9 +9046,9 @@ function castSpell(e,pattern,damage){
   const aim=Math.atan2(run.y-e.y,run.x-e.x)
   function missile(angle,speed,delay=0){
     events.push({type:'shot',x:e.x,y:e.y,dx:Math.cos(angle)*speed,dy:Math.sin(angle)*speed,
-      wait:delay,t:4,hostile:true,damage,col:d.tint})
+      wait:delay,t:4,hostile:true,damage,col:d.tint,el:attackElement(e)})
   }
-  const warn=(x,y,r,wait,mode='impact')=>events.push({type:'warning',mode,e,x,y,r,t:wait,max:wait,hostile:true,damage,col:d.tint})
+  const warn=(x,y,r,wait,mode='impact')=>events.push({type:'warning',mode,e,x,y,r,t:wait,max:wait,hostile:true,damage,col:d.tint,el:attackElement(e)})
   if(pattern==='eclipse')pattern=['pools','ring','charge','nova','fan','leap'][e.turn%6]
   if(e.role===3)delve.spellTime=1.1
   e.turn++
@@ -9110,7 +9110,7 @@ function runFoes(dt,now){
       }
     }
     const stop=ranged?89:boss?25:14
-    if(sight&&!ranged&&r<stop+3&&e.casting<=0)hurtHero(power,now)
+    if(sight&&!ranged&&r<stop+3&&e.casting<=0)hurtHero(power,now,attackElement(e))
     if(downed)return
     if((r>stop||!sight)&&e.casting<=0){
       const next=nav.walkRoute(e,run)[0],vx=next.x-e.x,vy=next.y-e.y
@@ -9133,7 +9133,7 @@ function runFoes(dt,now){
       if(!nav.clearLine(fx,next)){fx.t=0;continue}
       Object.assign(fx,next)
       if(dist(fx,run)<10){
-        hurtHero(fx.damage,now)
+        hurtHero(fx.damage,now,fx.el)
         if(downed)return
         fx.t=0
       }
@@ -9145,7 +9145,7 @@ function runFoes(dt,now){
       Object.assign(fx.e,nav.freePosition(point))
     }
     if(fx.type==='warning'&&fx.t<=0&&fx.e.h>0){
-      if(dist(fx,run)<fx.r)hurtHero(fx.damage,now)
+      if(dist(fx,run)<fx.r)hurtHero(fx.damage,now,fx.el)
       if(downed)return
       events.push({type:'burst',x:fx.x,y:fx.y,r:fx.r,col:fx.col,t:.48})
     }
@@ -9868,9 +9868,9 @@ function tree(){
   panel.classList.add('paths-panel')
 }
 function reach(){return ranges[p.i]+p.skills[2]*10+(pathId()===6?85:0)}
-function hurtAmount(power){
+function hurtAmount(power,el){
   sound.fx('hurt')
-  const scaled=Math.max(1,Math.round(power*enemyScale))
+  const scaled=Math.max(1,Math.round(power*enemyScale*wardFactor(el)))
   return Math.max(1,Math.round(scaled*.23),scaled-stats()[2])
 }
 // Keep the stronger burn on its original schedule. Basic attacks cannot
@@ -11371,7 +11371,7 @@ function castAbility(key){
   abilityReady[key]=now+a.cd*1000;save();return true;
 }
 const originalHurtAmount=hurtAmount;
-hurtAmount=function(power){if(performance.now()<dodgeUntil)return 0;const damage=originalHurtAmount(power);return performance.now()<guardUntil?Math.max(1,Math.ceil(damage*(1-guardFactor))):damage};
+hurtAmount=function(power,el){if(performance.now()<dodgeUntil)return 0;const damage=originalHurtAmount(power,el);return performance.now()<guardUntil?Math.max(1,Math.ceil(damage*(1-guardFactor))):damage};
 const originalDrawCharacter=drawCharacter;
 drawCharacter=function(o,now){originalDrawCharacter(o,now);if(o===p&&now<guardUntil)glow(o.x,o.y-24,56,'#7de0ff72')};
 const originalRunHero=drawRunHero;
@@ -11604,7 +11604,7 @@ update=function(now,dt){
     if(e.miniboss==null||e.h<=0)continue;
     if(e.warning&&now>=e.warning.until){
       if(dist(e.warning,p)<88&&dist(e,p)<500&&terrainClear(e,p)){
-        p.hp=Math.max(0,p.hp-hurtAmount(18+e.level*2.8));hurt=now+210;
+        p.hp=Math.max(0,p.hp-hurtAmount(18+e.level*2.8,attackElement(e)));hurt=now+210;
         if(!p.hp){e.warning=null;return beginDefeat(now)}
       }
       e.warning=null;
@@ -11679,11 +11679,13 @@ const affinity=(()=>{
   // Boss attack element where it differs from the boss's own affinity.
   // King Slime (3) rotates affinity per 06-dungeons DG-18; water until that mechanic exists.
   const bossAttack={3:'neutral',15:'neutral',16:'neutral',19:'neutral'}
+  // Overworld attackers whose own strike carries an element. Everything else strikes neutral.
+  const foeAttack={wasp:'nature',spider:'nature',scorpion:'nature',shroom:'nature',imp:'fire'}
   const guardian=['nature','water','earth','nature','light','water','water']
   const keeper=['light','fire','water','nature','water','nature','shadow','nature']
   const keeperAttack={5:'light'}
   const of=(role,d)=>{const row=dungeon[d];return row?row[Math.min(3,Math.max(0,role))]:'neutral'}
-  return{types,table,rates,normalize,isExempt,multiplier,cue,resolve,foeKind,dungeon,bossAttack,guardian,keeper,keeperAttack,of}
+  return{types,table,rates,normalize,isExempt,multiplier,cue,resolve,foeKind,dungeon,bossAttack,foeAttack,guardian,keeper,keeperAttack,of}
 })()
 if(typeof module!=='undefined')module.exports=affinity
 
@@ -13321,7 +13323,7 @@ function foeCaster(e,r,now,dt){
     FX.add({k:'proj',a:from,b:to,el:c.el,shape:c.shape,dur:520,size:3,tail:6,dg:false})
     later.add(520,()=>{
       if(e.h<=0||dist(p,e)>c.range+80)return
-      p.hp-=hurtAmount((9+(e.level-1)*2.15)*c.power);hurt=performance.now()+180
+      p.hp-=hurtAmount((9+(e.level-1)*2.15)*c.power,c.el);hurt=performance.now()+180
       FX.add({k:'burst',x:to.x,y:to.y,el:c.el,r:10,n:8,seed:0,dur:280,dg:false})
       if(p.hp<=0)beginDefeat(performance.now())
     })
@@ -20695,6 +20697,21 @@ function discoverMatchup(target,el,cue){
   const name=s=>s[0].toUpperCase()+s.slice(1)
   note((cue==='weak'?'Weak: ':'Resists: ')+name(target)+' foes '+(cue==='weak'?'take extra from ':'shrug off ')+name(el))
 }
+
+// Element of what a foe strikes with (neutral unless typed). Guardians and keepers use their own element.
+function attackElement(e){
+  if(!e)return 'neutral'
+  if(e.miniboss!=null)return affinity.guardian[e.miniboss]||'neutral'
+  if(typeof delve!=='undefined'&&delve&&e.role!=null){
+    const d=delve.d
+    if(d.cave!=null)return e.role===3?(affinity.keeperAttack[d.cave]||affinity.keeper[d.cave]):'neutral'
+    if(e.role===3)return affinity.bossAttack[d.id]||affinity.of(3,d.id)
+    return affinity.of(e.role,d.id)
+  }
+  return affinity.foeAttack[e.kind]||'neutral'
+}
+// The hero's ward grants resistance to its element and exposes its counter. No ward means neutral defense.
+const wardFactor=el=>el?affinity.multiplier(p.ward||'neutral',el,false):1
 
 // Both crafting menus and the empty bottle use the same ingredient costs.
 const resinCost=[[0,3]],dungeonCost=[[0,1],[1,1]]

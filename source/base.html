@@ -8834,10 +8834,10 @@ function runAttack(now){
     if(!e.h)defeatFoe(e)
   }
 }
-function hurtHero(power,now){
+function hurtHero(power,now,el){
   power*=1+.09*Math.max(0,delve.d.level-p.l)
   if(downed||delve.shield>0||!overlay.hidden)return
-  const damage=hurtAmount(power)
+  const damage=hurtAmount(power,el)
   p.hp=Math.max(0,p.hp-damage)
   if(!p.hp)return beginDefeat(now)
   delve.shield=.67;hurt=now+300
@@ -8850,9 +8850,9 @@ function castSpell(e,pattern,damage){
   const aim=Math.atan2(run.y-e.y,run.x-e.x)
   function missile(angle,speed,delay=0){
     events.push({type:'shot',x:e.x,y:e.y,dx:Math.cos(angle)*speed,dy:Math.sin(angle)*speed,
-      wait:delay,t:4,hostile:true,damage,col:d.tint})
+      wait:delay,t:4,hostile:true,damage,col:d.tint,el:attackElement(e)})
   }
-  const warn=(x,y,r,wait,mode='impact')=>events.push({type:'warning',mode,e,x,y,r,t:wait,max:wait,hostile:true,damage,col:d.tint})
+  const warn=(x,y,r,wait,mode='impact')=>events.push({type:'warning',mode,e,x,y,r,t:wait,max:wait,hostile:true,damage,col:d.tint,el:attackElement(e)})
   if(pattern==='eclipse')pattern=['pools','ring','charge','nova','fan','leap'][e.turn%6]
   if(e.role===3)delve.spellTime=1.1
   e.turn++
@@ -8914,7 +8914,7 @@ function runFoes(dt,now){
       }
     }
     const stop=ranged?89:boss?25:14
-    if(sight&&!ranged&&r<stop+3&&e.casting<=0)hurtHero(power,now)
+    if(sight&&!ranged&&r<stop+3&&e.casting<=0)hurtHero(power,now,attackElement(e))
     if(downed)return
     if((r>stop||!sight)&&e.casting<=0){
       const next=nav.walkRoute(e,run)[0],vx=next.x-e.x,vy=next.y-e.y
@@ -8937,7 +8937,7 @@ function runFoes(dt,now){
       if(!nav.clearLine(fx,next)){fx.t=0;continue}
       Object.assign(fx,next)
       if(dist(fx,run)<10){
-        hurtHero(fx.damage,now)
+        hurtHero(fx.damage,now,fx.el)
         if(downed)return
         fx.t=0
       }
@@ -8949,7 +8949,7 @@ function runFoes(dt,now){
       Object.assign(fx.e,nav.freePosition(point))
     }
     if(fx.type==='warning'&&fx.t<=0&&fx.e.h>0){
-      if(dist(fx,run)<fx.r)hurtHero(fx.damage,now)
+      if(dist(fx,run)<fx.r)hurtHero(fx.damage,now,fx.el)
       if(downed)return
       events.push({type:'burst',x:fx.x,y:fx.y,r:fx.r,col:fx.col,t:.48})
     }
@@ -9671,9 +9671,9 @@ function tree(){
   panel.classList.add('paths-panel')
 }
 function reach(){return ranges[p.i]+p.skills[2]*10+(pathId()===6?85:0)}
-function hurtAmount(power){
+function hurtAmount(power,el){
   sound.fx('hurt')
-  const scaled=Math.max(1,Math.round(power*enemyScale))
+  const scaled=Math.max(1,Math.round(power*enemyScale*wardFactor(el)))
   return Math.max(1,Math.round(scaled*.23),scaled-stats()[2])
 }
 // Keep the stronger burn on its original schedule. Basic attacks cannot
@@ -10941,7 +10941,7 @@ function castAbility(key){
   abilityReady[key]=now+a.cd*1000;save();return true;
 }
 const originalHurtAmount=hurtAmount;
-hurtAmount=function(power){if(performance.now()<dodgeUntil)return 0;const damage=originalHurtAmount(power);return performance.now()<guardUntil?Math.max(1,Math.ceil(damage*(1-guardFactor))):damage};
+hurtAmount=function(power,el){if(performance.now()<dodgeUntil)return 0;const damage=originalHurtAmount(power,el);return performance.now()<guardUntil?Math.max(1,Math.ceil(damage*(1-guardFactor))):damage};
 const originalDrawCharacter=drawCharacter;
 drawCharacter=function(o,now){originalDrawCharacter(o,now);if(o===p&&now<guardUntil)glow(o.x,o.y-24,56,'#7de0ff72')};
 const originalRunHero=drawRunHero;
@@ -11174,7 +11174,7 @@ update=function(now,dt){
     if(e.miniboss==null||e.h<=0)continue;
     if(e.warning&&now>=e.warning.until){
       if(dist(e.warning,p)<88&&dist(e,p)<500&&terrainClear(e,p)){
-        p.hp=Math.max(0,p.hp-hurtAmount(18+e.level*2.8));hurt=now+210;
+        p.hp=Math.max(0,p.hp-hurtAmount(18+e.level*2.8,attackElement(e)));hurt=now+210;
         if(!p.hp){e.warning=null;return beginDefeat(now)}
       }
       e.warning=null;

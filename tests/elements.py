@@ -48,6 +48,16 @@ with sync_playwright() as pw:
       check(f.dot&&f.dot.value===Math.max(1,Math.round(d*.15)),'burn derived from adjusted hit '+(f.dot&&f.dot.value)+' '+d)
       // Matchups discovered are remembered once for the journal.
       check(p.matchups&&p.matchups['water>storm']==='weak','matchup remembered')
+      // Hero ward: a Fire ward resists Fire (80%) and is exposed to Water (125%); no ward and neutral hits are unchanged.
+      const hurtOf=(el,ward)=>{p.ward=ward;return hurtAmount(400,el)}
+      const plain=hurtOf('arrow',null)
+      check(plain>=20,'plain hurt '+plain)
+      check(hurtOf('fire','fire')<plain,'fire ward resists fire');check(hurtOf('water','fire')>plain,'fire ward exposed to water')
+      check(hurtOf('fire',null)===plain,'no ward unchanged');check(hurtOf(undefined,'fire')===plain,'untyped hit unchanged');check(hurtOf('arcane','fire')===plain,'arcane neutral')
+      p.ward=null
+      // Attacker elements: typed foes, guardians, bosses; untyped stay neutral.
+      check(attackElement({kind:'wasp'})==='nature'&&attackElement({kind:'imp'})==='fire'&&attackElement({kind:'wolf'})==='neutral','field attackers')
+      check(attackElement({miniboss:1,kind:'wolf'})==='water','guardian attacker')
       Math.random=rand
       return 'Elemental hits passed: spells, basics, guardians, bosses, ticks, exemptions, neutral override'
     }"""))

@@ -181,7 +181,7 @@ function foeCaster(e,r,now,dt){
     FX.add({k:'proj',a:from,b:to,el:c.el,shape:c.shape,dur:520,size:3,tail:6,dg:false})
     later.add(520,()=>{
       if(e.h<=0||dist(p,e)>c.range+80)return
-      p.hp-=hurtAmount((9+(e.level-1)*2.15)*c.power);hurt=performance.now()+180
+      p.hp-=hurtAmount((9+(e.level-1)*2.15)*c.power,c.el);hurt=performance.now()+180
       FX.add({k:'burst',x:to.x,y:to.y,el:c.el,r:10,n:8,seed:0,dur:280,dg:false})
       if(p.hp<=0)beginDefeat(performance.now())
     })

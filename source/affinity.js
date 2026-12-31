@@ -51,10 +51,12 @@ const affinity=(()=>{
   // Boss attack element where it differs from the boss's own affinity.
   // King Slime (3) rotates affinity per 06-dungeons DG-18; water until that mechanic exists.
   const bossAttack={3:'neutral',15:'neutral',16:'neutral',19:'neutral'}
+  // Overworld attackers whose own strike carries an element. Everything else strikes neutral.
+  const foeAttack={wasp:'nature',spider:'nature',scorpion:'nature',shroom:'nature',imp:'fire'}
   const guardian=['nature','water','earth','nature','light','water','water']
   const keeper=['light','fire','water','nature','water','nature','shadow','nature']
   const keeperAttack={5:'light'}
   const of=(role,d)=>{const row=dungeon[d];return row?row[Math.min(3,Math.max(0,role))]:'neutral'}
-  return{types,table,rates,normalize,isExempt,multiplier,cue,resolve,foeKind,dungeon,bossAttack,guardian,keeper,keeperAttack,of}
+  return{types,table,rates,normalize,isExempt,multiplier,cue,resolve,foeKind,dungeon,bossAttack,foeAttack,guardian,keeper,keeperAttack,of}
 })()
 if(typeof module!=='undefined')module.exports=affinity

@@ -116,3 +116,4 @@ sub(" default:diamond(10,10,6,4);diamond(10,10,3,6);",""" case 'missiles':for(co
  case 'backstab':blade(3,17,15,5);disk(16,16,2,5);spark(16,16,2,6);break;
  case 'blossom':for(const [x,y] of [[10,5],[15,10],[10,15],[5,10]])disk(x,y,3,3),disk(x,y,2,5);disk(10,10,2,6);break;
  default:diamond(10,10,6,4);diamond(10,10,3,6);""")
+sub("p.hp-=hurtAmount((9+(e.level-1)*2.15)*(e.miniboss!=null?1.60:1)*foeDmg(e));hurt=now+180","p.hp-=hurtAmount((9+(e.level-1)*2.15)*(e.miniboss!=null?1.60:1)*foeDmg(e),attackElement(e));hurt=now+180")

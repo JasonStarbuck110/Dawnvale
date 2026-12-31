@@ -34,3 +34,18 @@ function discoverMatchup(target,el,cue){
   const name=s=>s[0].toUpperCase()+s.slice(1)
   note((cue==='weak'?'Weak: ':'Resists: ')+name(target)+' foes '+(cue==='weak'?'take extra from ':'shrug off ')+name(el))
 }
+
+// Element of what a foe strikes with (neutral unless typed). Guardians and keepers use their own element.
+function attackElement(e){
+  if(!e)return 'neutral'
+  if(e.miniboss!=null)return affinity.guardian[e.miniboss]||'neutral'
+  if(typeof delve!=='undefined'&&delve&&e.role!=null){
+    const d=delve.d
+    if(d.cave!=null)return e.role===3?(affinity.keeperAttack[d.cave]||affinity.keeper[d.cave]):'neutral'
+    if(e.role===3)return affinity.bossAttack[d.id]||affinity.of(3,d.id)
+    return affinity.of(e.role,d.id)
+  }
+  return affinity.foeAttack[e.kind]||'neutral'
+}
+// The hero's ward grants resistance to its element and exposes its counter. No ward means neutral defense.
+const wardFactor=el=>el?affinity.multiplier(p.ward||'neutral',el,false):1
