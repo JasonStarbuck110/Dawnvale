@@ -91,8 +91,9 @@ const flood=(()=>{
     if(now-release.start<2250)return true
     release=null
     sound.fx('quest')
-    note('Mossport road open · Find Marin')
-    return false
+    show('The south road is clear','<p>The post is moving again. Find Marin in Mossport.</p><button class="gold" onclick="resume()">Continue</button>','')
+    stories.play('post')
+    return true
   }
   function basin(x,y,pad=0){
     return pools.find(q=>Math.abs(x-q.x)<q.w*T/2+pad&&Math.abs(y-q.y)<q.h*T/2+pad)

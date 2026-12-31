@@ -1,3 +1,9 @@
+# The sound of home
+
+- Twelve new scenes and two revised scenes follow the family letter from Briarbrook to Nightspire. Rosehaven's fountain changes with the story.
+- Players can make a farewell visit, report the final victory to Fern and go home for a class-specific ending. Memories includes replay and credits.
+- Quest rewards wait for a scene to finish before the text rises. Patrols now show the minimum enemy level that counts.
+
 # Local stories
 
 - Eight optional errands change what you see on return visits. Check the Neighbors journal and ask Kit about the mail after opening the dam.

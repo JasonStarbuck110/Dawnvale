@@ -1363,6 +1363,8 @@ body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
   #storyScene header{padding:2px 10px}
   #storyStage{height:calc(96dvh - 138px)}
 }
+/* Hand-ins settle before playback. Start the floating receipt on return. */
+#questRewards:has(+ #overlay #storyScene:not([hidden])) .quest-float{animation-play-state:paused}
 </style>
 </head>
 <body>
@@ -1772,7 +1774,7 @@ function layOutVillage(i){
       npc(-.79,.27)
       gardenHouse('shrine',5.5,-1);gardenHouse('shopfront',-4.5,-2)
       gardenHouse('inn',5.5,7.9);gardenHouse('cottage',-4.5,-9)
-      place('fountain',2.35,2.73)
+      place('fountain',2.35,2.73).rosehaven=true
       patch('inlay',.82,.18,3.07,3.07)
       place('banner',3.06,-.7);place('banner',7.98,-.7,true)
       trees(-6.14,3.67,3)
@@ -3149,6 +3151,7 @@ function mainObjective(){
   if(p.q===1)return 'Find Mira · Sunmill (Lv 15)'
   if(p.q===3)return 'Meet Fern · Rosehaven (Lv 35)'
   if(p.q===4)return 'Demon Castle · Lv 60 required'
+  if(p.q===5&&!p.supper)return 'Visit Father · Briarbrook'
   return quests[p.q]
 }
 function objective(){
@@ -3181,7 +3184,7 @@ function goal(){
     return closest
   }
   if(p.q===4)return dungeons[19]
-  if(p.q===5)return null
+  if(p.q===5)return p.trackHome&&!p.supper?npcAt(0):null
   return npcAt([0,1,1,2][p.q])
 }
 function travel(i){
@@ -3546,7 +3549,13 @@ function scenery(item,now){
       ellipse(x+h*offset+32*t+Math.sin(t*6)*6,y-h*(.96+t*.39),6+t*10,7+t*8,'rgba(255,255,246,'+.46*(1-t)+')')
     }
   }
-  if(img==='fountain'||img==='crystal'||img==='portal'||restored){
+  if(item.rosehaven&&p.q===4&&!p.shrineFlame){
+    // The tower's shadow falls only on Rosehaven's fountain.
+    const time=matchMedia('(prefers-reduced-motion: reduce)').matches?0:now
+    ellipse(x,y-h*.25,h*.46,h*.13,'#311454d6')
+    glow(x,y-h*.62,h*.65,'#5d1e93df')
+    stampImage('demon',x,y-h*.47+Math.sin(time/450)*3,h*.49)
+  }else if(img==='fountain'||img==='crystal'||img==='portal'||restored){
     for(let i=0;i<5;i++){
       const t=(now/1900+i*.2)%1
       sparkle(x+Math.sin(i*22+now/2100)*h*.35,y-(.33+t*.75)*h,Math.sin(t*Math.PI)*7,'#daffff')
@@ -3999,7 +4008,8 @@ function trainingCards(){
 function journal(){
   if(delve)return floorMap()
   function entry(i,img,name,info,enabled){
-    return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()?'<em>✦</em>':'')+'</button>'
+    const home=i===-1&&p.q===5&&!p.supper&&storyGiver()<0
+    return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';'+(home?'p.trackHome=true;':'')+'resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()&&(!home||p.trackHome)?'<em>✦</em>':'')+'</button>'
   }
   show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="almanac.open()">Calendar</button><button onclick="grottoJournal()">Grotto trails</button><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+trainingCards()+'<button onclick="dungeonAtlas()">All dungeons</button><button onclick="expeditionPanel()">Regional jobs</button><h2>Town errands</h2><small>'+p.loot.length+'/'+treasures.length+' treasure chests found</small>'+errands.map((job,i)=>{
     const t=towns[4+i]
@@ -4074,7 +4084,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='eaab4b4a0b4b0750'
+  const build='da608ab7fc2ffb44'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -6364,6 +6374,11 @@ function gatePanel(id){
   show(d.name,'<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+'</b><br>Boss Lv '+(d.level+(id===19?5:3))+' · Recommended Lv '+d.level+'<br><small>'+flags.join(' · ')+'</small></div></div>'+
     '<p>'+depthLore[id]+'</p>'+advice+dungeonTraits.guide(d)+'<small>Defeat the sigil keepers to open the boss door. Each visit restores the monsters and treasure.</small><p>'+enter+
     '<button onclick="lootPanel(dungeons['+id+'],\'gatePanel('+id+')\')">Loot table</button></p><small>'+p.clears[id]+' clears · Your level '+p.l+(p.clears[id]&&p.l>d.level?'<br>Reduced XP at your level · Full loot':'')+'</small>')
+  if(id===19&&p.q===4&&p.l>=60&&!p.towerVisit){
+    p.towerVisit=true
+    save()
+    stories.play('door')
+  }
 }
 </script>
 <script>// Sewers through Sunken Abbey. Shapes are inked one sprite pixel at a time,
@@ -9484,6 +9499,7 @@ function victoryPanel(finale){
   show(finale?'The dawn returns':'Dungeon cleared','<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+' defeated</b><br><small>'+d.name+' · Clear '+p.clears[d.id]+'</small></div></div>'+text+
     '<p>Walk near the spoils to collect them. Any unclaimed loot will wait outside the gate.</p><small>'+run.kills+(run.kills===1?' foe':' foes')+' · '+run.xp+' XP · '+run.found+'/'+d.chests+' vaults opened</small>'+
     '<div class="reward-actions"><button class="gold" onclick="resume()">Gather loot</button><button onclick="leaveRun()">Return outside</button><button onclick="relicBag()">Relics</button></div>','')
+  if(finale)stories.play('dawn')
 }
 function runPause(){
   if(delve?.run.cave!=null)return keeperMenu()
@@ -11379,10 +11395,10 @@ const expeditionBosses=expeditionTowns.map((town,i)=>{
 });
 const expeditionJobs=expeditionTowns.flatMap((town,i)=>{
  const lv=Math.max(1,trailLevel(towns[town][0],towns[town][1])),d=dungeons[expeditionDungeons[i]],r=expeditionRuins[i],boss=expeditionBosses[i];
- return [{type:'hunt',region:i,level:lv,target:6+i,title:'Road patrol',desc:'Defeat '+(6+i)+' ordinary enemies on nearby trails at their listed level.'},
+ return [{type:'hunt',region:i,level:lv,target:6+i,title:'Road patrol',desc:'Defeat '+(6+i)+' ordinary enemies on nearby trails at level '+Math.max(1,lv-5)+' or higher.'},
  {type:'dungeon',region:i,level:d.level,target:1,id:d.id,title:d.name,desc:'Clear '+d.name+'. Previous first clears count.'},
  {type:'ruin',region:i,level:ruinsSolvedLevels[r],target:1,id:r,title:ruinNames[r],desc:'Discover the ruins and activate its ancient ward.'},
- {type:'boss',region:i,level:boss.level,target:1,id:i,title:boss.name,desc:'Defeat the roaming guardian near '+ruinNames[r]+'.'}];
+ {type:'boss',region:i,level:boss.level,target:1,id:i,title:boss.name,desc:'Defeat the roaming guardian near '+ruinNames[r]+'. Prior victories count.'}];
 });
 function ensureExpedition(){
   if(!p)return;p.expedition??={jobs:{},ruins:[],bosses:[],tracking:-1};
@@ -15926,15 +15942,24 @@ function questConversation(i){
   // Only the nearby outdoor quest giver can settle work. Boards, journal,
   // outposts, and fast travel never call the payment path.
   if(inside||delve||!npcAt(i)||dist(p,npcAt(i))>=165)return
-  const cutscene=i<2&&i===p.q
+  let cutscene
+  const firstFlame=!p.shrineFlame
   const prizes=[]
   let speech=p.q===5?'You brought the light home.':'We’ll keep a bed for you. Come back whenever you need to rest.'
   let button=''
   if(i>=4){
     const j=i-4,job=errands[j]
-    speech=p.side[j]<2?job[4]:job[5]
+    speech=p.side[j]===3?[
+      'My brother rings back twice now, even in clear weather.',
+      'The bridges are holding. Come listen to the roots when it rains.',
+      'All the bridge crews made it home by beacon light.',
+      'The tide gates are holding. I’ve given the key to the harbor keeper.'
+    ][j]:p.side[j]<2?job[4]:job[5]
     if(p.side[j]===0)button='<button class="gold" onclick="accept('+j+')">Accept errand</button>'
     if(p.side[j]===2){
+      // Older heroes can finish bypassed errands after beating the castle.
+      // Keep the earlier road dialogue in Memories for those heroes.
+      if(p.q<5)cutscene=['bell','oak','beacon','key'][j]
       p.side[j]=3
       relief.sync()
       speech+=' '+relief.seals[j][3]
@@ -15942,17 +15967,18 @@ function questConversation(i){
       prizes.push({name:job[2],xp:storyXP(p.l,.85),gold:12,sp:1})
     }
   }else if(storyReady(i)){
+    cutscene=['promise','trial'][i]
     if(p.promises[i]){
       prizes.push({name:storyNames[i],...p.promises[i]})
       delete p.promises[i]
     }
     if(i===0)speech='Mira recognized the mark? Then the old tales are true. I’m proud of you, son.'+
-      (p.q===2?' Free four wild slimes and report back to her in Sunmill.':'')
+      (p.q===2?(p.k>=4?' Report back to Mira in Sunmill.':' Free four wild slimes and report back to her in Sunmill.') :'')
     if(i===1){
       p.q=3
       speech='Four little spirits set free. Take my seal to Captain Fern in Rosehaven. She knows the road to Nightspire.'
     }
-    if(i===2)speech='The watchfires are out. For the first time in years, we can see the stars over Nightspire. You brought us the dawn.'
+    if(i===2)speech='The watchfires are out. For the first time in years, we can see the stars over Nightspire. You brought us the dawn. Your father’s waiting in Briarbrook.'
   }else if(p.q===[0,1,3][i]){
     const text=[
       'Take my letter to Elder Mira in Sunmill. The rains have flooded the south road. Bring me the Iron Hook from the Sluice Hydra in Briarbrook Sewers.',
@@ -15961,20 +15987,31 @@ function questConversation(i){
     ]
     p.promises[i]={xp:i===0?40:storyXP(Math.min(p.l,i===1?15:35),.65),gold:3,pots:i===2?3:0}
     p.q++
+    cutscene=['letter','sun','well'][i]
     speech=text[i]
     if(i<2)tutorialEvent(i?'mira':'father')
-  }else if(i===0&&p.q===1)speech=p.passage?'Take my letter to Elder Mira in Sunmill. Come home once she’s read it.':flood.hint()
+  }else if(i===0&&p.q===1)speech=flood.hint()
   else if(i===1&&p.q===2)speech='You’ve freed '+p.k+' of the four slimes. Come back when the others are safe.'
   else if(i===2&&p.q===4)speech='Return here when the Demon Lord falls. I’ll keep watch until then.'
 
+  if(i===0&&!cutscene&&p.q===4&&p.passage===7&&!p.farewell){
+    p.farewell=true
+    cutscene='farewell'
+    speech='I’ll keep the kettle on. Reach level 60 before you go into Demon Castle.'
+  }
+  if(i===0&&!cutscene&&p.q===5&&!p.promises[2]){
+    button=stories.welcome()
+    speech=button?'Father has left the kitchen door open. How will you let him know you’re home?':'Two cups and a plate of crusts. Sit down and tell me where you’ve been.'
+  }
   const opening=passages.report(i)
   if(i===1&&p.q===3&&p.promises[0])speech='Take my seal. Tell Father what the letter means before you travel to Rosehaven.'
+  if(i===0&&p.q===1&&p.passage)speech='Take my letter to Elder Mira in Sunmill. Come home once she’s read it.'
   if(i===0&&!p.passage&&p.bag.ironHook==='bare'){
     p.bag.ironHook='rigged'
     speech='That’s the hook! I’ve knotted a rope through the eye. Take it south to the flooded road. Stand by the reeds at the water’s edge and pull the branches loose. Give the beaver room to swim away.'
   }
-  if(i===2&&opening)speech='The shrine flame burns again. I’ll send it to the pass. When the Demon Lord falls, return to me here in Rosehaven.'
-  if(i===2&&p.q===4&&p.passage===4)speech='Defeat Lady Kitsura at Moonpetal Shrine northwest of town and bring its flame back to me.'
+  if(i===2&&firstFlame&&p.shrineFlame&&p.q===4)speech='Listen! The fountain is singing again. I’ll send the shrine flame to the pass. When the Demon Lord falls, return to me here in Rosehaven.'
+  if(i===2&&p.q===4&&p.passage===4&&!p.shrineFlame)speech='Defeat Lady Kitsura at Moonpetal Shrine northwest of town and bring its flame back to me.'
   turnInJobs(i,prizes)
   const receipt=payQuestRewards(prizes)
   const region=expeditionTowns.indexOf(i)
@@ -15986,7 +16023,7 @@ function questConversation(i){
   save()
   show(towns[i][3],pic(locals[i],'portrait')+'<p>'+speech+'</p>'+opening+receipt+'<small>Health restored</small><p>'+button+'</p>')
   if(receipt)panel.classList.add('turn-in')
-  if(cutscene)stories.play(i)
+  if(cutscene)stories.play(cutscene)
 }
 function payQuestRewards(prizes){
   if(!prizes.length)return ''
@@ -16109,8 +16146,9 @@ const flood=(()=>{
     if(now-release.start<2250)return true
     release=null
     sound.fx('quest')
-    note('Mossport road open · Find Marin')
-    return false
+    show('The south road is clear','<p>The post is moving again. Find Marin in Mossport.</p><button class="gold" onclick="resume()">Continue</button>','')
+    stories.play('post')
+    return true
   }
   function basin(x,y,pad=0){
     return pools.find(q=>Math.abs(x-q.x)<q.w*T/2+pad&&Math.abs(y-q.y)<q.h*T/2+pad)
@@ -17653,7 +17691,12 @@ const almanac=(()=>{
     }
     anchor(p)
   }
-  return {install,load,hud,open,tick,visit,collect,draw,light,sky,invite,call,story,resting,breakTime,night,season,stage,tap,hour,fair}
+  function souvenir(){
+    const last=Object.keys(p.calendar.keepsakes).filter(k=>seasons[k])
+      .sort((a,b)=>p.calendar.keepsakes[b].day-p.calendar.keepsakes[a].day)[0]
+    if(last!=null)return 'You kept the '+seasons[last].gift.toLowerCase()+' from '+seasons[last].fair+'! Let’s put it on the mantel.'
+  }
+  return {souvenir,install,load,hud,open,tick,visit,collect,draw,light,sky,invite,call,story,resting,breakTime,night,season,stage,tap,hour,fair}
 })()
 
 // Wildlife shares the scenery depth sort, never the combat or navigation lists.
@@ -17903,7 +17946,7 @@ const neighborhood=(()=>{
     2:{
       project:'The chapel garden',choices:['Sun roses','Snow roses'],colors:['#ffb827','#fffee4'],
       ask:'Fern gave us two cuttings from her first rose. Which should we plant along the garden fence?',
-      finish:'Pat the earth down with your palm. There. The mark on your hand is making the buds open!',
+      finish:'Pat the earth down with your palm. There. Your hands are warm enough to wake the buds!',
       after:['Someone took a cutting north. Imagine our little garden in the snow.','I wear one of our blooms when I ring the chapel bell. It helps with the nerves.'],
       note:'I rang the chapel bell on my own today. I missed the rope the first time. Lark pretended to be very interested in the roses.  — Ivo',
       spot:[-4.6,7.55],art:'roses',pet:['cat',3.8,4.38,6.93,4.38],
@@ -18328,7 +18371,24 @@ const neighborhood=(()=>{
     if(!o)return false
     approach(o);return true
   }
-  return {install,load,update,closest,approach,chat,pet,animal,tap,book,home,hearth,collect,draw,greet}
+  function souvenir(){
+    for(const i of passages.order){
+      const r=p.neighbors[i],project=townsfolk[i]
+      if(!project||!r?.done||!project.choices[r.choice])continue
+      const pick=project.choices[r.choice].toLowerCase()
+      return [
+        'I saw the '+pick+' lights all the way down the hill.',
+        'I brought some '+pick+' from Sunmill. I may have eaten one.',
+        'We should try growing '+pick+' here, like the ones at the chapel.',
+        '',
+        'You should see the little fleet at Mossport. I picked the '+pick+'.',
+        'We tied '+pick+' to the oak. It’s probably still fluttering.',
+        'I can still see those '+pick+' in the snow when I close my eyes.',
+        'I picked '+pick+' for the lights at Tidefall. I thought you’d like it.'
+      ][i]
+    }
+  }
+  return {souvenir,install,load,update,closest,approach,chat,pet,animal,tap,book,home,hearth,collect,draw,greet}
 })()
 
 // Local stories share the town clock and scenery, but have no effect on
@@ -20445,6 +20505,7 @@ const people=(()=>{
   ]
   // Hair, coat, mantle, complexion, hairstyle, headwear, accessory, beard.
   const cast={
+    mother: ['chestnut','forest','ruby',0,'braid','ribbon','scroll'],
     father: ['chestnut','leather','ruby',0,'wild',null,'satchel','beard'],
     mira:   ['silver','plum','royal',3,'waves','diadem','sunStaff'],
     fern:   ['auburn','steel','ruby',0,'sweep','wing','sword'],
@@ -20977,7 +21038,7 @@ const people=(()=>{
     return cache.get(id)
   }
   function install(){
-    for(const name of [...locals,...neighbors.map(o=>o.imgName)]){
+    for(const name of ['mother',...locals,...neighbors.map(o=>o.imgName)]){
       if(!cast[name])continue
       const sprite=art[name]=frame(name)
       sprite.src=sprite.toDataURL()
@@ -21187,60 +21248,137 @@ const animateTitle=(()=>{
   }
 })()
 
-// The quest has already saved before a scene opens. A replay only borrows
-// the current hero's appearance and never invokes the quest or payment code.
+// Each memory reads an existing milestone. Only optional visits need new flags.
+// Play and replay are presentation only, even if interrupted between lines.
 const stories=(()=>{
-  const episodes=[
-    {name:'A letter at sunrise',theme:'briarbrook',lines:[
+  const episodes={
+    letter:{name:'A letter at sunrise',theme:'briarbrook',person:'father',ready:()=>p.q>0,lines:[
       ['Father','There you are. Let me see your hand.'],
       ['You','It doesn’t hurt. It feels like holding a little bit of sunshine.'],
-      ['Father','Your mother drew that very mark on this letter. She made me promise to keep it until today.'],
-      ['Father','Take this letter to Elder Mira. The rains have flooded the road to Mossport. A beaver dam is holding back the water.'],
+      ['Father','Your mother drew that sun on this letter. She made me promise to keep it until the day it appeared.','chest'],
+      ['Father','Take it to Elder Mira in Sunmill. The rains have flooded the road to Mossport. A beaver dam is holding back the water.'],
       ['Father','The sewer crew lost an iron hook to the Sluice Hydra. Bring it home and I’ll tie on a rope so you can open the dam.']
     ]},
-    {name:'The sun mark',theme:'sunmill',lines:[
-      ['Elder Mira','I know that handwriting. Your mother and I once stood watch together at Nightspire.'],
-      ['You','The seal… it’s shining through the paper!'],
-      ['Elder Mira','The sun has chosen you. Look through its light. What do you see?'],
+    post:{name:'Dry feet',theme:'meadows',place:'Beaver Pond',person:'courier',sky:'valley',prop:'reeds',ready:()=>p.southRoad,lines:[
+      ['Kit','Look at my boots! Dry all the way across. I can finally get the post down to Mossport.','stepWood'],
+      ['Kit','That little girl by the pond asked me to listen at her door. The bell swings, but it makes no sound.'],
+      ['You','I heard a bell the morning I got this mark. Just once. It came from my hand.','spell']
+    ]},
+    bell:{name:'Three strokes',theme:'mossport',person:'trader',sky:'coast',prop:'boat',ready:()=>p.side[0]===3,lines:[
+      ['Marin','Easy with that clapper! My brother’s boat is still out in the fog.','castWater'],
+      ['You','Three little cuts inside the rim. Mother carved those on our door.'],
+      ['Marin','She taught us the call. Three strokes to ask, “Are you there?” Listen.','quest'],
+      ['You','Two back. I see his sail!']
+    ]},
+    oak:{name:'Under the bark',theme:'emberleaf',person:'rowan',sky:'amber',prop:'restoredOak',ready:()=>p.side[1]===3,lines:[
+      ['Rowan','Leave the seed here. I won’t let the bridge crew cut a living limb off this oak.'],
+      ['You','There’s a mark under the bark. Mother’s three cuts. What if I knock?','stepWood'],
+      ['Rowan','Two taps from the roots! The old tree remembers her.','castNature'],
+      ['Rowan','Look there. It’s pushed a whole fallen bough clear of the moss. That’ll do for the mill bridges.']
+    ]},
+    sun:{name:'The sun mark',theme:'sunmill',person:'mira',ready:()=>p.q>=2,lines:[
+      ['Elder Mira','I know that handwriting. Your mother and I stood watch together at Nightspire.'],
+      ['You','The seal… it’s shining through the paper!','spell'],
+      ['Elder Mira','A stolen sound slipped through the seal. That woke the mark on your hand. The sun has chosen you. Look.','quest'],
       ['You','A castle. Someone on the tower. He’s looking right at me.'],
-      ['Elder Mira','The Demon Lord. His spell binds even the little slimes outside town. Start with them.'],
-      ['Elder Mira','Free four of them and come back to me. A hero’s first task is to help someone.']
+      ['Elder Mira','The Demon Lord. He hides stolen sounds in little creatures. See that slime tremble with every chime?'],
+      ['Elder Mira','Free four wild slimes and return to me. Rest if your hand grows cold. Each sound costs a little warmth.']
+    ]},
+    promise:{name:'At the kitchen door',theme:'briarbrook',person:'father',ready:()=>p.q>=2&&!p.promises[0],lines:[
+      ['Father','I’ve nearly opened that letter a hundred times.'],
+      ['You','Why did she make you wait?'],
+      ['Father','Until the seal cracked you could grow up here. She wanted you to have every morning you could.'],
+      ['Father','You used to knock three times on the kitchen door. Even when it was wide open.','stepWood'],
+      ['You','You always answered twice.']
+    ]},
+    trial:{name:'Four little voices',theme:'sunmill',person:'mira',sky:'fields',prop:'mill',ready:()=>p.q>=3,lines:[
+      ['You','I heard a kettle, a whistle, a baby laughing… and a little doorbell. My fingers went numb.'],
+      ['Elder Mira','Here. Wrap both hands round this cup. By now that bell will be ringing at home.','castHeal'],
+      ['Elder Mira','Your mother died holding the tower door for us. She put her last words in the seal.'],
+      ['Elder Mira','One day you can open it. That will cost all the light in your mark. Take my seal to Captain Fern.']
+    ]},
+    well:{name:'The silent fountain',theme:'rosehaven',person:'fern',sky:'pink',prop:'fountain',ready:()=>p.q>=4,lines:[
+      ['Captain Fern','Mira carried me down the steps of Nightspire. For a year I couldn’t hear my own footsteps.'],
+      ['You','Captain? The fountain’s still running. Why can’t I hear it?','castShadow'],
+      ['Demon Lord','Each sound buys me another moment of sunrise. Give me your mother’s voice and the sun will never leave my tower.'],
+      ['You','She’d have hated that. She loved the stars.'],
+      ['Captain Fern','The flame of Moonpetal Shrine can drive him out of the water and melt the frozen pass.']
+    ]},
+    beacon:{name:'Through the snow',theme:'frostwatch',person:'una',sky:'winter',prop:'tower',ready:()=>p.side[2]===3,lines:[
+      ['Una','Hold the sunstone up. A little higher. There! The bridge crew can see the shore.','castFire'],
+      ['You','There’s a door in the beam. High up on the tower.'],
+      ['Una','It’s beyond the tide ward. Find Prince Dorian in Tidefall. Tell him we’ve lit the way.']
+    ]},
+    key:{name:'The last crossing',theme:'tidefall',person:'prince',sky:'coast',prop:'palace',ready:()=>p.side[3]===3,lines:[
+      ['Prince Dorian','The tide key turns twice. Once to close our sea gates. Once to open the northern road.','chest'],
+      ['Prince Dorian','That breaks the outer ward. Only your mark can open the seal inside Demon Castle. Reach level 60 first.'],
+      ['You','There’s time to see Father before I go.']
+    ]},
+    farewell:{name:'A pocketful of crusts',theme:'briarbrook',person:'father',ready:()=>p.farewell,lines:[
+      ['Father','Nell sent bread for the road. I cut the crusts off.'],
+      ['You','Those are my favorite part!'],
+      ['Father','I know. They’re in your other pocket.','chest'],
+      ['You','When I come back the mark will be gone.'],
+      ['Father','Then knock. I’ll know it’s you.']
+    ]},
+    door:{name:'The last morning',theme:'castle',place:'Nightspire',person:'demon',sky:'gloom',prop:'keep',ready:()=>p.towerVisit||p.q===5,lines:[
+      ['Demon Lord','Your mother’s voice is caught in the seal. Leave it closed and I will let you hear her every morning.','castShadow'],
+      ['You','And everyone else? The little girl by the pond?'],
+      ['Demon Lord','Let them have the silence. Let me keep the dawn.'],
+      ['You','I’ll spend every bit of light I have to open that door. Stand aside.','castHoly']
+    ]},
+    dawn:{name:'The answer',theme:'nightspire',person:'mother',sky:'gloom',prop:'keep',ready:()=>p.q===5,lines:[
+      ['You','My hand is cold. One spark left.','spell'],
+      ['You','Three knocks. Are you there?','stepWood'],
+      ['Mother’s echo','Two for yes, little one. I left these words for the day the door opens.','castHoly'],
+      ['Mother’s echo','When I held the door I could hear every family running down the stairs. I counted until they were safe.'],
+      ['Mother’s echo','There’s one pair of feet left to listen for. Go on. Your father’s waiting.'],
+      ['You','The mark’s gone. I can hear the whole valley waking up.','castHeal']
+    ]},
+    supper:{name:'A light in the kitchen',theme:'briarbrook',person:'father',ready:()=>p.supper,lines:[
+      ['You',()=>p.supper.knock?'Three knocks on the kitchen door. Even though it’s wide open.':'I’m home! I can hear you moving about in there.','stepWood'],
+      ['Father',()=>p.supper.knock?'Two for yes. Come in, son.':'I was trying to get the flour off my hands. Come in, son.'],
+      ['Father',()=>['A mage in my kitchen. See if you can persuade that kettle to boil.','Our swordsman’s home. Think you can cut two even slices this time?','An archer who can hit a moving target. Catch!'][p.i]],
+      ['You',()=>p.supper.project||'You left the shutters open. I could see the light from the road.'],
+      ['Father',()=>p.supper.festival||'I’ve been setting out two cups every morning. Today I get to fill them both.'],
+      ['You','Pass me the crusts, Dad. I’ve got a story to tell you.','quest']
     ]}
-  ]
+  }
   const box=$('storyScene'),stage=$('storyStage'),next=$('nextScene')
   const still=matchMedia('(prefers-reduced-motion: reduce)')
-  let episode=-1,beat=0,began=0,changed=0,last=0,focus
-  const active=()=>episode>=0
-  const vision=()=>episode===1&&beat===3
+  let episode=null,beat=0,began=0,changed=0,last=0,focus
+  const active=()=>episode!==null
+  const vision=()=>episode==='sun'&&beat===3
+  const shadow=()=>episode==='well'&&beat>=1&&beat<=3
   function close(){
     if(!active())return
-    episode=-1
+    episode=null
     box.hidden=true
     panel.hidden=false
     focus?.focus()
     focus=null
   }
   function advance(){
+    if(!active())return
     const lines=episodes[episode].lines
     if(++beat>=lines.length)return close()
     changed=performance.now()
     last=-Infinity
-    const [speaker,text]=lines[beat]
-    $('storySpeaker').textContent=speaker
-    $('storyLine').textContent=text
+    const [speaker,text,fx]=lines[beat]
+    $('storySpeaker').textContent=speaker+'   ·   '+(beat+1)+' / '+lines.length
+    $('storyLine').textContent=typeof text==='function'?text():text
     next.textContent=beat===lines.length-1?'Finish':'Next'
-    if(episode===1&&beat===1)sound.fx('spell')
-    if(episode===1&&beat===2)sound.fx('quest')
-    if(episode===0&&beat===2)sound.fx('chest')
+    if(fx)sound.fx(fx)
     draw(changed)
   }
-  function play(i){
-    if(!p||overlay.hidden||!episodes[i]||p.q<=i)return
+  function play(id){
+    const scene=episodes[id]
+    if(!p||active()||overlay.hidden||!scene?.ready())return
     focus=panel.contains(document.activeElement)?document.activeElement:panel.querySelector('button')
-    episode=i;beat=-1;began=performance.now()
+    episode=id;beat=-1;began=performance.now()
     panel.hidden=true
     box.hidden=false
-    $('storyTitle').textContent=episodes[i].name
+    $('storyTitle').textContent=scene.name
     advance()
     next.focus({preventScroll:true})
   }
@@ -21264,10 +21402,32 @@ const stories=(()=>{
     return p.q>0?'<button onclick="stories.memories()">Memories</button>':''
   }
   function memories(){
-    show('Memories',episodes.slice(0,p.q).map((e,i)=>
-      '<button class="wide" onclick="stories.play('+i+')">'+pic(locals[i])+
-      '<span>'+e.name+'<small>'+towns[i][2]+' · '+towns[i][3]+'</small></span></button>'
-    ).join(''),'pause()')
+    const rows=Object.entries(episodes).filter(([,e])=>e.ready()).map(([id,e])=>
+      '<button class="wide" onclick="stories.play(\''+id+'\')">'+pic(e.person)+
+      '<span>'+e.name+'<small>'+(e.place||musicCatalog[e.theme].location)+' · '+e.lines[0][0]+'</small></span></button>'
+    )
+    if(p.supper)rows.push('<button onclick="stories.credits()">Credits</button>')
+    show('Memories',rows.join(''),'pause()')
+  }
+  function credits(){
+    if(!p.supper)return
+    show('Dawnvale','<h2>The sound of home</h2>'+pic(heroNames[p.i],'portrait')+
+      '<p>You as the '+classes[p.i]+' of Briarbrook</p><small>With Father, Mother, Kit, Marin, Rowan, Elder Mira, Captain Fern, Una, Prince Dorian and the people of the valley</small>'+
+      '<h2>Music from the journey</h2><p>'+[...new Set(Object.values(episodes).map(e=>e.theme))].map(k=>musicCatalog[k].title).join(' · ')+'</p>'+
+      '<p>Thank you for bringing him home.</p><button class="gold" onclick="resume()">Keep exploring</button><button onclick="stories.memories()">Memories</button>','')
+  }
+  function welcome(){
+    if(p.q!==5||p.promises[2]||p.supper)return ''
+    return '<button class="gold" onclick="stories.home(true)">Knock three times</button><button onclick="stories.home(false)">Call out to Father</button>'
+  }
+  function home(knock){
+    if(!welcome()||inside||delve||dist(p,npcAt(0))>=165)return
+    // Keep the original ending even if the player takes on more work later.
+    p.supper={knock,project:neighborhood.souvenir(),festival:almanac.souvenir()}
+    delete p.trackHome
+    save()
+    credits()
+    play('supper')
   }
   function draw(now){
     if(!active()||now-last<40)return
@@ -21283,7 +21443,11 @@ const stories=(()=>{
     const walk=beat===0?Math.min(1,t/1.35):1
     const pan=Math.round((1-walk)*18)
     const hero=mid-36-Math.round((1-walk)*54)+pan,npc=mid+37+pan
-    const dark=vision(),wind=episode===1
+    const scene=episodes[episode],dark=vision(),wind=episode==='sun'
+    const dawn=episode==='dawn',lift=dawn&&beat>=2
+    const tower=episode==='door'||dawn
+    const shore=['post','key','bell'].includes(episode),snow=episode==='beacon'
+    const garden=episode==='well',home=scene.person==='father'
     function dot(x,y,col,a=1,b=1){
       c.fillStyle=col
       c.fillRect(Math.round(x),Math.round(y),a,b)
@@ -21302,7 +21466,7 @@ const stories=(()=>{
       g.addColorStop(0,'#fff9a5');g.addColorStop(.45,'#ffcf4277');g.addColorStop(1,'#ff991100')
       c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
     }
-    const sky=art[dark?'gloom':wind?'fields':'valley']
+    const sky=art[dark?'gloom':lift?'valley':wind?'fields':scene.sky||'valley']
     const scale=Math.max((w+15)/sky.width,(ground+4)/sky.height)
     const wide=Math.ceil(sky.width*scale)
     c.drawImage(sky,Math.floor((w-wide)*(dark ? .91 : .5)+pan*.25),0,wide,Math.ceil(sky.height*scale))
@@ -21312,34 +21476,60 @@ const stories=(()=>{
       sprite('demon',mid,h*.60,45+Math.round(Math.min(s,2)*6))
       for(let k=0;k<48;k++)dot((k*71+Math.sin(k+t)*7)%w,h-(t*25+k*21)%h,'#ffac41',1,2)
     }else{
-      dot(0,ground,'#749832',w,h-ground)
-      dot(0,ground+3,'#a8d644',w,h-ground)
+      const turf=snow?'#dfedff':tower&&!lift?'#383353':episode==='oak'?'#e8a842':'#a8d644'
+      const lane=snow?'#b2caea':tower?'#6c6584':garden?'#e6ada0':'#f3c377'
+      dot(0,ground,'#526839',w,h-ground)
+      dot(0,ground+3,turf,w,h-ground)
       for(let j=0;j<h-ground;j++){
         const edge=Math.round(w*.12+j*2.4+Math.sin(j*.6)*2)
-        dot(mid-edge+pan,ground+j,'#f3c377',edge*2)
+        dot(mid-edge+pan,ground+j,lane,edge*2)
       }
       for(let k=0;k<w;k++){
         const x=(k*139+pan)%w,y=ground+(k*83)%(h-ground)
-        const road=Math.abs(x-mid-pan)<w*.12+(y-ground)*2.4
-        dot(x,y,road?(k%2?'#e2a45e':'#ffda8e'):(k%2?'#88bb37':'#d3ed66'),k%3+1)
+        dot(x,y,k%2?'#ffffff47':'#46164e26',k%3+1)
       }
-      const mill=Math.floor(t*10)%16
-      sprite(wind?'mill'+(mill||''):'cottage',mid-w*.29+pan*.5,ground+4,Math.min(85,ground-3))
-      if(!wind)sprite('well',mid+w*.29+pan*.5,ground+7,45)
+      if(shore){
+        dot(0,ground-13,'#54cde4',w,17)
+        for(let k=0;k<55;k++)dot((17*k+t*10)%w,ground-13+k*11%16,'#c0f8ff',3+k%5)
+      }
+      const mill=Math.floor(t*10)%16,prop=scene.prop||(wind?'mill':'cottage')
+      sprite(prop==='mill'?'mill'+(mill||''):prop,mid-w*.29+pan*.5,ground+4,
+        prop==='reeds'?30:prop==='boat'?35:garden?51:Math.min(85,ground-3))
+      if(home)sprite('well',mid+w*.29+pan*.5,ground+7,45)
+      const tree=tower?'obsidian':snow?'fir':garden||home?'blossom':episode==='oak'?'autumn':'oak'
       for(let side of [-1,1]){
-        sprite(wind?'oak':'blossom',mid+side*(mid-4)+pan*.7,ground+10,74)
-        sprite('oak',mid+side*(mid+14)+pan,ground+29,75)
+        sprite(tree,mid+side*(mid-4)+pan*.7,ground+10,74)
+        sprite(tree,mid+side*(mid+14)+pan,ground+29,75)
       }
+      if(tower||shadow()||episode==='supper'){
+        dot(0,0,lift?'#ffbe5154':shadow()?'#240f51ad':'#1a134672',w,h)
+        for(let j=0;j<22;j++)spark((73*j)%w,(j*17+h-t*6%h)%h,1)
+      }
+      if(shadow())sprite('demon',mid-w*.29,ground-25+Math.sin(t*2)*2,45)
+      if(snow)shine(mid-w*.29,ground-58,24)
+      if(episode==='supper')shine(mid-w*.29,ground-20,32)
       // The actor poses and equipment come from the live character renderer.
       for(const x of [hero,npc]){
-        dot(x-15,foot-3,'#bd844e',31,5);dot(x-11,foot-4,'#bd844e',23,7)
+        dot(x-15,foot-3,'#341b465e',31,5)
       }
       const step=walk<1?[4,5,3,6][Math.floor(t*10)%4]:4
       const bounce=Math.round(Math.sin(t*3))
       c.drawImage(heroMotionFrame('Right',step),hero-60,foot-76+bounce,122,108)
-      const actor=people.idle(locals[episode],t*1000,episode)
-      c.drawImage(actor,npc-25,foot-56,50,56)
-      if((!wind&&beat>=2)||(wind&&beat<=1)){
+      if(episode==='door')sprite('demon',npc,foot+Math.sin(t*2)*2,69)
+      else if(dawn&&(!lift||beat===5)){
+        if(!lift){shine(npc,foot-27,23);spark(npc,foot-27,5)}
+      }else{
+        if(dawn){shine(npc,foot-31,49);c.globalAlpha=.81}
+        const actor=people.idle(scene.person,t*1000,7)
+        c.drawImage(actor,npc-25,foot-56,50,56)
+        c.globalAlpha=1
+      }
+      if(episode==='trial')for(let j=0;j<4;j++)sprite('slime',mid-24+16*j,foot+14-Math.round(4*Math.abs(Math.sin(t*3+j))),15)
+      if(episode==='bell'||episode==='oak'||episode==='supper'&&p.supper.knock){
+        const count=(episode==='supper'?beat>0:beat>=(episode==='bell'?3:2))?2:3
+        for(let k=0;k<count;k++)spark(mid-8*(count-1)+16*k,foot-56+Math.sin(t*4+k)*2,2)
+      }
+      if((episode==='letter'&&beat>=2)||(wind&&beat<=1)){
         const u=!wind?(beat===2?Math.min(1,s/1.1):1):0
         const x=mid+16-29*u,y=foot-26-12*Math.sin(Math.PI*u)
         dot(x-7,y-5,'#7f4234',15,11);dot(x-6,y-4,'#fff4be',13,9)
@@ -21362,7 +21552,7 @@ const stories=(()=>{
         spark(x,y,6)
       }
       if(wind&&beat>=4)sprite('slime',mid,foot+4-Math.round(7*Math.abs(Math.sin(t*3))),21)
-      for(const side of [-1,1])for(let k=0;k<15;k++){
+      if(!tower&&!snow)for(const side of [-1,1])for(let k=0;k<15;k++){
         const x=mid+side*(mid-((k*37)%Math.floor(w*.32)))+pan
         const y=h-1-(k*17)%10
         dot(x-3,y,'#47712d',8,10)
@@ -21371,14 +21561,15 @@ const stories=(()=>{
       }
       for(let i=0;i<19;i++){
         const x=(w+((i*211+t*13)%w)+5*Math.sin(t+i))%w,y=(i*31+t*10)%h
-        dot(x,y,i%2?'#fff48c':'#ffb4ac',2)
+        dot(x,y,snow?'white':tower&&!lift?'#ee6e3c':i%2?'#fff48c':'#ffb4ac',2)
       }
     }
     if(!still.matches&&(dark||wind&&beat===4)&&s<.55){
       c.globalAlpha=1-s/.55;dot(0,0,'#fff6b6',w,h);c.globalAlpha=1
     }
   }
-  return {play,close,draw,active,menu,memories,music:()=>vision()?'castle':episodes[episode].theme}
+  return {play,close,draw,active,menu,memories,welcome,home,credits,
+    music:()=>vision()?'castle':shadow()?'demonlord':episode==='dawn'&&beat>=2?'briarbrook':episodes[episode].theme}
 })()
 
 // One mixer per tab, subject to the browser’s autoplay policy. The game can run without Web Audio or storage.

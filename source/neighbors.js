@@ -61,7 +61,7 @@ const neighborhood=(()=>{
     2:{
       project:'The chapel garden',choices:['Sun roses','Snow roses'],colors:['#ffb827','#fffee4'],
       ask:'Fern gave us two cuttings from her first rose. Which should we plant along the garden fence?',
-      finish:'Pat the earth down with your palm. There. The mark on your hand is making the buds open!',
+      finish:'Pat the earth down with your palm. There. Your hands are warm enough to wake the buds!',
       after:['Someone took a cutting north. Imagine our little garden in the snow.','I wear one of our blooms when I ring the chapel bell. It helps with the nerves.'],
       note:'I rang the chapel bell on my own today. I missed the rope the first time. Lark pretended to be very interested in the roses.  — Ivo',
       spot:[-4.6,7.55],art:'roses',pet:['cat',3.8,4.38,6.93,4.38],
@@ -486,5 +486,22 @@ const neighborhood=(()=>{
     if(!o)return false
     approach(o);return true
   }
-  return {install,load,update,closest,approach,chat,pet,animal,tap,book,home,hearth,collect,draw,greet}
+  function souvenir(){
+    for(const i of passages.order){
+      const r=p.neighbors[i],project=townsfolk[i]
+      if(!project||!r?.done||!project.choices[r.choice])continue
+      const pick=project.choices[r.choice].toLowerCase()
+      return [
+        'I saw the '+pick+' lights all the way down the hill.',
+        'I brought some '+pick+' from Sunmill. I may have eaten one.',
+        'We should try growing '+pick+' here, like the ones at the chapel.',
+        '',
+        'You should see the little fleet at Mossport. I picked the '+pick+'.',
+        'We tied '+pick+' to the oak. It’s probably still fluttering.',
+        'I can still see those '+pick+' in the snow when I close my eyes.',
+        'I picked '+pick+' for the lights at Tidefall. I thought you’d like it.'
+      ][i]
+    }
+  }
+  return {souvenir,install,load,update,closest,approach,chat,pet,animal,tap,book,home,hearth,collect,draw,greet}
 })()

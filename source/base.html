@@ -1590,7 +1590,7 @@ function layOutVillage(i){
       npc(-.79,.27)
       gardenHouse('shrine',5.5,-1);gardenHouse('shopfront',-4.5,-2)
       gardenHouse('inn',5.5,7.9);gardenHouse('cottage',-4.5,-9)
-      place('fountain',2.35,2.73)
+      place('fountain',2.35,2.73).rosehaven=true
       patch('inlay',.82,.18,3.07,3.07)
       place('banner',3.06,-.7);place('banner',7.98,-.7,true)
       trees(-6.14,3.67,3)
@@ -2965,6 +2965,7 @@ function mainObjective(){
   if(p.q===1)return 'Find Mira · Sunmill (Lv 15)'
   if(p.q===3)return 'Meet Fern · Rosehaven (Lv 35)'
   if(p.q===4)return 'Demon Castle · Lv 60 required'
+  if(p.q===5&&!p.supper)return 'Visit Father · Briarbrook'
   return quests[p.q]
 }
 function objective(){
@@ -2997,7 +2998,7 @@ function goal(){
     return closest
   }
   if(p.q===4)return dungeons[19]
-  if(p.q===5)return null
+  if(p.q===5)return p.trackHome&&!p.supper?npcAt(0):null
   return npcAt([0,1,1,2][p.q])
 }
 function travel(i){
@@ -3360,7 +3361,13 @@ function scenery(item,now){
       ellipse(x+h*offset+32*t+Math.sin(t*6)*6,y-h*(.96+t*.39),6+t*10,7+t*8,'rgba(255,255,246,'+.46*(1-t)+')')
     }
   }
-  if(img==='fountain'||img==='crystal'||img==='portal'||restored){
+  if(item.rosehaven&&p.q===4&&!p.shrineFlame){
+    // The tower's shadow falls only on Rosehaven's fountain.
+    const time=matchMedia('(prefers-reduced-motion: reduce)').matches?0:now
+    ellipse(x,y-h*.25,h*.46,h*.13,'#311454d6')
+    glow(x,y-h*.62,h*.65,'#5d1e93df')
+    stampImage('demon',x,y-h*.47+Math.sin(time/450)*3,h*.49)
+  }else if(img==='fountain'||img==='crystal'||img==='portal'||restored){
     for(let i=0;i<5;i++){
       const t=(now/1900+i*.2)%1
       sparkle(x+Math.sin(i*22+now/2100)*h*.35,y-(.33+t*.75)*h,Math.sin(t*Math.PI)*7,'#daffff')
@@ -3812,7 +3819,8 @@ function trainingCards(){
 function journal(){
   if(delve)return floorMap()
   function entry(i,img,name,info,enabled){
-    return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()?'<em>✦</em>':'')+'</button>'
+    const home=i===-1&&p.q===5&&!p.supper&&storyGiver()<0
+    return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';'+(home?'p.trackHome=true;':'')+'resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()&&(!home||p.trackHome)?'<em>✦</em>':'')+'</button>'
   }
   show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="almanac.open()">Calendar</button><button onclick="grottoJournal()">Grotto trails</button><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+trainingCards()+'<button onclick="dungeonAtlas()">All dungeons</button><button onclick="expeditionPanel()">Regional jobs</button><h2>Town errands</h2><small>'+p.loot.length+'/'+treasures.length+' treasure chests found</small>'+errands.map((job,i)=>{
     const t=towns[4+i]
@@ -6176,6 +6184,11 @@ function gatePanel(id){
   show(d.name,'<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+'</b><br>Boss Lv '+(d.level+(id===19?5:3))+' · Recommended Lv '+d.level+'<br><small>'+flags.join(' · ')+'</small></div></div>'+
     '<p>'+depthLore[id]+'</p>'+advice+dungeonTraits.guide(d)+'<small>Defeat the sigil keepers to open the boss door. Each visit restores the monsters and treasure.</small><p>'+enter+
     '<button onclick="lootPanel(dungeons['+id+'],\'gatePanel('+id+')\')">Loot table</button></p><small>'+p.clears[id]+' clears · Your level '+p.l+(p.clears[id]&&p.l>d.level?'<br>Reduced XP at your level · Full loot':'')+'</small>')
+  if(id===19&&p.q===4&&p.l>=60&&!p.towerVisit){
+    p.towerVisit=true
+    save()
+    stories.play('door')
+  }
 }
 </script>
 <script>// Sewers through Sunken Abbey. Shapes are inked one sprite pixel at a time,
@@ -9289,6 +9302,7 @@ function victoryPanel(finale){
   show(finale?'The dawn returns':'Dungeon cleared','<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+' defeated</b><br><small>'+d.name+' · Clear '+p.clears[d.id]+'</small></div></div>'+text+
     '<p>Walk near the spoils to collect them. Any unclaimed loot will wait outside the gate.</p><small>'+run.kills+(run.kills===1?' foe':' foes')+' · '+run.xp+' XP · '+run.found+'/'+d.chests+' vaults opened</small>'+
     '<div class="reward-actions"><button class="gold" onclick="resume()">Gather loot</button><button onclick="leaveRun()">Return outside</button><button onclick="relicBag()">Relics</button></div>','')
+  if(finale)stories.play('dawn')
 }
 function runPause(){
   if(delve?.run.cave!=null)return keeperMenu()
@@ -10951,10 +10965,10 @@ const expeditionBosses=expeditionTowns.map((town,i)=>{
 });
 const expeditionJobs=expeditionTowns.flatMap((town,i)=>{
  const lv=Math.max(1,trailLevel(towns[town][0],towns[town][1])),d=dungeons[expeditionDungeons[i]],r=expeditionRuins[i],boss=expeditionBosses[i];
- return [{type:'hunt',region:i,level:lv,target:6+i,title:'Road patrol',desc:'Defeat '+(6+i)+' ordinary enemies on nearby trails at their listed level.'},
+ return [{type:'hunt',region:i,level:lv,target:6+i,title:'Road patrol',desc:'Defeat '+(6+i)+' ordinary enemies on nearby trails at level '+Math.max(1,lv-5)+' or higher.'},
  {type:'dungeon',region:i,level:d.level,target:1,id:d.id,title:d.name,desc:'Clear '+d.name+'. Previous first clears count.'},
  {type:'ruin',region:i,level:ruinsSolvedLevels[r],target:1,id:r,title:ruinNames[r],desc:'Discover the ruins and activate its ancient ward.'},
- {type:'boss',region:i,level:boss.level,target:1,id:i,title:boss.name,desc:'Defeat the roaming guardian near '+ruinNames[r]+'.'}];
+ {type:'boss',region:i,level:boss.level,target:1,id:i,title:boss.name,desc:'Defeat the roaming guardian near '+ruinNames[r]+'. Prior victories count.'}];
 });
 function ensureExpedition(){
   if(!p)return;p.expedition??={jobs:{},ruins:[],bosses:[],tracking:-1};

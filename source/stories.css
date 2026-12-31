@@ -20,3 +20,5 @@
   #storyScene header{padding:2px 10px}
   #storyStage{height:calc(96dvh - 138px)}
 }
+/* Hand-ins settle before playback. Start the floating receipt on return. */
+#questRewards:has(+ #overlay #storyScene:not([hidden])) .quest-float{animation-play-state:paused}

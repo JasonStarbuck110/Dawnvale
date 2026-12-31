@@ -416,5 +416,10 @@ const almanac=(()=>{
     }
     anchor(p)
   }
-  return {install,load,hud,open,tick,visit,collect,draw,light,sky,invite,call,story,resting,breakTime,night,season,stage,tap,hour,fair}
+  function souvenir(){
+    const last=Object.keys(p.calendar.keepsakes).filter(k=>seasons[k])
+      .sort((a,b)=>p.calendar.keepsakes[b].day-p.calendar.keepsakes[a].day)[0]
+    if(last!=null)return 'You kept the '+seasons[last].gift.toLowerCase()+' from '+seasons[last].fair+'! Let’s put it on the mantel.'
+  }
+  return {souvenir,install,load,hud,open,tick,visit,collect,draw,light,sky,invite,call,story,resting,breakTime,night,season,stage,tap,hour,fair}
 })()

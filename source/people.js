@@ -22,6 +22,7 @@ const people=(()=>{
   ]
   // Hair, coat, mantle, complexion, hairstyle, headwear, accessory, beard.
   const cast={
+    mother: ['chestnut','forest','ruby',0,'braid','ribbon','scroll'],
     father: ['chestnut','leather','ruby',0,'wild',null,'satchel','beard'],
     mira:   ['silver','plum','royal',3,'waves','diadem','sunStaff'],
     fern:   ['auburn','steel','ruby',0,'sweep','wing','sword'],
@@ -554,7 +555,7 @@ const people=(()=>{
     return cache.get(id)
   }
   function install(){
-    for(const name of [...locals,...neighbors.map(o=>o.imgName)]){
+    for(const name of ['mother',...locals,...neighbors.map(o=>o.imgName)]){
       if(!cast[name])continue
       const sprite=art[name]=frame(name)
       sprite.src=sprite.toDataURL()

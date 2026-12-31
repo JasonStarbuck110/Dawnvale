@@ -126,7 +126,9 @@ Use the arrows in **Sound** to preview the next or previous theme. Tap the song 
 
 ## Story scenes
 
-Speak to Father in Briarbrook to see **A letter at sunrise**. When you bring the letter to Elder Mira in Sunmill, **The sun mark** reveals a vision of Nightspire. The scenes use your chosen class and current equipment.
+Speak to Father in Briarbrook to see **A letter at sunrise**. When you bring the letter to Elder Mira in Sunmill, **The sun mark** reveals a vision of Nightspire. The 14 story scenes use your chosen class and current equipment. Look for a change at the Rosehaven fountain after meeting Captain Fern. You can also stop home after returning the tide key, before defeating the Demon Lord.
+
+**Coming home** — Collect the spoils at Demon Castle, then report to Captain Fern in Rosehaven for payment. Open the quest journal and select **Visit Father** to follow the arrow home to Briarbrook. Talk to Father and choose how to let him know you’re back. Your ending remembers a completed town project and a festival keepsake if you have them. Both are optional. Choose **Keep exploring** after the credits to continue your adventure.
 
 Tap the scene or choose **Next** to advance. The right arrow, Enter and Space also work. **Skip** or Escape returns to the quest conversation. On the world map, open **Menu → Memories** to replay scenes you have reached, including on older saves. Replays do not change quests or grant rewards.
 
@@ -235,7 +237,7 @@ One conversation collects every reward that person owes you. The totals rise and
 
 ## Expeditions
 
-Open the journal and select **Regional expeditions**, or visit a town's NPC or an outpost and select **Regional jobs**. There are 28 regional contracts (four per settlement) in seven regions:
+Select **Regional jobs** from the journal, a town contact or an outpost. There are 28 regional contracts (four per settlement) in seven regions:
 - Road patrols: defeat local ordinary enemies.
 - Dungeon contracts: clear the named dungeon.
 - Ward contracts: solve the rune inscription at the named ruin.
