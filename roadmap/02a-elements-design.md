@@ -31,9 +31,9 @@ No reflected hits, relic on-hit effects, or separate player guardian/keeper stri
 **Decisions needed**
 1. **Decided:** Backstab and Smoke Bomb deal Shadow; their poison tick is Nature, a separate status.
 2. **Decided:** Ranger basic attacks stay Neutral. Nature only through Entangle or a future infusion.
-3. Guardians: a guardian's own element overrides its body type (Amberclaw looks like a wolf but is Earth). Proposed; awaiting confirmation.
-4. Demon Lord's Eclipse cycles six patterns. Proposed: every pattern Neutral so the finale stays single-element.
-5. Cave bat and slime: give them affinities (Shadow, Water) or exempt them.
+3. **Decided:** a guardian's own element overrides its body type (Amberclaw looks like a wolf but is Earth).
+4. Demon Lord's Eclipse cycles six patterns. Planned: every pattern Neutral so the finale stays single-element.
+5. Cave bat and slime: planned Shadow and Water affinities. Open if you prefer exempt.
 
 ## EL-02 · Order of damage steps
 
