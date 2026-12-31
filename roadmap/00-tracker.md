@@ -10,6 +10,10 @@
 
 **Current activity** — [Progression and difficulty](01-pacing.md) paused at [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) on development. Four of nine parent tasks and six checks within open tasks are verified. Human timing, physical touch controls and difficulty review remain open. Main is unchanged.
 
+**Regional work** — [08 · World](08-world.md) on [e724107](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md). Ten of twelve parent tasks verified. The forest and town seam review and first-time navigation observation remain open.
+
+**Story work** — [09 · Story](09-story.md) on [d45673a](https://github.com/JasonStarbuck110/Dawnvale/blob/d45673a1cc4e3f79558e1646fdcecdf4fd24bd266d6e453cf05cb1ce1f7b15fe/docs/story.md#quest-order-audit-and-victory-saves). All ten parent tasks verified. Creator dialogue review remains open. [10 · Life after Nightspire](10-endgame.md) has all three required tasks verified on [be82e23](https://github.com/JasonStarbuck110/Dawnvale/blob/be82e2379d0e52f89a055808c263d23e3052f8f4e7c397917c3e054dfdecec75/docs/after-nightspire.md). Five optional ideas remain open.
+
 ## Activity log
 
 | Date | Build and owner | Tasks | Result and next check |
@@ -20,6 +24,15 @@
 | 2026-12-31 | [7fa15ae](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing.md#remaining-difficulty-risk) · lead and rewards | XP-01–03, XP-05–06, DIF-03 in progress | 27 paired runs and nine additional candidate runs met the simulated ten-minute range. Test Mage survival, restocking, physical controls and full campaign before release. |
 | 2026-12-31 | [3c61210](https://github.com/JasonStarbuck110/Dawnvale/blob/3c612108f4b3f2cbc09c19790c4813a94386d95830456d45f5cee266d7564bb4/docs/recovery.md) · lead | XP-02a, XP-05a and DIF-03a complete | Verified status payouts, potion recovery and isolated Hydra trials. All 45 simulated openings reached level 3 at minute ten. Real-time sessions, physical touch tests and the full campaign remain open. |
 | 2026-12-31 | [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) · lead | XP-06, XP-03a, XP-05b and DIF-03b complete | Recorded all eight districts and 20 entrances per route. All six scripted campaigns reached the final report. Repetition and player difficulty need human review. |
+| 2026-12-31 | 60e7365 · world | WR-01–12 started | Isolated the regional work on codex/regional-world alongside 02 and 03. |
+| 2026-12-31 | [e724107](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md) · world | WR-01–09, WR-10a, WR-11a and WR-12 complete | Eight stories and 17 field objectives. Verified 84 seasonal combinations, 88.3% pond retention and old saves. [Evidence](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md) |
+| 2026-12-31 | e724107 · story | ST-01–10 started | Isolated the campaign scenes on codex/homecoming. Check the two report orders and one-time payment before expanding the ending. |
+| 2026-12-31 | [0a2c405](https://github.com/JasonStarbuck110/Dawnvale/blob/0a2c405dff6db1518d829cb90f303b778d12f9268167010962a72adcf7564436/docs/story.md) · story | ST-01–09 and ST-10a complete | Fourteen scenes, optional farewell, playable homecoming and credits. [Verification](https://github.com/JasonStarbuck110/Dawnvale/blob/0a2c405dff6db1518d829cb90f303b778d12f9268167010962a72adcf7564436/docs/story.md#verification-record) covers 168 contract orders, 112 mixed receipts, both save slots and three classes. |
+| 2026-12-31 | [e3b0e29](https://github.com/JasonStarbuck110/Dawnvale/blob/e3b0e29af240feeb4f21defcd757fdeaa9d158c3c5f90e38f5408c2e91a5199c/docs/story.md#verification-record) · story | ST-10b complete | All 24 delayed return routes passed with seven pending guardian prizes, all eight local stories and an older winner. Game files unchanged from 0a2c405. |
+| 2026-12-31 | e3b0e29 · story | ST-10c and END-01 started | Follow unfinished work across the first victory, Fern’s payment, homecoming and a return to the castle. |
+| 2026-12-31 | [d45673a](https://github.com/JasonStarbuck110/Dawnvale/blob/d45673a1cc4e3f79558e1646fdcecdf4fd24bd266d6e453cf05cb1ce1f7b15fe/docs/story.md#quest-order-audit-and-victory-saves) · story | ST-10c, ST-10 and END-01 complete | 37 report sequences, 75 interrupted objectives, three rematch states and seven regression suites passed. Checked dialogue and older saves. |
+| 2026-12-31 | d45673a · postgame | END-02 and END-03 started | Work on codex/after-nightspire. Check returning families, road scenery, journal routes and level 75 rewards. |
+| 2026-12-31 | [be82e23](https://github.com/JasonStarbuck110/Dawnvale/blob/be82e2379d0e52f89a055808c263d23e3052f8f4e7c397917c3e054dfdecec75/docs/after-nightspire.md) · postgame | END-02 and END-03 complete | Checked road and town changes, family conversations, discovery tracking, level 75 receipts, purchases and rematches. Physical phone and economy playtests remain. |
 
 ## Where changes go
 
@@ -35,6 +48,9 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 | Date | Task | Owner | State | Build or change | Evidence or next check |
 |---|---|---|---|---|---|
 | 2026-12-31 | [01 · Progression](01-pacing.md) | Lead | Awaiting playtests | [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) | Observe new and returning players on desktop and physical touch devices. Check combat escapes, Refill discovery and late repeat pressure. |
+| 2026-12-31 | [08 · World](08-world.md) | World | In review | [e724107](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md) | Check forest and town seams and observe a first-time player following an optional clue without an arrow. |
+| 2026-12-31 | [09 · Story](09-story.md) | Story | Verified | [d45673a](https://github.com/JasonStarbuck110/Dawnvale/blob/d45673a1cc4e3f79558e1646fdcecdf4fd24bd266d6e453cf05cb1ce1f7b15fe/docs/story.md#quest-order-audit-and-victory-saves) | Creator read-through and physical phone check remain open. |
+| 2026-12-31 | [10 · Life after Nightspire](10-endgame.md) | Postgame | Core verified | [be82e23](https://github.com/JasonStarbuck110/Dawnvale/blob/be82e2379d0e52f89a055808c263d23e3052f8f4e7c397917c3e054dfdecec75/docs/after-nightspire.md) | Check the new journal on a phone and review spending during ordinary play. Leave EX-01–05 open. |
 | 2026-12-30 | EN-01 (groundwork) | Claude | Open, in design | `claude/elements` | [Enemy map](03a-enemies-mapping.md). Access order and guardian regions still to verify. |
 | 2026-12-31 | EL-03, EL-04, EL-05, EL-06, EL-07 (partial) | Claude | Open, implemented, needs playtest | `development` · `source/elements.js` | Spell, basic and enemy hits use affinity; Ward and Basic choices in the hero panel; ▲/▼ cues and remembered matchups. `tests/elements.py` and `node tests/affinity.js` pass. Not done: cave-room basics, the Briarbrook teaching encounter, journal page, inspection icon, unlock gating, touch and reduced-motion review. |
 | 2026-12-30 | EL-01, EL-02 (groundwork), EL-07 (partial) | Claude | Open, in design | `claude/elements` · `source/affinity.js`, `tests/affinity.js` (not in build) | [Design notes](02a-elements-design.md). `node tests/affinity.js` passes 256 matrix cells. Five open decisions listed there. |
@@ -48,7 +64,7 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 | Real-time combat, damage over time, status effects and spell visuals | Define enduring elemental strengths and weaknesses and apply them consistently to all attack paths. |
 | 20 dungeons, room traits, rare drops, themed bosses, 28 contracts, seven guardians | Verify full fights, repeat rewards, progression, enemy tactics and class balance without assisted kills. |
 | Connected terrain, grottos, roads, settlement gates, day/night, festivals, wildlife and local recovery | Preserve routes and save IDs. Add regional moments and lasting consequences. |
-| Father and Mira scenes, final quest, replayable content | Complete the character arcs, confrontation, homecoming and post-victory experience. |
+| Fourteen story scenes, family homecoming, Memories, credits, the blue post and victory journal on development | Creator dialogue review and postgame playtests remain open. |
 | Touch controls, browser and offline builds, legacy saves, regression suites | Verify both save slots on fresh builds and physical devices. Historical accelerated clears do not establish human playtime. |
 
 ## Decision log
