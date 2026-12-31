@@ -1,0 +1,15 @@
+# 11 · Interface, art, audio and accessibility
+
+[Roadmap](README.md) · P1 · Start prototypes alongside the first elemental encounters. Complete after all content is present.
+
+- [ ] **UX-01** Let a new player learn movement, attack, dodge, the first road, turn-ins, equipment and one elemental counter in context. Verify all six current lessons can be skipped and replayed. Show why a road is locked, where to go and when to return to a giver.
+- [ ] **UX-02** Show damage type, enemy strengths, weakness, status duration, item source and side-by-side equipment changes in existing panels. Provide an equivalent to hover for phones. Keep the central battle area clear and avoid overlapping level labels, damage, loot and reward notices.
+- [ ] **UX-03** Audit hotbar assignment, empty-air attacks, auto-targeting, held attack, wide stick, tap-to-path, cursor visibility and simultaneous movement/skill input. Verify release on pointer cancel, lost capture, browser focus loss, app switch, death, menu and rotation. No stuck attacks, page drags or invisible targets.
+- [ ] **UX-04** Inspect compact portrait and landscape layouts, safe areas, text wrapping and scroll recovery for shops, skill trees, quest journal, calendar, rewards, floor map, loadout and story scenes. Target 44 CSS pixel touch areas. Keep related action buttons grouped and reachable without zoom.
+- [ ] **UX-05** Use silhouettes, symbols and labels alongside color for weaknesses and danger. Check contrast against grass, snow, dark rooms and dusk. Offer readable text, reduced flashes, reduced shake and motion. Pair essential audio cues with visible timing.
+- [ ] **ART-01** Build a visual checklist for new weapon silhouettes, relics, monster frames, elemental effects, class outfits and cutscene portraits. Compare with existing scale, outlines and palette. Test idle, run, hit, attack and death frames in both cameras, around obstructions and on bridges.
+- [ ] **ART-02** Check texture seams, cliff ends, road junctions, water rise across entire sewer rooms, stairs, dungeon facades, recovery decorations and lighting after every content pass. Include the lake settlements and Frostwatch gate. Eliminate clipping, floating props and abrupt scenery changes.
+- [ ] **SND-01** Inventory music transitions for title, towns, wilderness, normal and final dungeons and boss fights. Check startup gesture fallback, mix levels, loop seams, quiet gaps, backgrounding, mute persistence and overlapping cues. Keep authored regional identity.
+- [ ] **SND-02** Design distinct cues for new weapons, attacks, enemy tells, weakness-matched and resisted hits, item discovery and the ending. Limit repeated-hit volume and simultaneous voices. Compare with ambient sounds, footfalls, existing death effects and music on phone speakers and headphones.
+
+**Exit evidence** — scaled captures, input recordings, a contrast and motion checklist, audio transition results and a blind first-session observation. Start from [TESTING.md](../TESTING.md) and [the controls guide](../Guide.md#controls).

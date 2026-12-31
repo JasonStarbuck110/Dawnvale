@@ -1,0 +1,16 @@
+# 07 · Rewards, merchants and crafting
+
+[Roadmap](README.md) · P1 · Run alongside [relics](04-relics.md) and [weapons](05-weapons-attacks.md) after XP-02
+
+Power should come primarily from the skill tree, thoughtful equipment and practice. Shops should rescue a struggling player and give them interesting choices. The best gear should come from the world.
+
+- [ ] **ECO-01** Record available gold, potion use, materials, gear tier and skill contribution at the dam, each town and the castle. Compare buying, crafting, exploration and farming runs. Flag a purchasable endgame tier or excessive wealth before Mira.
+- [ ] **ECO-02** Budget seven shops and 28 road traders by reachable region. Keep prices, stock and specialty goods distinct. Verify only shops and traders sell, no quest conversations open trade, and travel cannot bypass stock gates.
+- [ ] **ECO-03** Publish source, chance, quantity, eligibility, first-clear reward, duplicate conversion and recipe sink for each item. Ordinary enemies supply everyday materials. Rare enemies offer signature parts and occasional gear. Bosses guarantee an identity-defining component with a chance at an exceptional reward. Keep repeat runs worthwhile without restoring first-clear XP.
+- [ ] **ECO-04** Test drop distributions over repeated seeded runs. Report the median, mean and 90th percentile of runs until acquisition. Set a predictable craft or exchange route for rare equipment. No critical story item can depend on random rolls.
+- [ ] **ECO-05** Check rank and infusion costs at the first place their parts can be earned. Flag circular recipes, obsolete materials, sell/rebuy profit loops and item sales that block required travel. Preview requirements and resulting stats before spending.
+- [ ] **ECO-06** Compare current scaling potions with separately priced tiers. Choose a model from survival and cost data. Preserve the shared food/potion cooldown and legacy over-cap inventory. Check sustain from Water, Paladin, equipment, food and level-up healing together.
+- [ ] **ECO-07** Verify physical drop icons, automatic pickup, full bag, unreachable pit drops, repeated taps, room exit, dungeon rescue and saved loot. Compare pickup, preview and inventory totals. Return quests to the original giver and show the actual grouped rewards once.
+- [ ] **ECO-08** Design one optional signature endgame recipe for each class. A fully upgraded build should remain a choice among strategies. Compare against basic gear at level 60 and the level cap, including how much power comes from skills.
+
+**Exit evidence** — a per-region price and income sheet, loot probability report, tested fallback recipes and a normal campaign without required grinding. Start with [shop.js](../source/shop.js), [drops.js](../source/drops.js), [quests.js](../source/quests.js) and [item art](../source/items.js).
