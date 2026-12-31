@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PILOT = r"""seeds => {
+PILOT = r"""({seeds, sites}) => {
   // Skip the renderer, storage and sound. Drive the same update and cast
   // functions as gameplay with a monotonic clock advancing in 40 ms steps.
   let now = 100000
@@ -59,7 +59,7 @@ PILOT = r"""seeds => {
     now+=100000
     later.clear();FX.clear();resetTouch()
     begin(cls);resume()
-    if(site!=='meadow'){
+    if(site!=='meadow'&&site!=='entry'){
       reward(xpGoal())
       p.s=[2,0,1];p.pts=0
       choosePath(0);resume()
@@ -68,9 +68,18 @@ PILOT = r"""seeds => {
     p.hp=stats()[1]
     p.pots=3
     Math.random=randomStream(seed)
-    if(site==='mixed'||site==='hydra'){
-      const run=p.run=generateRun(dungeons[0])
-      const room=run.rooms.find(r=>site==='hydra'?r.kind==='boss':
+    if(site==='mixed'||site==='hydra'||site==='entry'){
+      // Use the real level-one entrance. Jump to the boss only for this
+      // isolated stress test, without XP or upgrades from the rooms.
+      if(site==='entry'){
+        Object.assign(p,gateStep(dungeons[0]))
+        discoverTick()
+        startRun(0)
+        check(delve?.d.id===0&&p.l===1&&p.path<0,'starter access')
+        clearDelve()
+      }else p.run=generateRun(dungeons[0])
+      const run=p.run
+      const room=run.rooms.find(r=>site!=='mixed'?r.kind==='boss':
         r.foes.some(e=>e.role===1)&&r.foes.some(e=>e.role===0))
       check(room,'no '+site+' room')
       run.current=room.index
@@ -151,7 +160,7 @@ PILOT = r"""seeds => {
     return rec
   }
   const rows=[]
-  for(const site of ['hydra','mixed','meadow','guardian'])for(let cls=0;cls<3;cls++)for(const seed of seeds){
+  for(const site of sites)for(let cls=0;cls<3;cls++)for(const seed of seeds){
     const group=[0,1,2].map(t=>trial(site,cls,seed,t))
     const signature=r=>JSON.stringify([r.enemy,r.x,r.y,r.hp,r.runSeed])
     check(group.every(r=>signature(r)===signature(group[0])),'unmatched fixture')
@@ -161,7 +170,7 @@ PILOT = r"""seeds => {
 }"""
 
 
-def run(game):
+def run(game, sites):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--no-sandbox'])
         page = browser.new_page(viewport={'width': 960, 'height': 735})
@@ -171,8 +180,8 @@ def run(game):
         page.add_init_script('window.requestAnimationFrame=()=>0')
         page.goto('http://local.test/')
         page.wait_for_function('ready', polling=100, timeout=120000)
-        rows = page.evaluate(PILOT, [77, 281, 991])
-        assert len(rows) == 108
+        rows = page.evaluate(PILOT, dict(seeds=[77, 281, 991], sites=sites))
+        assert len(rows) == 27 * len(sites)
         assert not errors, errors
         browser.close()
     return rows
@@ -182,14 +191,18 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('game', nargs='?', type=Path, default=ROOT / 'Dawnvale.html')
     parser.add_argument('--json', type=Path, help='write per-attempt results')
+    parser.add_argument('--entry', action='store_true', help='also fight the Hydra at level one with starter gear')
     args = parser.parse_args()
-    rows = run(args.game.resolve())
+    sites = ['hydra', 'mixed', 'meadow', 'guardian']
+    if args.entry:
+        sites.append('entry')
+    rows = run(args.game.resolve(), sites)
     digest = hashlib.sha256(args.game.read_bytes()).hexdigest()
     if args.json:
         args.json.write_text(json.dumps({'sha256': digest, 'attempts': rows}, indent=2))
     print('Accelerated fixtures', digest)
     print('Scene/class | Hold | Evade | Adapt (wins/3, median damage, median ms, total potions)')
-    for site in ('hydra', 'mixed', 'meadow', 'guardian'):
+    for site in sites:
         for cls, name in enumerate(('Mage', 'Swordsman', 'Archer')):
             line = [site+' '+name]
             for tactic in (0, 1, 2):

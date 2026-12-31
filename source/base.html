@@ -1109,7 +1109,9 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
  .job-icon img{width:32px;height:32px}
 }
 @media(pointer:coarse){#panel button,#lesson button{min-height:44px}}
-#pot.recharging:after{content:attr(data-cooldown);position:absolute;inset:3px;border-radius:0;background:#1a1b31d9;color:#ffe9a4;display:grid;place-items:center;font:24px/1 var(--pixel);text-shadow:0 2px #1b1830;pointer-events:none}
+#actions #pot.empty{border-color:#79efcf}
+#actions #pot.empty .caption{color:#a0f8db}
+#pot.recharging:not(.empty):after{content:attr(data-cooldown);position:absolute;inset:3px;border-radius:0;background:#1a1b31d9;color:#ffe9a4;display:grid;place-items:center;font:24px/1 var(--pixel);text-shadow:0 2px #1b1830;pointer-events:none}
 
 #questRewards{
   position:fixed;z-index:30;pointer-events:none;top:var(--t);left:var(--l);right:var(--r);
@@ -1205,7 +1207,7 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
   <button id="leaveRoom" hidden onclick="leaveRoom()">Leave</button>
   <div id="actions">
     <button id="talk" onclick="interact()"></button>
-    <button id="pot" onclick="drink()" aria-label="Potion"></button>
+    <button id="pot" onclick="potionAction()" aria-label="Potion"></button>
     <button id="hit"></button>
   </div>
   <div id="hotbar" role="toolbar" aria-label="Spell hotbar"></div>
@@ -3780,6 +3782,8 @@ function setupHUD(){
   applyGear()
   $('questImage').innerHTML=pic('quest')
   $('menu').innerHTML=[['skills','Skills','tree()'],['map','Map','mapPanel()'],['bag','Gear','hero()'],['','Menu','pause()']].map(([icon,title,fn])=>'<button title="'+title+'" aria-label="'+title+'" onclick="'+fn+'">'+(icon?pic(icon):'<span class="pauseIcon" aria-hidden="true"></span>')+'<span class="caption">'+title+'</span></button>').join('')
+  pot.classList.remove('empty')
+  pot.setAttribute('aria-label','Potion')
   pot.innerHTML=pic('potion')+'<b id="count"></b><span class="caption">Potion</span>'
   syncAttack()
   $('playerName').innerHTML=classes[p.i]+'<b id="level"></b>'
@@ -3825,6 +3829,12 @@ function refreshHUD(){
   $text('hpTxt',p.hp+' / '+max)
   $text('level','Lv '+p.l)
   $text('count',String(p.pots))
+  const empty=!p.pots
+  if(pot.classList.contains('empty')!==empty){
+    pot.classList.toggle('empty',empty)
+    pot.setAttribute('aria-label',empty?'Find or brew potions':'Potion')
+    pot.querySelector('.caption').textContent=empty?'Refill':'Potion'
+  }
   const barrier=a?.[0]==='Inspect'&&typeof a[1]==='object'&&a[1]
   $text('locality',delve?delve.d.name:barrier?passages.label(barrier):mapLocation(p))
   healthHearts(p.hp/max)
@@ -8422,7 +8432,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     })
     const mat=catalog[id].materials
     return [...forge,
-      {name:'Health potion',hint:'Restores '+potionHeal()+' HP',image:pic('potion'),cost:[[0,1],[1,1]],action:'Brew',make:()=>gainPotions(1)},
+      {name:'Health potion',hint:'Restores '+potionHeal()+' HP',image:pic('potion'),cost:dungeonCost,action:'Brew',make:()=>gainPotions(1)},
       {name:mat[2],image:spriteTag(materialSprite(id,2)),cost:[[0,2],[1,2]],action:'Refine',make:()=>r.stock[2]++}
     ]
   }
@@ -8907,8 +8917,14 @@ function updateDelve(x,y,dt,now){
     if(foe.h<=0)state.aim=null
     else if(inRunReach(foe,runRange())){
       aim.path=[]
+      // A shot across a gap can knock the target out of range. Stay on
+      // this bank until the target returns or the player taps again.
+      aim.holdBank=!nav.clearLine(run,foe)
       attack()
-    }else aim.path=nav.walkRoute(run,foe)
+    }else if(!aim.holdBank||nav.clearLine(run,foe)){
+      aim.holdBank=false
+      aim.path=nav.walkRoute(run,foe)
+    }
   }
   if(!overlay.hidden)return
   const next=state.aim?.path[0]
@@ -9566,6 +9582,17 @@ function hurtAmount(power){
   const scaled=Math.max(1,Math.round(power*enemyScale))
   return Math.max(1,Math.round(scaled*.23),scaled-stats()[2])
 }
+// Keep the stronger burn on its original schedule. Basic attacks cannot
+// extend a high-damage spell indefinitely or postpone its next tick.
+function applyBurn(enemy,value,ticks,wait){
+  const old=enemy.dot
+  if(old&&!old.poison){
+    if(old.value>value)return
+    if(old.value===value)ticks=Math.max(old.ticks,ticks)
+    wait=Math.min(wait,old.wait)
+  }
+  enemy.dot={stacks:1,poison:false,wait,ticks,value}
+}
 function combatHits(list){
   const id=pathId(),tier=attackTier(),first=list[0]
   const gap=Math.max(0,(delve?delve.d.level:first.level)-p.l)
@@ -9582,10 +9609,10 @@ function combatHits(list){
   if(id===7)count=[1,2,3,5][tier]
   if(id===8&&tier===3)count=2
   return list.slice(0,count).map((enemy,n)=>{
-    if(id===0||id===8){
-      const poison=id===8
-      const stacks=poison?Math.min(3,1+(enemy.dot?.stacks||0)):1
-      enemy.dot={stacks,poison,wait:enemy.dot?.wait??.62,ticks:poison?4:3,value:Math.max(1,Math.ceil(strength*(.05+tier*.02)*stacks))}
+    if(id===0)applyBurn(enemy,Math.ceil(strength*(.05+tier*.02)),3,.62)
+    if(id===8){
+      const stacks=Math.min(3,1+(enemy.dot?.stacks||0))
+      enemy.dot={stacks,poison:true,wait:enemy.dot?.wait??.62,ticks:4,value:Math.max(1,Math.ceil(strength*(.05+tier*.02)*stacks))}
     }
     if(id===1||id===8&&tier>=2)enemy.slow=1.5+tier*.25
     if(id===3&&enemy.role!==3)enemy.stun=.10+.045*tier
@@ -10056,7 +10083,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
 
   // Every recipe is evaluated against the same live stock used in the UI.
   function recipes(){
-    const result=[{title:'Health potion',image:pic('potion'),cost:[[0,3]],min:1,
+    const result=[{title:'Health potion',image:pic('potion'),cost:resinCost,min:1,
       make:()=>gainPotions(1),effect:'Restores '+potionHeal()+' HP'}]
     for(let tier=1;tier<grades.length;tier++){
       for(const slot of [0,1]){
@@ -11161,7 +11188,7 @@ window.onkeydown=e=>{
     if(/^[1-5]$/.test(k)){e.preventDefault();useHotSlot(Number(k)-1);return}
     if(k===' ')attack()
     if(k==='e')interact()
-    if(k==='q')drink()
+    if(k==='q')potionAction()
     if(k==='m')mapPanel()
     if(k==='v'&&!delve)changeCamera(!overhead)
     if(k==='i')inventory()

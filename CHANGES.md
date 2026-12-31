@@ -1,3 +1,9 @@
+# Mage combat and restocking
+
+- A basic fire hit keeps a stronger spell burn ticking. Arcane Burst and other offensive blasts keep their cooldown ready when nothing is in the circle.
+- The empty potion button now says **Refill**. Tap it or press **Q** to see recipes you can afford, check food, walk to a town shop or visit a nearby trader. Brewing and drinking are separate choices.
+- After a hit across a dungeon gap, knockback no longer sends you on a detour to the nearest bridge. Tap the enemy again to pursue it.
+
 # Opening progression and the Sluice Hydra
 
 - Early dungeon clears and grouped jobs give less XP. Clearing rooms helps a new hero learn a specialization before the Hydra. Father still pays 40 XP for the letter.

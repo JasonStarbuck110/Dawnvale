@@ -185,6 +185,10 @@ Step up to a shop counter or approach a trader on the road. Select a square card
 
 The seven town shops and 28 road traders each carry a different mix. Look for the green **Deal** tag to save one gold on a crafting supply. A potion trio costs 22 gold and takes three slots. Cards marked **Visit** tell you which dungeon to enter before the merchant will sell that ingredient. Shops carry Silver equipment from level 5. Craft or find higher tiers.
 
+When your last potion runs out, tap **Refill**, press **Q** or use the empty potion slot on your hotbar. Each [recipe card](docs/refill.png) brews one potion. Spend 3 Slime resin or one of each common material from a single dungeon. In the Sewers that means a Rat whisker and Toad oil. Use the potion separately when you're ready to heal.
+
+In town you can choose **Walk to the shop**. Talk to the shopkeeper to buy supplies. A nearby road trader can also help.
+
 Use **Inventory → Items → Eat** for a quick heal. Apples restore 10 HP, honey buns 15, berry tarts 19, smoked fish 23, spiced stew 27 and plum cake 30. You can carry five of each. Food shares the potion cooldown.
 
 [Desktop counter](docs/market.png) · [Phone counter](docs/market-phone.png)

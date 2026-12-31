@@ -17,7 +17,7 @@
     events.push([clock,xp,before,bar,p.l,p.xp,delve?.d.id??-1,delve?.room.tag??'',p.passage,new Error().stack.split('\n')[2].trim().split(' ')[1],source])
     source=null
   }
-  window.runOpening=([cls,route,seed,minutes])=>{
+  window.runOpening=([cls,route,seed,minutes,brew])=>{
     // Lowercase routes repeat the same inputs but restock after a rescue.
     const restock=route===route.toLowerCase(),caseId=route
     route=route.toUpperCase()
@@ -25,7 +25,7 @@
     Math.random=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296)
     clock=0
     events=[];source=null
-    const checks=[],runs=[],milestones=[],losses=[]
+    const brews=[],checks=[],runs=[],milestones=[],losses=[]
     localStorage.clear();target=null;strikeUntil=0;later.clear();FX.clear();resetTouch();begin(cls);resume()
     let shopping=false,lastCorner=null,cornerTime=0,deaths=0,stuck='',action='',prev='',since=0,passed=0
     const step=50,end=minutes*60000
@@ -212,7 +212,16 @@
       if(!overlay.hidden)resume()
       if(!downed&&!delve?.victory&&!flood.draining(clock)){
         if(p.pts||p.path<0&&p.l>=2||p.sp&&clock%1000===0)train()
-        if(p.hp<stats()[1]*.48&&p.pots&&clock>=(abilityReady.potion||0))drink()
+        if(p.hp<stats()[1]*.48&&clock>=(abilityReady.potion||0)){
+          if(brew&&!p.pots&&!inside&&clock%250===0&&potionSources().length){
+            potionAction()
+            const recipe=panel.querySelector('[data-supply]')
+            recipe.click()
+            if(p.pots!==1||!overlay.hidden)throw Error('Failed to brew')
+            brews.push([clock,recipe.dataset.supply])
+          }
+          if(p.pots)drink()
+        }
         if(delve)dungeon()
         else if(shopping||inside)resupply()
         else field()
@@ -230,6 +239,6 @@
     const net=events.reduce((n,e)=>n+e[1],0)-losses.reduce((n,e)=>n+e[1],0)
     const saved=p.xp+Array.from({length:p.l-1},(_,i)=>xpGoal(i+1)).reduce((a,b)=>a+b,0)
     if(net!==saved)throw Error('Unexplained XP '+net+' vs '+saved)
-    return {cls,route:caseId,seed,checks,events,runs,losses,milestones,end:stuck||action}
+    return {cls,route:caseId,seed,checks,events,runs,brews,losses,milestones,end:stuck||action}
   }
 }

@@ -40,6 +40,8 @@ Even doubling the thresholds alone leaves every route over the resulting 1,370 X
 
 ## Remaining difficulty risk
 
+See the [follow-up tests](recovery.md) for the spell fixes and potion shortcut. The numbers below describe the earlier build.
+
 The test heroes keep their starting gear and usually fight without dodging. They rush past the suggested levels for Sunmill and Rosehaven and enter the level 4 Crypt early. The Mage had 15–21 deaths in 30 minutes on A and C and often stayed level 3. Seed 1031 on C was worse outdoors. The Mage ran out of potions, died 18 times on the way to Mira and finished ten minutes at level 2. This needs human review before release.
 
 Four additional Mage runs used the actual shop after rescue, buying up to three potion trios with earned gold. Both routes on seeds 77 and 1031 finished at levels 6–7 after 30 minutes with one or two deaths each. Next, test how easily players find supplies, try appropriate gear and compare active dodging with a first-time player's approach. The full road and 20-dungeon progression chart is outstanding.

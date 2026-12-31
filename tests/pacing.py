@@ -13,6 +13,7 @@ parser.add_argument('--minutes', type=int, default=30)
 parser.add_argument('--routes', default='ABC')
 parser.add_argument('--classes', default='012')
 parser.add_argument('--seeds', type=int, nargs='+', default=[77, 207, 619])
+parser.add_argument('--brew', action='store_true', help='use the empty bottle to brew with earned materials')
 parser.add_argument('--check', action='store_true', help='require complete runs and levels 2–3 at ten minutes')
 parser.add_argument('--output', type=Path, required=True)
 args = parser.parse_args()
@@ -33,7 +34,7 @@ with sync_playwright() as pw, args.output.open('w') as log:
     for seed in args.seeds:
         for cls in map(int, args.classes):
             for route in args.routes:
-                data = page.evaluate('cfg=>window.runOpening(cfg)', [cls, route, seed, args.minutes])
+                data = page.evaluate('cfg=>window.runOpening(cfg)', [cls, route, seed, args.minutes, args.brew])
                 print(json.dumps(dict(sha=sha, **data)), file=log, flush=True)
                 print(cls, route, seed, data['checks'], data['end'], flush=True)
                 assert not errors, errors

@@ -1,3 +1,7 @@
+# Mage survival and resupply
+
+Run `python3 tests/recovery.py` after building. It checks casting, burn strength and duration, poison and burn XP, ingredient costs, healing cooldowns, touch and keyboard shortcuts, and walking to the shops. Use `python3 tests/gap_attacks.py` for bank targeting after knockback. See the [recovery report](docs/recovery.md) for the opening comparisons and level-one Hydra trials.
+
 # Opening progression
 
 See [the pacing report](docs/pacing.md) for routes, evidence, exceptions and replay commands. Run the focused checks after building with `python3 tools/build.py`. The opening tests use Python Playwright and Chromium. Use `--check` on the candidate to flag unfinished runs or any ten-minute result outside levels 2–3. The automated clock does not measure human playtime.

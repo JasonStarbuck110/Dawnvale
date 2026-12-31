@@ -154,7 +154,7 @@ function impact(e,raw,a,opt={}){
   if(a.slow)e.slow=Math.max(e.slow||0,boss?a.slow*.6:a.slow)
   if(a.vuln)e.vuln=Math.max(e.vuln||0,a.vuln)
   if(a.shock)e.shock=Math.max(e.shock||0,a.shock)
-  if(a.burn)e.dot={stacks:1,poison:false,wait:.45,ticks:5,value:Math.max(1,Math.round(d*.15))}
+  if(a.burn)applyBurn(e,Math.max(1,Math.round(d*.15)),5,.45)
   if(a.poison){
     const stacks=Math.min(4,1+(e.dot?.poison?e.dot.stacks:0))
     e.dot={stacks,poison:true,wait:.45,ticks:6,value:Math.max(1,Math.round(d*.1*stacks))}
@@ -319,8 +319,9 @@ const spellModes={
       hits=hits.filter(e=>{const q=Math.atan2(e.y-o.y,e.x-o.x);let d=Math.abs(q-ang);if(d>Math.PI)d=TAU-d;return d<(a.span||1.8)/2})
     }
     hits.sort((x,y)=>dist(x,center)-dist(y,center));hits=hits.slice(0,a.n||6)
-    if(!hits.length&&!(a.at==='self'&&!a.cone))return noTarget(a)
-    if(!hits.length&&!focus)return noTarget(a)
+    // The targeting search can extend beyond the actual blast radius.
+    // Never spend an offensive cooldown on an empty circle.
+    if(!hits.length&&!(focus&&a.at==='self'&&(a.healPct||a.bless)))return noTarget(a)
     beginCast(a,c,focus||hits[0])
     const fromHand=handOf(o,c),cp=a.at==='focus'?feetOf(focus):view({x:o.x,y:o.y-(c.dg?4:10)})
     const aim=focus?Math.atan2(focus.y-o.y,focus.x-o.x):0
@@ -509,6 +510,7 @@ castAbility=function(key){
   ensureArsenal()
   const a=abilityList()[key],now=performance.now()
   if(!a?.open)return false
+  if(a.type==='potion'&&!p.pots)return potionAction()
   if(now<(abilityReady[key]||0)){note(a.name+' · '+Math.ceil((abilityReady[key]-now)/1000)+'s');return false}
   if(a.type==='potion'){if(!p.pots||p.hp>=stats()[1]){note(p.pots?'Full health':'No potions');return false}if(!drink())return false}
   else{

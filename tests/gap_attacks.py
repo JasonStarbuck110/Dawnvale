@@ -90,7 +90,17 @@ with sync_playwright() as pw:
         }""")
         page.touchscreen.tap(*point)
         page.wait_for_function('delve.room.foes[0].h<1000',timeout=3000)
-        assert js('p.run.x===163&&p.run.y===109&&delve.aim?.path.length===0')
+        page.wait_for_function('!recoil.has(delve.room.foes[0])',timeout=3000)
+        js("""()=>{
+          const e=delve.room.foes[0]
+          check(!inRunReach(e,runRange()),'recoil did not push target out of range')
+          update(performance.now(),.04)
+          check(p.run.x===163&&p.run.y===109&&delve.aim?.path.length===0,'chased across bridge')
+          const {ox,oy,w,h}=delveView()
+          pointInRun((ox+e.x)*innerWidth/w,(oy+e.y-10)*innerHeight/h)
+          update(performance.now(),.04)
+          check(delve.aim?.path.length>0,'explicit pursuit')
+        }""")
         print('Tap attack from opposite bank after reload',width,height)
     assert not errors,errors
     browser.close()

@@ -1109,7 +1109,9 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
  .job-icon img{width:32px;height:32px}
 }
 @media(pointer:coarse){#panel button,#lesson button{min-height:44px}}
-#pot.recharging:after{content:attr(data-cooldown);position:absolute;inset:3px;border-radius:0;background:#1a1b31d9;color:#ffe9a4;display:grid;place-items:center;font:24px/1 var(--pixel);text-shadow:0 2px #1b1830;pointer-events:none}
+#actions #pot.empty{border-color:#79efcf}
+#actions #pot.empty .caption{color:#a0f8db}
+#pot.recharging:not(.empty):after{content:attr(data-cooldown);position:absolute;inset:3px;border-radius:0;background:#1a1b31d9;color:#ffe9a4;display:grid;place-items:center;font:24px/1 var(--pixel);text-shadow:0 2px #1b1830;pointer-events:none}
 
 #questRewards{
   position:fixed;z-index:30;pointer-events:none;top:var(--t);left:var(--l);right:var(--r);
@@ -1387,7 +1389,7 @@ body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
   <button id="leaveRoom" hidden onclick="leaveRoom()">Leave</button>
   <div id="actions">
     <button id="talk" onclick="interact()"></button>
-    <button id="pot" onclick="drink()" aria-label="Potion"></button>
+    <button id="pot" onclick="potionAction()" aria-label="Potion"></button>
     <button id="hit"></button>
   </div>
   <div id="hotbar" role="toolbar" aria-label="Spell hotbar"></div>
@@ -3967,6 +3969,8 @@ function setupHUD(){
   applyGear()
   $('questImage').innerHTML=pic('quest')
   $('menu').innerHTML=[['skills','Skills','tree()'],['map','Map','mapPanel()'],['bag','Gear','hero()'],['','Menu','pause()']].map(([icon,title,fn])=>'<button title="'+title+'" aria-label="'+title+'" onclick="'+fn+'">'+(icon?pic(icon):'<span class="pauseIcon" aria-hidden="true"></span>')+'<span class="caption">'+title+'</span></button>').join('')
+  pot.classList.remove('empty')
+  pot.setAttribute('aria-label','Potion')
   pot.innerHTML=pic('potion')+'<b id="count"></b><span class="caption">Potion</span>'
   syncAttack()
   $('playerName').innerHTML=classes[p.i]+'<b id="level"></b>'
@@ -4012,6 +4016,12 @@ function refreshHUD(){
   $text('hpTxt',p.hp+' / '+max)
   $text('level','Lv '+p.l)
   $text('count',String(p.pots))
+  const empty=!p.pots
+  if(pot.classList.contains('empty')!==empty){
+    pot.classList.toggle('empty',empty)
+    pot.setAttribute('aria-label',empty?'Find or brew potions':'Potion')
+    pot.querySelector('.caption').textContent=empty?'Refill':'Potion'
+  }
   const barrier=a?.[0]==='Inspect'&&typeof a[1]==='object'&&a[1]
   $text('locality',delve?delve.d.name:barrier?passages.label(barrier):mapLocation(p))
   healthHearts(p.hp/max)
@@ -4023,7 +4033,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='5dcd1dc4c6079b4e'
+  const build='24bb3d1241e95a9b'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -8616,7 +8626,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     })
     const mat=catalog[id].materials
     return [...forge,
-      {name:'Health potion',hint:'Restores '+potionHeal()+' HP',image:pic('potion'),cost:[[0,1],[1,1]],action:'Brew',make:()=>gainPotions(1)},
+      {name:'Health potion',hint:'Restores '+potionHeal()+' HP',image:pic('potion'),cost:dungeonCost,action:'Brew',make:()=>gainPotions(1)},
       {name:mat[2],image:spriteTag(materialSprite(id,2)),cost:[[0,2],[1,2]],action:'Refine',make:()=>r.stock[2]++}
     ]
   }
@@ -9101,8 +9111,14 @@ function updateDelve(x,y,dt,now){
     if(foe.h<=0)state.aim=null
     else if(inRunReach(foe,runRange())){
       aim.path=[]
+      // A shot across a gap can knock the target out of range. Stay on
+      // this bank until the target returns or the player taps again.
+      aim.holdBank=!nav.clearLine(run,foe)
       attack()
-    }else aim.path=nav.walkRoute(run,foe)
+    }else if(!aim.holdBank||nav.clearLine(run,foe)){
+      aim.holdBank=false
+      aim.path=nav.walkRoute(run,foe)
+    }
   }
   if(!overlay.hidden)return
   const next=state.aim?.path[0]
@@ -9761,6 +9777,17 @@ function hurtAmount(power){
   const scaled=Math.max(1,Math.round(power*enemyScale))
   return Math.max(1,Math.round(scaled*.23),scaled-stats()[2])
 }
+// Keep the stronger burn on its original schedule. Basic attacks cannot
+// extend a high-damage spell indefinitely or postpone its next tick.
+function applyBurn(enemy,value,ticks,wait){
+  const old=enemy.dot
+  if(old&&!old.poison){
+    if(old.value>value)return
+    if(old.value===value)ticks=Math.max(old.ticks,ticks)
+    wait=Math.min(wait,old.wait)
+  }
+  enemy.dot={stacks:1,poison:false,wait,ticks,value}
+}
 function combatHits(list){
   const id=pathId(),tier=attackTier(),first=list[0]
   const gap=Math.max(0,(delve?delve.d.level:first.level)-p.l)
@@ -9777,10 +9804,10 @@ function combatHits(list){
   if(id===7)count=[1,2,3,5][tier]
   if(id===8&&tier===3)count=2
   return list.slice(0,count).map((enemy,n)=>{
-    if(id===0||id===8){
-      const poison=id===8
-      const stacks=poison?Math.min(3,1+(enemy.dot?.stacks||0)):1
-      enemy.dot={stacks,poison,wait:enemy.dot?.wait??.62,ticks:poison?4:3,value:Math.max(1,Math.ceil(strength*(.05+tier*.02)*stacks))}
+    if(id===0)applyBurn(enemy,Math.ceil(strength*(.05+tier*.02)),3,.62)
+    if(id===8){
+      const stacks=Math.min(3,1+(enemy.dot?.stacks||0))
+      enemy.dot={stacks,poison:true,wait:enemy.dot?.wait??.62,ticks:4,value:Math.max(1,Math.ceil(strength*(.05+tier*.02)*stacks))}
     }
     if(id===1||id===8&&tier>=2)enemy.slow=1.5+tier*.25
     if(id===2)enemy.shock=1.6+tier*.5
@@ -10252,7 +10279,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
 
   // Every recipe is evaluated against the same live stock used in the UI.
   function recipes(){
-    const result=[{title:'Health potion',image:pic('potion'),cost:[[0,3]],min:1,
+    const result=[{title:'Health potion',image:pic('potion'),cost:resinCost,min:1,
       make:()=>gainPotions(1),effect:'Restores '+potionHeal()+' HP'}]
     for(let tier=1;tier<grades.length;tier++){
       for(const slot of [0,1]){
@@ -12039,7 +12066,7 @@ function impact(e,raw,a,opt={}){
   if(a.slow)e.slow=Math.max(e.slow||0,boss?a.slow*.6:a.slow)
   if(a.vuln)e.vuln=Math.max(e.vuln||0,a.vuln)
   if(a.shock)e.shock=Math.max(e.shock||0,a.shock)
-  if(a.burn)e.dot={stacks:1,poison:false,wait:.45,ticks:5,value:Math.max(1,Math.round(d*.15))}
+  if(a.burn)applyBurn(e,Math.max(1,Math.round(d*.15)),5,.45)
   if(a.poison){
     const stacks=Math.min(4,1+(e.dot?.poison?e.dot.stacks:0))
     e.dot={stacks,poison:true,wait:.45,ticks:6,value:Math.max(1,Math.round(d*.1*stacks))}
@@ -12204,8 +12231,9 @@ const spellModes={
       hits=hits.filter(e=>{const q=Math.atan2(e.y-o.y,e.x-o.x);let d=Math.abs(q-ang);if(d>Math.PI)d=TAU-d;return d<(a.span||1.8)/2})
     }
     hits.sort((x,y)=>dist(x,center)-dist(y,center));hits=hits.slice(0,a.n||6)
-    if(!hits.length&&!(a.at==='self'&&!a.cone))return noTarget(a)
-    if(!hits.length&&!focus)return noTarget(a)
+    // The targeting search can extend beyond the actual blast radius.
+    // Never spend an offensive cooldown on an empty circle.
+    if(!hits.length&&!(focus&&a.at==='self'&&(a.healPct||a.bless)))return noTarget(a)
     beginCast(a,c,focus||hits[0])
     const fromHand=handOf(o,c),cp=a.at==='focus'?feetOf(focus):view({x:o.x,y:o.y-(c.dg?4:10)})
     const aim=focus?Math.atan2(focus.y-o.y,focus.x-o.x):0
@@ -12394,6 +12422,7 @@ castAbility=function(key){
   ensureArsenal()
   const a=abilityList()[key],now=performance.now()
   if(!a?.open)return false
+  if(a.type==='potion'&&!p.pots)return potionAction()
   if(now<(abilityReady[key]||0)){note(a.name+' · '+Math.ceil((abilityReady[key]-now)/1000)+'s');return false}
   if(a.type==='potion'){if(!p.pots||p.hp>=stats()[1]){note(p.pots?'Full health':'No potions');return false}if(!drink())return false}
   else{
@@ -19697,6 +19726,58 @@ const dungeonTraits=(()=>{
   return {guide,setup,portal,blink,update,speed,fall,hint,paint}
 })()
 
+// Both crafting menus and the empty bottle use the same ingredient costs.
+const resinCost=[[0,3]],dungeonCost=[[0,1],[1,1]]
+function potionSources(){
+  const sources=[]
+  function add(id,stock,cost,name,image){
+    const available=Math.min(...cost.map(([i,n])=>Math.floor(stock[i]/n)))
+    if(!available)return
+    const ingredients=cost.map(([i,n])=>n+' '+name(i)).join(' + ')
+    sources.push({id,stock,cost,ingredients,image,available})
+  }
+  add(-1,p.bag.stock,resinCost,()=>'Slime resin',()=>pic('potion'))
+  for(const [id,item] of Object.entries(p.relics.items)){
+    add(+id,item.stock,dungeonCost,i=>ingredientName(+id,i),()=>spriteTag(materialSprite(+id,0)))
+  }
+  return sources
+}
+function potionAction(){
+  if(!p||downed||delve?.victory||!overlay.hidden)return false
+  if(p.pots)return drink()
+  const sources=potionSources()
+  const town=delve||inside?-1:nearbyTown(480)
+  const door=doors.find(d=>d.kind==='shopfront'&&d.i===town)
+  const trader=!delve&&!inside&&traders.find(t=>dist(p,t)<125)
+  const card=(id,image,label,detail)=>'<button class="wide" data-supply="'+id+'">'+image+
+    '<span>'+label+'<small>'+detail+'</small></span></button>'
+  let rows=sources.map(s=>card(s.id,s.image(),
+    'Brew 1 potion',s.ingredients+' · Can make '+s.available)).join('')
+  if(p.bag.food?.some(n=>n>0))rows+=card('food',pic('bag'),'Use food','Open your inventory')
+  if(door)rows+=card('shop',pic('coin'),'Walk to the shop',towns[town][2]+' · 8 gold each or 3 for 22')
+  if(trader)rows+=card('trade',pic('coin'),'Visit trader',trader.name)
+  const hint=sources.length?'Brew a potion, then use it to restore '+potionHeal()+' HP.':
+    'Brew with 3 Slime resin or a pair of common ingredients from the same dungeon.'
+  show('Out of potions','<p>'+hint+'</p>'+rows+
+    (!door&&!trader?'<small>Town shops sell potions for 8 gold each or 3 for 22.</small>':''))
+  for(const button of panel.querySelectorAll('[data-supply]')){
+    button.onclick=()=>{
+      if(overlay.hidden||!panel.contains(button)||!p||downed||delve?.victory)return
+      const id=button.dataset.supply
+      if(id==='food')return inventory()
+      if(id==='trade')return shop(trader)
+      if(id==='shop'){resume();visitBuilding(door);return}
+      const source=sources.find(s=>s.id===Number(id))
+      if(p.pots||!source||!source.cost.every(([i,n])=>source.stock[i]>=n))return
+      for(const [i,n] of source.cost)source.stock[i]-=n
+      gainPotions(1)
+      resume()
+      note('Potion brewed · +1')
+    }
+  }
+  return false
+}
+
 // Native PNG cursors track the mouse between game frames. Their hotspots
 // are in image pixels, independent of canvas scaling and camera projection.
 const gameCursor=(()=>{
@@ -21206,7 +21287,7 @@ window.onkeydown=e=>{
     if(/^[1-5]$/.test(k)){e.preventDefault();useHotSlot(Number(k)-1);return}
     if(k===' ')attack()
     if(k==='e')interact()
-    if(k==='q')drink()
+    if(k==='q')potionAction()
     if(k==='m')mapPanel()
     if(k==='v'&&!delve)changeCamera(!overhead)
     if(k==='i')inventory()
