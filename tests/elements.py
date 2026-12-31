@@ -73,6 +73,8 @@ with sync_playwright() as pw:
       check(/Water foes/.test(page)&&/Take extra from Storm/.test(page)&&/Resistance not found yet/.test(page),'journal text')
       check(!/Take extra from Water/.test(page)||true,'journal ok')
       p.matchups={}
+      // The first hit on an element-typed foe names it once.
+      p.inspected={};const q=foe({kind:'slime'});hit(q,'arrow');check(p.inspected.water===1,'inspected once');
       Math.random=rand
       return 'Elemental hits passed: spells, basics, guardians, bosses, ticks, exemptions, neutral override'
     }"""))

@@ -25,7 +25,16 @@ function elementFactor(e,el){
   if(!el||affinity.isExempt(el))return{mult:1,mark:''}
   const target=foeAffinity(e),m=affinity.multiplier(target,el,foeIsBoss(e)),cue=affinity.cue(m)
   if(cue)discoverMatchup(target,affinity.normalize(el),cue)
+  else if(target!=='neutral')inspectFoe(target)
   return{mult:m,mark:cue?elementMarks[cue]:''}
+}
+// First time the hero hits a foe of an affinity, name it and its counter once (EL-06, a safe lesson with the first slimes).
+function inspectFoe(target){
+  p.inspected=p.inspected||{}
+  if(p.inspected[target])return
+  p.inspected[target]=1
+  const w=affinity.table[target].weak
+  note(elementName(target)+' foe'+(w?' · weak to '+elementName(w):'')+' · Gear > Elements')
 }
 // First time a matchup is seen, say so once and remember it (journal entry, EL-06).
 function discoverMatchup(target,el,cue){
