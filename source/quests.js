@@ -18,6 +18,10 @@ function freeSlime(){
   if(++p.k===4)note(returnTo(1))
   save()
 }
+// Story hand-ins bridge the gap to the Crypt even without optional jobs.
+function storyXP(level,share){
+  return Math.round(xpGoal(level)*share*Math.max(.15,openingRate()))
+}
 function contractPrize(j){
   const xp=expeditionXP(j.level,j.type==='hunt' ? .85 : j.type==='dungeon' ? .80 : 1.05)
   return {xp,gold:6+Math.floor(j.level/4)}
@@ -76,7 +80,7 @@ function questConversation(i){
       relief.sync()
       speech+=' '+relief.seals[j][3]
       if(p.track===j)p.track=-1
-      prizes.push({name:job[2],xp:Math.round(xpGoal()*.85),gold:12,sp:1})
+      prizes.push({name:job[2],xp:storyXP(p.l,.85),gold:12,sp:1})
     }
   }else if(storyReady(i)){
     if(p.promises[i]){
@@ -96,7 +100,7 @@ function questConversation(i){
       'The sun has chosen you to face the Demon Lord. '+(p.promises[0]?'Tell Father I recognized the mark. ':'')+'Break the spell on four wild slimes, then return to me here in Sunmill.',
       'Recover the flame from Moonpetal Shrine northwest of here, then report back to open the frozen pass. At level 60 your mark can break the seal at Nightspire. Return to me when the Demon Lord falls.'
     ]
-    p.promises[i]={xp:i===0?40:Math.round(xpGoal(Math.min(p.l,i===1?15:35))*.65),gold:3,pots:i===2?3:0}
+    p.promises[i]={xp:i===0?40:storyXP(Math.min(p.l,i===1?15:35),.65),gold:3,pots:i===2?3:0}
     p.q++
     speech=text[i]
     if(i<2)tutorialEvent(i?'mira':'father')

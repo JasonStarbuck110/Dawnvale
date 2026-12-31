@@ -1,3 +1,7 @@
+# Opening progression
+
+See [the pacing report](docs/pacing.md) for routes, evidence, exceptions and replay commands. Run the focused checks after building with `python3 tools/build.py`. The opening tests use Python Playwright and Chromium. Use `--check` on the candidate to flag unfinished runs or any ten-minute result outside levels 2–3. The automated clock does not measure human playtime.
+
 # Town calendar
 
 Run `python3 tests/almanac.py` after building. It checks migration and save isolation, the paused clock, a full year of festivals, shared memories, one action per date, travel restrictions on resting, both recovery steps in all seven towns, day and night shifts, wildlife sightings and touch controls at 390 × 844 and 844 × 390. Compare [the four celebrations](docs/seasons.png) and check the lamps at dusk.

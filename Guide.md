@@ -191,6 +191,8 @@ Use **Inventory → Items → Eat** for a quick heal. Apples restore 10 HP, hone
 
 ## Hero appearance and advancement
 
+Try clearing the side rooms in Briarbrook Sewers to learn your specialization before the Sluice Hydra. Its first strike marks the ground under your feet. Step out of the red circle, then move in while the Hydra recovers. If you run short of potions before Whisper Crypt, a town shop sells a trio for 22 gold.
+
 Death costs **10% of the XP on your current level bar**, rounded up to a whole point. With 117 XP on the bar, you lose 12 and keep 105. An empty bar costs nothing. Your level, stat points, skill points, equipment and gold stay safe. The rescue message shows how much XP you lost.
 
 At zero HP, your hero falls and fades into sparks. Combat and controls pause for 1.45 seconds before you return at full health. Rescue takes you back to your home town after battles in the field or a dungeon. In a grotto with bats or slimes, you escape to the cave entrance. You keep collected loot. [View animation frames](docs/hero-effects.png).
@@ -225,7 +227,7 @@ Visit a settlement to unlock its board. Jobs can be accepted up to five levels b
 
 There are 24 restorable wards, seven named guardians, and special warning-circle traps in the keeper rooms of Clockwork Vault, Glacier Hall, Mirage Tomb and Veil Labyrinth. Guardians and traps mark the ground before impact, giving you time to dodge. Restored wards and defeated guardians are remembered in the save.
 
-First-time dungeon clears grant substantially more XP and supply caches, so early equipment upgrades remain viable while reducing repetitive dungeon farming. Town and outpost discovery also awards XP. Repeated clears retain their original reduced XP.
+First-time dungeon clears grant substantially more XP and supply caches, so early equipment upgrades remain viable while reducing repetitive dungeon farming. Town and outpost discovery also awards XP. Early XP favors learning your first skill and finishing quests. After level 3 the reward rates gradually return to full strength by level 15. Repeat clears still give loot and reduced XP.
 
 ## Dungeon progression
 

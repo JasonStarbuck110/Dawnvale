@@ -1,3 +1,10 @@
+# Opening progression and the Sluice Hydra
+
+- Early dungeon clears and grouped jobs give less XP. Clearing rooms helps a new hero learn a specialization before the Hydra. Father still pays 40 XP for the letter.
+- The Hydra now marks your position before striking. Step aside or dodge the first hit, then counterattack.
+- Existing XP, levels, skills, promised rewards and loot carry over. The level thresholds and death penalty are unchanged.
+- Fixed a dungeon movement issue where a hero following a tap could stop at a corner.
+
 # Beaver Pond and the town calendar
 
 - Clearing the dam now exposes a winding [road through Beaver Pond](docs/pond.png). Most of the original water remains on either side. The western ford still drains.

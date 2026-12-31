@@ -1,0 +1,200 @@
+"""Matched early encounters. Optional build path and --json for per-attempt evidence.
+
+This is an accelerated diagnostic. It jumps to the test locations and simulates
+the game clock and player decisions. No damage, attack timing, health or
+cooldown formulas are replaced. It is not a physical or human playtest.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+from statistics import median
+
+from playwright.sync_api import sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PILOT = r"""seeds => {
+  // Skip the renderer, storage and sound. Drive the same update and cast
+  // functions as gameplay with a monotonic clock advancing in 40 ms steps.
+  let now = 100000
+  performance.now = () => now
+  draw = save = sound.fx = () => {}
+  function check(ok,msg){ if(!ok)throw Error(msg) }
+  function arbitrate(e,hero,rec,active){
+    const unit=delve?1:tileUnit
+    const distance=dist(hero,e)/unit, dx=e.x-hero.x, dy=e.y-hero.y
+    const clear=playerAttackClear(hero,e)
+    const desired=Math.min((reach()/tileUnit)*.85,74)
+    const shot=delve?.events.some(v=>v.hostile&&v.t>0&&v.type==='shot'&&dist(v,hero)<38)
+    const marked=e.warning&&dist(e.warning,hero)<90 ||
+      delve?.events.some(v=>v.type==='warning'&&v.t>0&&dist(v,hero)<v.r+2)
+    const danger=shot||marked||distance<29
+    if(danger&&rec.cue===null)rec.cue=now
+    if(!danger)rec.cue=null
+    if(!active)return
+    let vx=0,vy=0
+    if(danger&&now-rec.cue>=200){
+      // Strafe after a 200 ms delay. Dodge when the skill is available.
+      const side=delve&&hero.x>220?-1:1
+      vx=side*(-dy);vy=side*dx
+      jx=vx;jy=vy
+      if(now>=(abilityReady.dodge||0)&&castAbility('dodge'))rec.dodges++
+    }else if(distance>desired+7||!clear){
+      const step=delve&&!clear?delve.nav.walkRoute(hero,e)[0]:e
+      if(step){vx=step.x-hero.x;vy=step.y-hero.y}
+    }else if(distance<desired-6&&!danger){
+      vx=-dx;vy=-dy
+    }
+    jx=vx;jy=vy
+    if(active===2&&clear){
+      for(const key of ['technique','path0']){
+        if(!e.h||delve?.victory)break
+        if(now>=(abilityReady[key]||0)&&castAbility(key))rec.skills++
+      }
+    }
+  }
+  function fixture(site,cls,seed){
+    now+=100000
+    later.clear();FX.clear();resetTouch()
+    begin(cls);resume()
+    if(site!=='meadow'){
+      reward(xpGoal())
+      p.s=[2,0,1];p.pts=0
+      choosePath(0);resume()
+    }
+    p.xp=70
+    p.hp=stats()[1]
+    p.pots=3
+    Math.random=randomStream(seed)
+    if(site==='mixed'||site==='hydra'){
+      const run=p.run=generateRun(dungeons[0])
+      const room=run.rooms.find(r=>site==='hydra'?r.kind==='boss':
+        r.foes.some(e=>e.role===1)&&r.foes.some(e=>e.role===0))
+      check(room,'no '+site+' room')
+      run.current=room.index
+      prepareRoom()
+      const foe=room.foes[0]
+      // Keep the fixture visible and in normal attack range for every tactic.
+      const offset=Math.min(74,runRange()*.86)
+      for(let i=0;i<16;i++){
+        const a=i*Math.PI/8
+        const q=delve.nav.freePosition({x:foe.x+Math.sin(a)*offset,y:foe.y+Math.cos(a)*offset})
+        if(dist(q,foe)>offset*.8&&delve.nav.clearAttack(q,foe)){
+          Object.assign(run,q);break
+        }
+      }
+      check(inRunReach(foe,runRange()),'starting range')
+      return room.foes
+    }
+    const foe=site==='guardian'?enemies.find(e=>e.miniboss===0):
+      enemies.filter(e=>e.kind==='slime'&&e.miniboss==null).sort((a,b)=>dist(p,a)-dist(p,b))[0]
+    check(foe,'no '+site)
+    enemies=[foe]
+    const offset=Math.min(205,reach()*.86)
+    let ok=false
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8
+      const q=freePosition({x:foe.x+Math.sin(a)*offset,y:foe.y+Math.cos(a)*offset})
+      if(dist(q,foe)<offset*.8||dist(q,foe)>=reach()||!clearLine(q,foe)||overWater(q.x,q.y))continue
+      Object.assign(p,{x:q.x,y:q.y})
+      if(nearbyTown()<0&&!nearestGate()&&campNear(p,260)<0){ok=true;break}
+    }
+    check(ok,'field starting range')
+    return enemies
+  }
+  function trial(site,cls,seed,tactic){
+    const foes=fixture(site,cls,seed),hero=delve?.run||p,started=now
+    const rec={site,cls,seed,tactic,heroLevel:p.l,enemy:foes.map(e=>[e.name||e.kind||e.role,e.level,e.h,e.x,e.y]),
+      runSeed:delve?.run.seed,x:hero.x,y:hero.y,hp:p.hp,
+      damage:0,hits:0,dodges:0,skills:0,potions:0,potionHeal:0,levelHeal:0,
+      cue:null,hitsAfterCue:0,resetMs:0,xpLost:0}
+    let hp=p.hp
+    Object.defineProperty(p,'hp',{enumerable:true,configurable:true,get:()=>hp,set:n=>{
+      const diff=Math.max(0,n)-Math.max(0,hp)
+      if(diff<0){rec.hits++;rec.damage-=diff;rec.firstHit??=now-started;if(rec.cue!==null)rec.hitsAfterCue++}
+      else if(diff>0)rec.levelHeal+=diff
+      hp=n
+    }})
+    keys[' ']=1
+    while(now-started<30000&&!downed&&foes.some(e=>e.h>0)){
+      check(overlay.hidden,'menu in trial')
+      const foe=foes.filter(e=>e.h>0).sort((a,b)=>dist(hero,a)-dist(hero,b))[0]
+      if(p.hp<=stats()[1]-potionHeal()&&p.pots&&canHeal()){
+        const before=p.hp
+        if(drink()){
+          rec.potions++;rec.potionHeal+=p.hp-before;rec.levelHeal-=p.hp-before
+        }
+      }
+      arbitrate(foe,hero,rec,tactic)
+      now+=40
+      update(now,.04)
+      check(!delve||delve.run===hero,'room transition')
+      if(delve?.events.some(v=>v.hostile))rec.firstCast??=now-started
+    }
+    rec.endHp=p.hp
+    rec.ms=now-started
+    rec.outcome=downed?'death':foes.some(e=>e.h>0)?'timeout':'win'
+    delete rec.cue
+    check(rec.hp+rec.potionHeal+rec.levelHeal-rec.damage===p.hp,'healing ledger')
+    if(downed){
+      const xp=p.xp
+      Object.defineProperty(p,'hp',{value:0,writable:true})
+      now+=defeatDuration
+      update(now,.04)
+      check(!downed&&p.hp>0,'rescue')
+      rec.resetMs=defeatDuration
+      rec.xpLost=xp-p.xp
+      check(rec.xpLost===Math.ceil(xp/10),'rescue penalty')
+    }
+    return rec
+  }
+  const rows=[]
+  for(const site of ['hydra','mixed','meadow','guardian'])for(let cls=0;cls<3;cls++)for(const seed of seeds){
+    const group=[0,1,2].map(t=>trial(site,cls,seed,t))
+    const signature=r=>JSON.stringify([r.enemy,r.x,r.y,r.hp,r.runSeed])
+    check(group.every(r=>signature(r)===signature(group[0])),'unmatched fixture')
+    rows.push(...group)
+  }
+  return rows
+}"""
+
+
+def run(game):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--no-sandbox'])
+        page = browser.new_page(viewport={'width': 960, 'height': 735})
+        errors = []
+        page.on('pageerror', lambda e: errors.append(e.stack))
+        page.route('http://local.test/**', lambda r: r.fulfill(path=game, content_type='text/html'))
+        page.add_init_script('window.requestAnimationFrame=()=>0')
+        page.goto('http://local.test/')
+        page.wait_for_function('ready', polling=100, timeout=120000)
+        rows = page.evaluate(PILOT, [77, 281, 991])
+        assert len(rows) == 108
+        assert not errors, errors
+        browser.close()
+    return rows
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('game', nargs='?', type=Path, default=ROOT / 'Dawnvale.html')
+    parser.add_argument('--json', type=Path, help='write per-attempt results')
+    args = parser.parse_args()
+    rows = run(args.game.resolve())
+    digest = hashlib.sha256(args.game.read_bytes()).hexdigest()
+    if args.json:
+        args.json.write_text(json.dumps({'sha256': digest, 'attempts': rows}, indent=2))
+    print('Accelerated fixtures', digest)
+    print('Scene/class | Hold | Evade | Adapt (wins/3, median damage, median ms, total potions)')
+    for site in ('hydra', 'mixed', 'meadow', 'guardian'):
+        for cls, name in enumerate(('Mage', 'Swordsman', 'Archer')):
+            line = [site+' '+name]
+            for tactic in (0, 1, 2):
+                batch = [r for r in rows if (r['site'], r['cls'], r['tactic']) == (site, cls, tactic)]
+                line.append(', '.join(map(str, (sum(r['outcome']=='win' for r in batch),
+                     median(r['damage'] for r in batch), median(r['ms'] for r in batch),
+                     sum(r['potions'] for r in batch)))))
+            print(' | '.join(line))

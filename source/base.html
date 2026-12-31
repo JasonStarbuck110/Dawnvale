@@ -8517,7 +8517,8 @@ function initExploration(){
 }
 function newFoe(d,role,x,y){
   const level=d.level
-  const hp=[22+level*15,18+level*13,35+level*32,95+level*78][role]*(1+level/62)*(d.id===19&&role===3?2.35:1)
+  const bossScale=d.id===19?2.35:d.theme==='sewer'?1.45:1
+  const hp=[22+level*15,18+level*13,35+level*32,95+level*78][role]*(1+level/62)*(role===3?bossScale:1)
   const h=Math.round(hp*enemyScale*(level<10?.88:1))
   return {x,y,role,level:level+(role===3?(d.id===19?5:3):role),h,max:h,turn:0}
 }
@@ -8569,7 +8570,9 @@ function prepareRoom(keepStick=false){
   Object.assign(run,nav.freePosition(run))
   room.seen=true
   for(const [j,foe] of room.foes.entries()){
-    foe.timer=1.05+j*.44;foe.flash=0;foe.casting=0;foe.step=0
+    const opening=d.theme==='sewer'&&foe.role===3&&!foe.turn
+    foe.timer=opening ? .25 : 1.05+j*.44
+    foe.flash=0;foe.casting=0;foe.step=0
   }
   delve={d,room,run,nav,clock:0,rest:.26,shield:.85,aim:null,events:[],sleep:room.tag!=='X',
     bg:dungeonBackdrop(d,room),mood:null,recentTime:0}
@@ -8784,6 +8787,13 @@ function runFoes(dt,now){
     const sight=nav.clearLine(e,run)
     if(e.timer<=0&&sight){
       if(boss){
+        // Teach the dodge before the normal fan. Give melee a recovery
+        // window and never stack the half-health volley on this warning.
+        if(d.theme==='sewer'&&!e.turn){
+          events.push({type:'warning',mode:'impact',e,x:run.x,y:run.y,r:25,t:.95,max:.95,hostile:true,damage:power,col:d.tint})
+          e.turn++;e.casting=1.36;e.timer=1.9
+          continue
+        }
         const enraged=d.level>=25&&e.h<e.max*.35
         castSpell(e,enraged&&e.turn%2===0?(d.id===3?'leap':'fan'):d.pattern,power)
         if(d.level>=45&&e.h<e.max*.2&&e.turn%2===0)castSpell(e,'pools',power)
@@ -8911,6 +8921,8 @@ function updateDelve(x,y,dt,now){
     const ds=next?Math.min(length,step):step
     const fromX=run.x,fromY=run.y
     nav.walkStep(run,x/length*ds,y/length*ds)
+    // A tiny rounding error on a wall corner can block the next tangent.
+    if(next&&dist(run,next)<1e-8){run.x=next.x;run.y=next.y}
     foley.step(run,fromX,fromY,now)
   }
   if(next&&dist(run,next)<.01){
@@ -9463,14 +9475,23 @@ function currentMove(){
   return p.path<0?moves[p.i]:disciplines[p.i][p.path][p.skills[3]?6:p.skills[2]?5:3]
 }
 function xpGoal(l=p.l){return 180+45*(l-1)+2*(l-1)**2}
+// Keep saved bars and outstanding promises in their original units.
+// Fade in the normal campaign rates from level 3 through level 15.
+function openingRate(){
+  return .05+.95*clamp((p.l-3)/12,0,1)
+}
 function potionHeal(){return 32+22*Math.floor(p.l/10)}
 function skillLevel(i){return pathLevels[i]+p.skills[i]*[6,6,6,4][i]}
 function killXP(level,role=0){
   if(p.l>=75)return 0
   const gap=clamp(level-p.l,-10,4)
   const rate=delve?[1,1.1,2,5][role]:1.35
-  const bonus=delve&&role===3&&!p.clears[delve.d.id]?1.78:0
-  return Math.max(1,Math.round(xpGoal(Math.min(level,p.l+2))*(rate/(30+p.l*.30)+bonus)*(gap<0?.76**-gap:1+.1*gap)))
+  // Let the first group of enemies teach the hero a specialization.
+  // A boss bonus always uses the opening rate, even on a level 1 rush.
+  const scale=openingRate()
+  const ordinary=p.l===1&&role!==3?1.15:scale
+  const bonus=delve&&role===3&&!p.clears[delve.d.id]?1.78*scale:0
+  return Math.max(1,Math.round(xpGoal(Math.min(level,p.l+2))*(rate*ordinary/(30+p.l*.30)+bonus)*(gap<0?.76**-gap:1+.1*gap)))
 }
 function stats(){
   const [a,b,d]=p.s,[u,v,w,z]=p.skills
@@ -10858,7 +10879,9 @@ function ensureExpedition(){
 }
 function expeditionRegion(x,y){let best=0,range=Infinity;expeditionTowns.forEach((t,i)=>{const d=dist(at(towns[t]),{x,y});if(d<range){best=i;range=d}});return best}
 function expeditionXP(l,ratio){
-  const level=Math.min(p.l+2,Math.max(1,l));return Math.max(10,Math.round(xpGoal(level)*ratio*(p.l>l+5?.85**Math.min(12,p.l-l-5):1)));
+  const level=Math.min(p.l+2,Math.max(1,l))
+  const adjusted=ratio*(p.l>l+5?.85**Math.min(12,p.l-l-5):1)
+  return Math.max(10,Math.round(xpGoal(level)*adjusted*openingRate()))
 }
 function questCount(j,id){
   if(j.type==='dungeon')return p.clears[j.id]>0?1:0;
