@@ -59,4 +59,6 @@ Chromium automation used the built standalone game. The phone sizes are emulated
 | `town_stories.py`, `neighbors.py`, `almanac.py` | All eight local stories, 17 objectives, both project conversation orders, keepsakes, four festivals and return visits. |
 | `pacing_ledger.py`, `pacing_saves.py` | Existing rewards and save compatibility. Both save slots imported from the previous development build, e724107. |
 
+The delayed-return test loads a synthetic winner from before road flags, with four items awaiting return and seven unclaimed guardian prizes. All 24 return orders passed. Each run also visits all eight local stories, checks journal instructions, reloads between reports and alternates which type of reward is claimed first. The test places the hero on the interaction points. The separate local story test checks the walking routes.
+
 These checks cover discrete orders within each system. They do not exhaust every interleaving between towns, optional stories and old saves. Dialogue awaits the creator’s read-through. A human reading-speed and audio pass on a real phone remains useful.

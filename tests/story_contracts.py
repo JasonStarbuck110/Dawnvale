@@ -150,7 +150,82 @@ with sync_playwright() as pw:
         check(!stories.active()&&p.side[i]===3,'late errand '+i)
       }
       check(p.gold===gold+48,'late payout')
-      return grouped+' mixed receipts, old winners, '+cases+' contract orders, all seven guardians and wards before and after acceptance, reloads and receipts passed'
+      // An early winner from before road flags may still have every errand
+      // outstanding. Vary the last four hand-ins across a saved, mixed board.
+      const fixture=readSave()
+      delete fixture.passage
+      delete fixture.townStories
+      delete fixture.supper
+      delete fixture.promises
+      fixture.side=[2,2,2,2]
+      fixture.track=-1
+      fixture.expedition={jobs:{},bosses:[0,1,2,3,4,5,6],ruins:[],tracking:-1}
+      for(let r=0;r<7;r++)fixture.expedition.jobs[4*r+3]={prize:{gold:5,xp:3},done:false}
+      const contacts=['Kit','Jory','Lark',null,'Bram','Perrin','Hal','Finn']
+      const chat=i=>{
+        const giver=neighbors.find(n=>n.name===contacts[i])
+        Object.assign(p,{x:giver.x,y:giver.y+38})
+        neighborhood.chat(giver)
+        const button=panel.querySelector('[data-local]:not([data-local="News from the reef"])')
+        check(button,'missing local contact '+i)
+        button.click()
+      }
+      let returns=0
+      for(const order of orderings([4,5,6,7])){
+        start(structuredClone(fixture))
+        check(p.passage===7,'old winner lost roads')
+        const steps=[]
+        townStories.collect(steps,()=>true)
+        const tasks=steps.filter(o=>o.verb&&o.storyArt!=='trail')
+        const original=p.gold
+        const itinerary=[order[0],1,order[1],3,order[2],2,order[3],0]
+        for(const i of itinerary){
+          if(i!==3){
+            chat(i);$('localAccept').click()
+            check(!townStories.done(i)&&p.townStories[i]===1,'accept local '+i)
+          }
+          for(const step of tasks.filter(o=>o.i===i)){
+            Object.assign(p,{x:step.x,y:step.y})
+            check(townStories.reach()===step,'field '+[i,step.storyArt,surface(p),p.townStories[i]])
+            townStories.use(step)
+          }
+        }
+        start(readSave())
+        for(const i of itinerary.reverse()){
+          if(i===3){
+            const final=[]
+            townStories.collect(final,()=>true)
+            const survivor=final.find(o=>o.storyArt==='mara')
+            check(survivor,'Mara missing')
+            Object.assign(p,{x:survivor.x,y:survivor.y})
+            townStories.use(survivor)
+            check(townStories.done(3),'last watch')
+            continue
+          }
+          const before=p.gold
+          const report=()=>{
+            check(townStories.journal().includes('Report back to '+contacts[i]),'local journal '+i)
+            chat(i)
+            check(townStories.done(i),'local hand-in '+i)
+          }
+          if(returns%2===0)report()
+          const job=4*expeditionTowns.indexOf(i)+3
+          trackExpedition(job)
+          check(goal()===npcAt(i)&&objective()===returnTo(i),'mixed tracking '+i)
+          talk(i)
+          check(!stories.active()&&panel.textContent.includes(expeditionJobs[job].title),'mixed receipt '+i)
+          if(i>=4)check(panel.textContent.includes(errands[i-4][2]),'late errand receipt '+i)
+          if(i===0&&returns%3===0){stories.home(true);check(!!p.supper,'home before local')}
+          if(returns%2===1)report()
+          check(p.gold===before+5+(i>=4?12:0),'mixed sum '+i)
+          start(readSave())
+          check(townStories.done(i)&&!waitingAt(i),'lost mixed hand-in '+i)
+        }
+        if(!p.supper){talk(0);stories.home(false)}
+        check(p.supper&&p.q===5&&p.gold===original+83&&p.side.every(n=>n===3),'return order '+order)
+        returns++
+      }
+      return returns+' delayed cross-town routes, '+grouped+' mixed receipts, old winners, '+cases+' contract orders, all seven guardians and wards before and after acceptance, reloads and receipts passed'
     }"""))
     assert not errors,errors
     browser.close()
