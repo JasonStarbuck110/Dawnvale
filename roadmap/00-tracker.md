@@ -10,6 +10,8 @@
 
 **Current activity** — [Progression and difficulty](01-pacing.md) paused at [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) on development. Four of nine parent tasks and six checks within open tasks are verified. Human timing, physical touch controls and difficulty review remain open. Main is unchanged.
 
+**Regional work** — [08 · World](08-world.md) on [e724107](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md). Ten of twelve parent tasks verified. The forest and town seam review and first-time navigation observation remain open.
+
 ## Activity log
 
 | Date | Build and owner | Tasks | Result and next check |
@@ -20,6 +22,8 @@
 | 2026-12-31 | [7fa15ae](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing.md#remaining-difficulty-risk) · lead and rewards | XP-01–03, XP-05–06, DIF-03 in progress | 27 paired runs and nine additional candidate runs met the simulated ten-minute range. Test Mage survival, restocking, physical controls and full campaign before release. |
 | 2026-12-31 | [3c61210](https://github.com/JasonStarbuck110/Dawnvale/blob/3c612108f4b3f2cbc09c19790c4813a94386d95830456d45f5cee266d7564bb4/docs/recovery.md) · lead | XP-02a, XP-05a and DIF-03a complete | Verified status payouts, potion recovery and isolated Hydra trials. All 45 simulated openings reached level 3 at minute ten. Real-time sessions, physical touch tests and the full campaign remain open. |
 | 2026-12-31 | [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) · lead | XP-06, XP-03a, XP-05b and DIF-03b complete | Recorded all eight districts and 20 entrances per route. All six scripted campaigns reached the final report. Repetition and player difficulty need human review. |
+| 2026-12-31 | 60e7365 · world | WR-01–12 started | Isolated the regional work on codex/regional-world alongside 02 and 03. |
+| 2026-12-31 | [e724107](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md) · world | WR-01–09, WR-10a, WR-11a and WR-12 complete | Eight stories and 17 field objectives. Verified 84 seasonal combinations, 88.3% pond retention and old saves. [Evidence](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md) |
 
 ## Where changes go
 
@@ -35,6 +39,7 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 | Date | Task | Owner | State | Build or change | Evidence or next check |
 |---|---|---|---|---|---|
 | 2026-12-31 | [01 · Progression](01-pacing.md) | Lead | Awaiting playtests | [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) | Observe new and returning players on desktop and physical touch devices. Check combat escapes, Refill discovery and late repeat pressure. |
+| 2026-12-31 | [08 · World](08-world.md) | World | In review | [e724107](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md) | Check forest and town seams and observe a first-time player following an optional clue without an arrow. |
 
 ## Scope notes
 
