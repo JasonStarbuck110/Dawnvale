@@ -8,7 +8,7 @@
 - [x] **PLAN-02** Establish `deployment` from that live baseline and a separate `codex/roadmap` branch from `deployment`. The two pre-existing branches are unchanged by planning.
 - [x] **PLAN-03** Write the remaining backlog, proposed content, dependencies, test criteria and completion procedure in this folder. No game task is credited for drafting a description.
 
-**Current activity** — [opening progression, Mage recovery and difficulty](https://github.com/JasonStarbuck110/Dawnvale/blob/3c612108f4b3f2cbc09c19790c4813a94386d95830456d45f5cee266d7564bb4/docs/recovery.md) on development. Three of nine parent tasks and three checks within open tasks are verified. The live game remains on main.
+**Current activity** — [Progression and difficulty](01-pacing.md) paused at [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) on development. Four of nine parent tasks and six checks within open tasks are verified. Human timing, physical touch controls and difficulty review remain open. Main is unchanged.
 
 ## Activity log
 
@@ -19,6 +19,7 @@
 | 2026-12-31 | [7fa15ae](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing.md#hydra-counterplay) · combat | DIF-01 and DIF-02 complete | 108 baseline fights and matched trials for the warning, Hydra health and combined game. All nine active Hydra trials dodged and won. |
 | 2026-12-31 | [7fa15ae](https://github.com/JasonStarbuck110/Dawnvale/blob/7fa15ae72056780e6b414b0718f1db08b21fe95f48aa70382ae6f792faed6c20/docs/pacing.md#remaining-difficulty-risk) · lead and rewards | XP-01–03, XP-05–06, DIF-03 in progress | 27 paired runs and nine additional candidate runs met the simulated ten-minute range. Test Mage survival, restocking, physical controls and full campaign before release. |
 | 2026-12-31 | [3c61210](https://github.com/JasonStarbuck110/Dawnvale/blob/3c612108f4b3f2cbc09c19790c4813a94386d95830456d45f5cee266d7564bb4/docs/recovery.md) · lead | XP-02a, XP-05a and DIF-03a complete | Verified status payouts, potion recovery and isolated Hydra trials. All 45 simulated openings reached level 3 at minute ten. Real-time sessions, physical touch tests and the full campaign remain open. |
+| 2026-12-31 | [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) · lead | XP-06, XP-03a, XP-05b and DIF-03b complete | Recorded all eight districts and 20 entrances per route. All six scripted campaigns reached the final report. Repetition and player difficulty need human review. |
 
 ## Where changes go
 
@@ -33,7 +34,7 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 
 | Date | Task | Owner | State | Build or change | Evidence or next check |
 |---|---|---|---|---|---|
-| 2026-12-31 | [01 · Progression](01-pacing.md) | Lead | In progress | [3c61210](https://github.com/JasonStarbuck110/Dawnvale/blob/3c612108f4b3f2cbc09c19790c4813a94386d95830456d45f5cee266d7564bb4/docs/recovery.md) | Test whether new and returning players find Refill, then compare the later districts and mandatory bosses. |
+| 2026-12-31 | [01 · Progression](01-pacing.md) | Lead | Awaiting playtests | [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) | Observe new and returning players on desktop and physical touch devices. Check combat escapes, Refill discovery and late repeat pressure. |
 
 ## Scope notes
 

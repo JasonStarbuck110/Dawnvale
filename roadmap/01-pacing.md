@@ -4,7 +4,15 @@
 
 **The opening should give the player time to learn a class.** A player reports reaching level 10 in about ten minutes. The target is **level 3 at most after ten active minutes**, with the level 2 specialization choice still within reach. Make fights a little harder by rewarding a well-timed dodge or skill. Do not impose a timer, a forced pause, an artificial level cap or a requirement to farm the Sewers.
 
-**Development build [3c61210](https://github.com/JasonStarbuck110/Dawnvale/blob/3c612108f4b3f2cbc09c19790c4813a94386d95830456d45f5cee266d7564bb4/docs/recovery.md)** · 2026-12-31
+**Development build [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md)** · 2026-12-31
+
+The [campaign report](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md), [checkpoint table](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/pacing/campaign.csv) and [raw trials](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/pacing/campaign.json.gz) cover all six scripted campaigns. All reached Fern after 20 distinct clears at level 63. The journal now offers training suggestions and regional jobs. Keep the build on development pending human review.
+
+- [x] **XP-03a** Compare the revised ramp, room rewards and first-clear bonus against the previous build with identical training rules. Crypt visits fell from 107 to 73, total visits from 301 to 290. Repeat pressure remains at Clockwork Vault and Mirage Tomb.
+- [x] **XP-05b** Check the 27 simulated opening routes and nine on a fresh seed through 30 minutes. All reached level 3 at ten minutes and survived with brewing. The separate 45-run opening check includes overlapping seeds.
+- [x] **DIF-03b** Test 342 isolated encounters across 20 bosses with earned skill ranks fully spent. Two Swordsmen lost to the Demon Lord. All nine additional Castle trials with later skills and Frost gear passed.
+
+**Earlier build [3c61210](https://github.com/JasonStarbuck110/Dawnvale/blob/3c612108f4b3f2cbc09c19790c4813a94386d95830456d45f5cee266d7564bb4/docs/recovery.md)** · 2026-12-31
 
 All 45 accelerated openings reached level 3 at ten minutes. The closest was 13 XP short of level 4. The empty bottle now offers the existing potion recipes, food and local merchants. In eight 30-minute Mage trials the same build recorded 34 deaths without brewing and none with it. The player still has to choose to spend materials. See the [checkpoints](https://github.com/JasonStarbuck110/Dawnvale/blob/3c612108f4b3f2cbc09c19790c4813a94386d95830456d45f5cee266d7564bb4/docs/pacing/recovery.csv) and [replay archive](https://github.com/JasonStarbuck110/Dawnvale/blob/3c612108f4b3f2cbc09c19790c4813a94386d95830456d45f5cee266d7564bb4/docs/pacing/recovery.json.gz).
 
@@ -23,9 +31,8 @@ The first swarm completed the save and fixed-level combat checks and the isolate
 | XP-01 | 27 baseline simulations, field scout and 14 initial corner stalls retained | Collect real-time runs with wall clock and separate profiles |
 | XP-02 | 41 event fixtures per build and all simulated checkpoints reconciled | Link real-time transactions to milestones and reproduce the top sources |
 | XP-03 | Compared first-clear, claim and curve scenarios. Tested 8% and 5% pilots and raised the story floor | Review real player difficulty, supply use and pacing before adopting this model |
-| XP-05 | 45 ten-minute runs at level 3, including new seed 2719. Eight paired 30-minute Mage trials | Observe new and returning players on desktop and physical touch devices. Watch for Refill discovery, especially on Mage A and C at seed 1031 |
-| DIF-03 | Hydra tested at levels 1 and 2. Castle lock checked at 59 and 60 | Check touch-only combat, every mandatory boss and escape options at recommended, lower and arrival levels |
-| XP-06 | Measured through the opening and first Crypt training loop | Chart the full campaign and 20 entrances |
+| XP-05 | 45 ten-minute runs and 36 extended runs with brewing, including fresh seed 3571 | Observe new and returning players on desktop and physical touch devices. Watch for Refill discovery, especially on Mage A and C at seed 1031 |
+| DIF-03 | All bosses isolated, six full scripted campaigns and Castle lock checked at 59 and 60 | Check touch-only combat, every mandatory boss and escape options at recommended, lower and arrival levels |
 
 [Swarm assignments](#swarm-assignments) · [Opening routes](#opening-routes) · [XP accounting](#xp-accounting) · [Tuning experiments](#tuning-experiments) · [Combat trials](#combat-trials) · [Campaign checks](#campaign-checks) · [Completion](#completion)
 
@@ -52,7 +59,6 @@ Use **one lead and three workers**. Split the investigation and test evidence. O
 | DIF-02 | DIF-01 identifies a weakness | An isolated encounter comparison with the smallest effective change |
 | XP-05 | XP-03, XP-04 and DIF-02 pass | Final combined opening matrix and human observations |
 | DIF-03 | Candidate and measured arrival levels exist | Mandatory fights verified at legal levels |
-| XP-06 | XP-05 establishes the opening | Campaign chart reconciled with DIF-03 and outstanding issues resolved |
 
 ### Coordination and handoffs
 
@@ -185,7 +191,9 @@ For Briarbrook use level 1 entry, the observed Hydra level and level 2 practice.
 | Beyond the opening | Record time to levels 5, 10, 16, 40 and 60. Flag stretches where the next reasonable activity is unclear or rewards dry up. | Adjust recommendations, progression or quest context. Recheck adjacent levels. |
 | Real play | Observe a new and returning player, including desktop and physical touch play between them. Record both active and wall time and ask what felt dangerous or repetitive. | Keep a gap open if hardware or player evidence is unavailable. Never label simulation results as human results. |
 
-- [ ] **XP-06** Plot level, XP to next threshold, elapsed time, potion use and optional clears at every district transition and all 20 dungeon entrances. Revisit the chart after [new attacks](05-weapons-attacks.md), [boss updates](06-dungeons.md) or [economy changes](07-economy.md).
+- [x] **XP-06** Plot level, XP to next threshold, elapsed time, potion use and optional clears at every district transition and all 20 dungeon entrances. Revisit the chart after [new attacks](05-weapons-attacks.md), [boss updates](06-dungeons.md) or [economy changes](07-economy.md).
+
+Verified on [862c5c2](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md) for two routes per class. The chart covers all eight district unlocks and all 20 entrances, with separate counts for distinct optional clears and repeats. See the [gap estimates and comparisons](https://github.com/JasonStarbuck110/Dawnvale/blob/862c5c217c2d606eb1d0faece34232c141ff2104159517e88f85fc573ef855ea/docs/campaign.md#where-progress-slows). This completes the measurements. Human assessment of repetition remains with XP-05.
 
 ### Road-by-road review
 
