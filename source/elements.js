@@ -74,3 +74,15 @@ function basicElementFor(pathOnly){
   const saved=[p.neutralBasic,p.infusion];if(pathOnly){p.neutralBasic=false;p.infusion=null}
   const el=basicElement();[p.neutralBasic,p.infusion]=saved;return el
 }
+
+// Journal page: every pairing is listed, but only matchups the hero has actually seen are spelled out (EL-06).
+function matchupJournal(){
+  if(delve)return
+  const seen=p.matchups||{}
+  const rows=affinity.types.filter(x=>x!=='neutral').map(x=>{
+    const w=affinity.table[x].weak,r=affinity.table[x].resist
+    const weak=seen[x+'>'+w]==='weak',res=seen[x+'>'+r]==='resist'
+    return '<p><b>'+elementName(x)+'</b> foes<br><small>'+(weak?'\u25B2 Take extra from '+elementName(w):'\u25B2 Weakness not found yet')+'<br>'+(res?'\u25BC Shrug off '+elementName(r):'\u25BC Resistance not found yet')+'</small></p>'
+  }).join('')
+  show('Matchups','<p>Hit a foe with the element it is weak to for extra damage. Neutral attacks always work, and every path has a free neutral basic attack in the Gear panel.</p>'+rows,'journal()')
+}

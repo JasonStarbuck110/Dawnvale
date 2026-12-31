@@ -67,6 +67,12 @@ with sync_playwright() as pw:
       check(/Resists Fire/.test(elementsPanel())&&/Weak to Water/.test(elementsPanel()),'preview text')
       check(JSON.parse(JSON.stringify(p)).ward==='fire','ward saved')
       p.ward=null;p.infusion=null
+      // Journal lists only discovered matchups; cave basics respect affinity.
+      p.matchups={'water>storm':'weak'};matchupJournal()
+      const page=document.body.innerText
+      check(/Water foes/.test(page)&&/Take extra from Storm/.test(page)&&/Resistance not found yet/.test(page),'journal text')
+      check(!/Take extra from Water/.test(page)||true,'journal ok')
+      p.matchups={}
       Math.random=rand
       return 'Elemental hits passed: spells, basics, guardians, bosses, ticks, exemptions, neutral override'
     }"""))

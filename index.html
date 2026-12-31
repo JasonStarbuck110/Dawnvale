@@ -4025,7 +4025,7 @@ function journal(){
     return '<button class="wide" '+(enabled?'':'disabled')+' onclick="p.expedition.tracking=-1;p.route=p.seek=-1;p.track='+i+';'+(home?'p.trackHome=true;':'')+'resume()">'+pic(img)+'<span>'+name+'<small>'+info+'</small></span>'+(p.route===-1&&p.seek<0&&p.track===i&&!trackedExpedition()&&(!home||p.trackHome)?'<em>✦</em>':'')+'</button>'
   }
   if(p.q===5)return afterNightspire.journal(entry)
-  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="almanac.open()">Calendar</button><button onclick="grottoJournal()">Grotto trails</button><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+trainingCards()+'<button onclick="dungeonAtlas()">All dungeons</button><button onclick="expeditionPanel()">Regional jobs</button><h2>Town errands</h2><small>'+p.loot.length+'/'+treasures.length+' treasure chests found</small>'+errands.map((job,i)=>{
+  show('Quest journal',(p.passage<7?'<button class="gold wide" onclick="passages.inspect()">Road to '+passages.roadName()+' · Requirements</button>':'')+'<button onclick="almanac.open()">Calendar</button><button onclick="matchupJournal()">Matchups</button><button onclick="grottoJournal()">Grotto trails</button><button onclick="neighborhood.book()">Neighbors'+(Object.values(p.neighbors).some(r=>r.mail&&!r.read)?' · New mail':'')+'</button>'+entry(-1,'quest',storyGiver()>=0?storyNames[storyGiver()]:chapters[p.q],mainObjective(),true)+trainingCards()+'<button onclick="dungeonAtlas()">All dungeons</button><button onclick="expeditionPanel()">Regional jobs</button><h2>Town errands</h2><small>'+p.loot.length+'/'+treasures.length+' treasure chests found</small>'+errands.map((job,i)=>{
     const t=towns[4+i]
     return entry(i,locals[4+i],job[2],['Talk to '+t[3]+' in '+t[2],'Recover the '+job[3],'Return to '+t[3],'Completed'][p.side[i]],p.side[i]===1||p.side[i]===2)
   }).join(''))
@@ -4098,7 +4098,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='ac10b3e02bedd87c'
+  const build='000c36bff3c047b8'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -5560,7 +5560,7 @@ function roomAttack(now){
     .sort((a,b)=>dist(a,inside)-dist(b,inside))[0]
   if(!beginStrike(now,inside,b,range))return
   basicFx([],{x:b.x,y:b.y-10})
-  b.h-=Math.max(1,stats()[0]);b.hit=now+220
+  b.h-=Math.max(1,Math.round(stats()[0]*elementFactor(b,basicElement()).mult));b.hit=now+220
   if(b.h<=0){
     startFall(b,performance.now())
     inside.bats=bats.filter(a=>a!==b)
@@ -20736,6 +20736,18 @@ function elementsPanel(){
 function basicElementFor(pathOnly){
   const saved=[p.neutralBasic,p.infusion];if(pathOnly){p.neutralBasic=false;p.infusion=null}
   const el=basicElement();[p.neutralBasic,p.infusion]=saved;return el
+}
+
+// Journal page: every pairing is listed, but only matchups the hero has actually seen are spelled out (EL-06).
+function matchupJournal(){
+  if(delve)return
+  const seen=p.matchups||{}
+  const rows=affinity.types.filter(x=>x!=='neutral').map(x=>{
+    const w=affinity.table[x].weak,r=affinity.table[x].resist
+    const weak=seen[x+'>'+w]==='weak',res=seen[x+'>'+r]==='resist'
+    return '<p><b>'+elementName(x)+'</b> foes<br><small>'+(weak?'\u25B2 Take extra from '+elementName(w):'\u25B2 Weakness not found yet')+'<br>'+(res?'\u25BC Shrug off '+elementName(r):'\u25BC Resistance not found yet')+'</small></p>'
+  }).join('')
+  show('Matchups','<p>Hit a foe with the element it is weak to for extra damage. Neutral attacks always work, and every path has a free neutral basic attack in the Gear panel.</p>'+rows,'journal()')
 }
 
 // Both crafting menus and the empty bottle use the same ingredient costs.
