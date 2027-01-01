@@ -1,5 +1,6 @@
 # After Nightspire
 
+- Two more named weapons: the **Ferryman's Saber** (Swordsman, from Saltwind Grotto salvage) sweeps out and back for 120% but only hits what is in front of you, and the **Willow Bow** (Archer, from Briarbrook Sewers salvage) shoots faster but loses power past 40% of its reach.
 - The **Reed Rod** (Mage): forge it in Weapon styles from Briarbrook Sewers salvage. It replaces your style with a quicker, lighter bolt that skips to a second nearby foe for half damage. Spells deal 10% less while it is equipped.
 - Mail carts now cross the old ward after victory. Look for parcels, fresh bread and roses, then ask two families about the blue post.
 - The victory journal groups unpaid rewards by contact and guides you to missing treasure, guardians, wards, landmarks and dungeons. Open the workshop to see your remaining recipes.

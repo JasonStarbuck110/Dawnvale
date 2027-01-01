@@ -4098,7 +4098,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='638e50b559049659'
+  const build='89ae8b9799c1bb39'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -9885,6 +9885,7 @@ function applyBurn(enemy,value,ticks,wait){
   enemy.dot={stacks:1,poison:false,wait,ticks,value}
 }
 function combatHits(list){
+  list=namedFilter(list);if(!list.length)return []
   const id=pathId(),tier=attackTier(),first=list[0]
   const gap=Math.max(0,(delve?delve.d.level:first.level)-p.l)
   const strength=Math.max(1,Math.round(stats()[0]/(1+.10*gap)))
@@ -9911,7 +9912,7 @@ function combatHits(list){
     if(id===1||id===8&&tier>=2)enemy.slow=1.5+tier*.25
     if(id===2)enemy.shock=1.6+tier*.5
     if(id===3&&enemy.role!==3)enemy.stun=Math.max(enemy.stun||0,.45+.2*tier)
-    return [enemy,Math.max(1,Math.round(damage*ef.mult*(n&&id!==7?(named?.skip?named.skip.share:.73):1))),ef.mark]
+    return [enemy,Math.max(1,Math.round(damage*ef.mult*namedScale(enemy)*(n&&id!==7?(named?.skip?named.skip.share:.73):1))),ef.mark]
   })
 }
 function restore(n){p.hp=Math.min(stats()[1],p.hp+n)}
@@ -13020,7 +13021,7 @@ const weaponArt=(()=>{
     ['#ffffff','#ffde71','#d57830','#51f6ff']
   ]
   // Distances along the weapon, in sprite pixels, from grip to tip.
-  const bladeLength=[12,16,13],shaftLength=[10,11,7,12],bowSpan=[8,11,6]
+  const bladeLength=[12,16,13,14],shaftLength=[10,11,7,12],bowSpan=[8,11,6,9]
   function paint(g,cls,form,tier,x,y,dx,dy,stage=-1){
     const [light,mid,dark,jewel]=palettes[tier]
     const n=Math.hypot(dx,dy),a=dx/n,b=dy/n
@@ -13037,13 +13038,14 @@ const weaponArt=(()=>{
     }
     let tip
     if(cls===1){
-      const length=bladeLength[form],heavy=form===1,thin=form===2
+      const length=bladeLength[form],heavy=form===1,thin=form===2,saber=form===3
       tip=pos(length,0)
       stroke('#8f4735',-3,0,3,0)
       dot(gold,-3,0)
+      if(saber){dot('#3b7fa8',-2,0);dot('#3b7fa8',0,0);dot('#d8b868',1,0)}
       // Sample the blade in screen space to keep diagonal edges solid.
-      const half=heavy?2.35:thin ? .66 : 1.36
-      const metal=tier?[light,mid,dark]:['#fffbe1','#bbcfdf','#7786aa']
+      const half=heavy?2.35:thin ? .66 : saber?1.05:1.36
+      const metal=saber?['#eafcff','#8fd0d6','#3f7f8f']:tier?[light,mid,dark]:['#fffbe1','#bbcfdf','#7786aa']
       for(let i=-length;i<=length;i++)for(let j=-length;j<=length;j++){
         const u=i*a+j*b,v=-i*b+j*a
         if(u<2.5||u>length+.4||Math.abs(v)>Math.min(half,.48+(length-u)*.63))continue
@@ -13100,7 +13102,8 @@ const weaponArt=(()=>{
         if(ember||wand)dot(jewel,len-4,0)
       }
     }else{
-      const long=form===1,short=form===2,pulled=stage===1
+      const long=form===1,short=form===2,willow=form===3,pulled=stage===1
+      const [bd,bm,bl]=willow?['#3d5a2a','#6f9c45','#b5de7c']:[dark,mid,light]
       const span=bowSpan[form]-(pulled?1:0)
       const bend=(long?5:short?2:3)+(pulled?2:0)
       const recurve=!form?2:0
@@ -13109,10 +13112,11 @@ const weaponArt=(()=>{
       for(const s of [-1,1]){
         const limb=s*(span-2)
         stroke('#fff0ba',string,0,-bend+recurve,s*span)
-        stroke(dark,0,0,-1,s*3)
-        stroke(mid,-1,s*3,-bend,limb)
-        stroke(light,0,s*2,1-bend,limb)
-        stroke(mid,-bend,limb,-bend+recurve,s*span)
+        stroke(bd,0,0,-1,s*3)
+        stroke(bm,-1,s*3,-bend,limb)
+        stroke(bl,0,s*2,1-bend,limb)
+        stroke(bm,-bend,limb,-bend+recurve,s*span)
+        if(willow)dot('#dff5a0',-bend,limb>>1)
         dot(gold,-bend+recurve,s*span)
         if(tier>=2)dot(jewel,0,s*3)
         if([3,6,8,9,12].includes(tier))stroke(light,-1,s*3,1,s*5)
@@ -20772,7 +20776,48 @@ const namedWeapons={
     skip:{share:.5,field:150,delve:48},
     // Early guaranteed recipe: Briarbrook Sewers salvage (dungeon 0), no random gate and no level gate.
     cost:{dungeon:0,mat0:3,mat1:3,gold:10}
+  },
+  ferry:{
+    cls:1,name:"Ferryman's Saber",art:3,
+    desc:'A narrow sweep out and back for 120% damage, forward only. Nothing behind you is hit, so footwork matters.',
+    style:["Ferryman's Saber",'',.9,1,14],
+    cone:{min:.64,ret:1.2},
+    // Saltwind Grotto salvage (dungeon 6): guaranteed recipe, no random gate.
+    cost:{dungeon:6,mat0:3,mat1:3,gold:10}
+  },
+  willow:{
+    cls:2,name:'Willow Bow',art:3,
+    desc:'Fast arrows at full power up close. Past 40% of your reach they fade to 60% at the limit.',
+    style:['Willow Bow','',1,.85,0],
+    fade:{from:.4,min:.6},
+    cost:{dungeon:0,mat0:3,mat1:3,gold:10}
   }
+}
+// Where an attack starts: the hero in the field, the run position in a dungeon.
+const attackOrigin=()=>delve?delve.run:p
+// Forward unit vector from the facing flags the movement code keeps.
+function facingVector(){
+  if(typeof backFacing!=='undefined'&&backFacing)return[0,-1]
+  if(typeof sideFacing!=='undefined'&&sideFacing)return[left?-1:1,0]
+  return[0,1]
+}
+// Weapons with a forward cone drop everything outside it, so a swing at nothing in front simply misses.
+function namedFilter(list){
+  const w=namedWeapon()
+  if(!w||!w.cone)return list
+  const o=attackOrigin(),[fx,fy]=facingVector()
+  return list.filter(e=>{const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy)||1;return(dx*fx+dy*fy)/d>=w.cone.min})
+}
+// Per-target damage scale: a returning sweep adds its second pass; a fading arrow loses power with distance.
+function namedScale(e){
+  const w=namedWeapon()
+  if(!w)return 1
+  if(w.cone)return w.cone.ret
+  if(w.fade){
+    const o=attackOrigin(),span=delve?reach()/tileUnit:reach(),t=Math.min(1,Math.max(0,(dist(o,e)/span-w.fade.from)/(1-w.fade.from)))
+    return 1-(1-w.fade.min)*t
+  }
+  return 1
 }
 function namedWeapon(){
   const w=p&&p.weapon&&namedWeapons[p.weapon]

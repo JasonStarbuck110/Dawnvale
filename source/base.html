@@ -9688,6 +9688,7 @@ function applyBurn(enemy,value,ticks,wait){
   enemy.dot={stacks:1,poison:false,wait,ticks,value}
 }
 function combatHits(list){
+  list=namedFilter(list);if(!list.length)return []
   const id=pathId(),tier=attackTier(),first=list[0]
   const gap=Math.max(0,(delve?delve.d.level:first.level)-p.l)
   const strength=Math.max(1,Math.round(stats()[0]/(1+.10*gap)))
@@ -9713,7 +9714,7 @@ function combatHits(list){
     }
     if(id===1||id===8&&tier>=2)enemy.slow=1.5+tier*.25
     if(id===3&&enemy.role!==3)enemy.stun=.10+.045*tier
-    return [enemy,Math.max(1,Math.round(damage*ef.mult*(n&&id!==7?(named?.skip?named.skip.share:.73):1))),ef.mark]
+    return [enemy,Math.max(1,Math.round(damage*ef.mult*namedScale(enemy)*(n&&id!==7?(named?.skip?named.skip.share:.73):1))),ef.mark]
   })
 }
 function restore(n){p.hp=Math.min(stats()[1],p.hp+n)}

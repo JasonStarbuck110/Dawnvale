@@ -18,7 +18,7 @@ const weaponArt=(()=>{
     ['#ffffff','#ffde71','#d57830','#51f6ff']
   ]
   // Distances along the weapon, in sprite pixels, from grip to tip.
-  const bladeLength=[12,16,13],shaftLength=[10,11,7,12],bowSpan=[8,11,6]
+  const bladeLength=[12,16,13,14],shaftLength=[10,11,7,12],bowSpan=[8,11,6,9]
   function paint(g,cls,form,tier,x,y,dx,dy,stage=-1){
     const [light,mid,dark,jewel]=palettes[tier]
     const n=Math.hypot(dx,dy),a=dx/n,b=dy/n
@@ -35,13 +35,14 @@ const weaponArt=(()=>{
     }
     let tip
     if(cls===1){
-      const length=bladeLength[form],heavy=form===1,thin=form===2
+      const length=bladeLength[form],heavy=form===1,thin=form===2,saber=form===3
       tip=pos(length,0)
       stroke('#8f4735',-3,0,3,0)
       dot(gold,-3,0)
+      if(saber){dot('#3b7fa8',-2,0);dot('#3b7fa8',0,0);dot('#d8b868',1,0)}
       // Sample the blade in screen space to keep diagonal edges solid.
-      const half=heavy?2.35:thin ? .66 : 1.36
-      const metal=tier?[light,mid,dark]:['#fffbe1','#bbcfdf','#7786aa']
+      const half=heavy?2.35:thin ? .66 : saber?1.05:1.36
+      const metal=saber?['#eafcff','#8fd0d6','#3f7f8f']:tier?[light,mid,dark]:['#fffbe1','#bbcfdf','#7786aa']
       for(let i=-length;i<=length;i++)for(let j=-length;j<=length;j++){
         const u=i*a+j*b,v=-i*b+j*a
         if(u<2.5||u>length+.4||Math.abs(v)>Math.min(half,.48+(length-u)*.63))continue
@@ -98,7 +99,8 @@ const weaponArt=(()=>{
         if(ember||wand)dot(jewel,len-4,0)
       }
     }else{
-      const long=form===1,short=form===2,pulled=stage===1
+      const long=form===1,short=form===2,willow=form===3,pulled=stage===1
+      const [bd,bm,bl]=willow?['#3d5a2a','#6f9c45','#b5de7c']:[dark,mid,light]
       const span=bowSpan[form]-(pulled?1:0)
       const bend=(long?5:short?2:3)+(pulled?2:0)
       const recurve=!form?2:0
@@ -107,10 +109,11 @@ const weaponArt=(()=>{
       for(const s of [-1,1]){
         const limb=s*(span-2)
         stroke('#fff0ba',string,0,-bend+recurve,s*span)
-        stroke(dark,0,0,-1,s*3)
-        stroke(mid,-1,s*3,-bend,limb)
-        stroke(light,0,s*2,1-bend,limb)
-        stroke(mid,-bend,limb,-bend+recurve,s*span)
+        stroke(bd,0,0,-1,s*3)
+        stroke(bm,-1,s*3,-bend,limb)
+        stroke(bl,0,s*2,1-bend,limb)
+        stroke(bm,-bend,limb,-bend+recurve,s*span)
+        if(willow)dot('#dff5a0',-bend,limb>>1)
         dot(gold,-bend+recurve,s*span)
         if(tier>=2)dot(jewel,0,s*3)
         if([3,6,8,9,12].includes(tier))stroke(light,-1,s*3,1,s*5)

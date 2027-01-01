@@ -47,4 +47,12 @@ Without a path, Swordsman hits up to 8 targets and Mage and Archer hit 1. The 4-
 
 Mage only, forged from Briarbrook Sewers salvage (3 of each everyday material and 10 gold, no level gate or random roll) in the Weapon styles panel. It replaces the equipped style: power ×0.9, attack delay ×0.9, reach unchanged. Each basic attack also hits a second foe within 150 px (48 units in dungeons) for 50% damage, instead of the usual 73%. Estimated 30 s: 1 target about 190 per second at equal power (parity with the standard staff); 2 targets about 285. Spells lose 10% damage because the weapon's power applies to them too. Stored in `p.weapon` and `p.namedWeapons`, so old saves and `p.form` are untouched. `tests/named-weapons.py` covers forging, replace-not-stack, skip range, class lock, saving and the panel.
 
-ARM-03 is not complete: the Swordsman and Archer weapons, in-hand review in all directions and movement frames, and cave-room behavior (which ignores forms) remain.
+ARM-03 is not complete: in-hand review in all directions and movement frames, and cave-room behavior (which ignores forms) remain.
+
+## Ferryman's Saber and Willow Bow (built)
+
+- **Ferryman's Saber** (Swordsman): forged from Saltwind Grotto salvage. Replaces the style with power ×0.9, normal speed, +14 reach. A swing hits only foes in a forward cone (about ±50°) for 120% damage, as a sweep out and back. Nothing behind or beside you is hit, and a swing at nothing behind misses. Estimated about 267 per second against one target at equal power (near the Rapier), and fewer targets than the balanced blade because of the cone.
+- **Willow Bow** (Archer): forged from Briarbrook Sewers salvage. Replaces the style with power ×1.0, attack delay ×0.85, reach unchanged. Full power up to 40% of reach, fading to 60% at the limit. Estimated about 310 per second close up and about 185 at maximum range, against 263 for the recurve.
+- Both use the same forge rule as the Reed Rod: 3 of each everyday salvage material and 10 gold, no level gate or random roll. Tests in `tests/named-weapons.py`.
+
+One named weapon per class is now built. Still to do for ARM-03: in-hand review in all directions and movement frames, cave rooms, and the remaining six weapons.

@@ -50,6 +50,39 @@ with sync_playwright() as pw:
       Math.random=rand
       return 'Reed Rod passed: forge, replace-not-stack, skip, class lock, save and panel'
     }"""))
+    print(page.evaluate("""()=>{
+      const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+      const rand=Math.random;Math.random=()=>.5
+      const foe=(o={})=>({x:p.x,y:p.y,h:1e6,max:1e6,level:1,kind:'wolf',...o})
+      const stock=(d,n=3)=>{p.relics??={items:{},worn:[-1,-1],latest:-1};p.relics.items[d]={stock:[n,n,0,0],rank:[0,0],radiant:false}}
+      // Ferryman's Saber (Swordsman): forward cone, 120% out and back, forged from Saltwind salvage.
+      begin(1);resume();p.path=-1;p.weapon=null;p.form=0;p.gold=50
+      sideFacing=false;backFacing=false
+      const base=stats()[0],d0=attackDelay(),r0=reach()
+      const plain=combatHits([foe({y:p.y+40})])[0][1]
+      stock(6);equipNamedWeapon('ferry');check(p.weapon==='ferry'&&p.namedWeapons.includes('ferry'),'forged saber')
+      check(stats()[0]===Math.round(base*.9),'saber power');check(attackDelay()===d0,'saber delay');check(reach()===r0+14,'saber reach')
+      const front=foe({y:p.y+40}),back=foe({y:p.y-40}),side=foe({x:p.x+60})
+      const hits=combatHits([front,back,side]);check(hits.length===1&&hits[0][0]===front,'cone keeps only what is in front '+hits.length)
+      check(Math.abs(hits[0][1]/plain-1.08)<.06,'saber damage ratio '+hits[0][1]+'/'+plain)
+      check(combatHits([back]).length===0,'swing at nothing behind misses')
+      sideFacing=true;left=false;check(combatHits([side]).length===1&&combatHits([front]).length===0,'facing right')
+      sideFacing=false
+      // Willow Bow (Archer): full power close, fading to 60% at the limit; forged from Briarbrook salvage.
+      begin(2);resume();p.path=-1;p.weapon=null;p.form=0;p.gold=50
+      const a0=attackDelay(),rr=reach(),pw=stats()[0]
+      stock(0);equipNamedWeapon('willow');check(p.weapon==='willow','forged bow')
+      check(stats()[0]===pw&&attackDelay()===Math.round(a0*.85)&&reach()===rr,'willow stats')
+      const near=combatHits([foe({x:p.x+rr*.2})])[0][1],mid=combatHits([foe({x:p.x+rr*.7})])[0][1],far=combatHits([foe({x:p.x+rr*.99})])[0][1]
+      check(near>mid&&mid>far,'fade with range '+near+' '+mid+' '+far);check(Math.abs(far/near-.6)<.12,'60% at the limit '+far/near)
+      const within=combatHits([foe({x:p.x+rr*.4})])[0][1];check(within===near,'no fade inside 40%')
+      // A weapon only works for its own class and switching style clears it.
+      begin(0);resume();check(weaponStyle()===null,'no carry-over between heroes')
+      // Art for both new weapons renders.
+      check(weaponArt.sprite(1,3,0).width===28&&weaponArt.sprite(2,3,0).width===28,'art')
+      Math.random=rand
+      return 'Saber and Willow Bow passed: cone, out-and-back, fade, forge, class lock and art'
+    }"""))
     page.wait_for_timeout(300);page.screenshot(path='/tmp/reed-panel.png')
     print('errors',len(errors),errors[:1])
     browser.close()

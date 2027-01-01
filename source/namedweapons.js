@@ -8,7 +8,48 @@ const namedWeapons={
     skip:{share:.5,field:150,delve:48},
     // Early guaranteed recipe: Briarbrook Sewers salvage (dungeon 0), no random gate and no level gate.
     cost:{dungeon:0,mat0:3,mat1:3,gold:10}
+  },
+  ferry:{
+    cls:1,name:"Ferryman's Saber",art:3,
+    desc:'A narrow sweep out and back for 120% damage, forward only. Nothing behind you is hit, so footwork matters.',
+    style:["Ferryman's Saber",'',.9,1,14],
+    cone:{min:.64,ret:1.2},
+    // Saltwind Grotto salvage (dungeon 6): guaranteed recipe, no random gate.
+    cost:{dungeon:6,mat0:3,mat1:3,gold:10}
+  },
+  willow:{
+    cls:2,name:'Willow Bow',art:3,
+    desc:'Fast arrows at full power up close. Past 40% of your reach they fade to 60% at the limit.',
+    style:['Willow Bow','',1,.85,0],
+    fade:{from:.4,min:.6},
+    cost:{dungeon:0,mat0:3,mat1:3,gold:10}
   }
+}
+// Where an attack starts: the hero in the field, the run position in a dungeon.
+const attackOrigin=()=>delve?delve.run:p
+// Forward unit vector from the facing flags the movement code keeps.
+function facingVector(){
+  if(typeof backFacing!=='undefined'&&backFacing)return[0,-1]
+  if(typeof sideFacing!=='undefined'&&sideFacing)return[left?-1:1,0]
+  return[0,1]
+}
+// Weapons with a forward cone drop everything outside it, so a swing at nothing in front simply misses.
+function namedFilter(list){
+  const w=namedWeapon()
+  if(!w||!w.cone)return list
+  const o=attackOrigin(),[fx,fy]=facingVector()
+  return list.filter(e=>{const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy)||1;return(dx*fx+dy*fy)/d>=w.cone.min})
+}
+// Per-target damage scale: a returning sweep adds its second pass; a fading arrow loses power with distance.
+function namedScale(e){
+  const w=namedWeapon()
+  if(!w)return 1
+  if(w.cone)return w.cone.ret
+  if(w.fade){
+    const o=attackOrigin(),span=delve?reach()/tileUnit:reach(),t=Math.min(1,Math.max(0,(dist(o,e)/span-w.fade.from)/(1-w.fade.from)))
+    return 1-(1-w.fade.min)*t
+  }
+  return 1
 }
 function namedWeapon(){
   const w=p&&p.weapon&&namedWeapons[p.weapon]
