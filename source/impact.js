@@ -221,7 +221,7 @@ function drawFall(f,now){
     ctx.globalAlpha=alpha*(1-progress**2)
     const x=-Math.round(width/2)
     ctx.drawImage(img,x,-height,width,height)
-    const flash=boss ? .48+.43*Math.cos(t*34):Math.max(0,1-t*5)
+    const flash=comfort.dim ? .32 : boss ? .48+.43*Math.cos(t*34):Math.max(0,1-t*5)
     ctx.globalAlpha*=flash
     ctx.drawImage(whiteMask(img),x,-height,width,height)
     ctx.restore()

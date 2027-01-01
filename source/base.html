@@ -1231,7 +1231,7 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
   </svg>
 </button>
 <button id="updateGame" hidden>Load game update</button>
-<div id="titleControls">Loading Dawnvale…</div></div>
+<div class="save-tools"><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button></div><div id="titleControls">Loading Dawnvale…</div></div>
 <dialog id="mixer" aria-labelledby="soundHeading">
   <h2 id="soundHeading">Sound</h2>
   <div id="jukebox">
@@ -2879,10 +2879,10 @@ function faceVector(x,y){
 function readSave(slot=key){try{return JSON.parse(localStorage.getItem(slot))}catch{return null}}
 function save(){
   if(!p)return
-  try{localStorage.setItem(key,JSON.stringify(p));saveFailed=false}catch{saveFailed=true}
+  try{saveBook.write();saveFailed=false}catch{if(!saveFailed)note('Save paused · Export from Menu');saveFailed=true}
 }
-function begin(i){
-  start({version:2,land:1,passage:0,path:-1,i,x:towns[0][0],y:towns[0][1]+108,hp:50,gold:8,pots:3,l:1,xp:0,pts:0,sp:0,s:[0,0,0],skills:[0,0,0,0],gear:[0,0],q:0,k:0,visited:[0]})
+function begin(i,plus=null){
+  start({...(plus||{}),version:2,land:1,passage:0,path:-1,i,x:towns[0][0],y:towns[0][1]+108,hp:50,gold:8,pots:3,l:1,xp:0,pts:0,sp:0,s:[0,0,0],skills:[0,0,0,0],gear:[0,0],q:0,k:0,visited:[0]})
   show('A letter at sunrise',pic(heroNames[i],'portrait')+'<p>For thirteen years your world has been the orchards of Briarbrook. This morning, a golden sun appeared on your palm.</p><p>Father is waiting by the well.</p><small>'+controls()+'</small><p><button class="gold" onclick="tutorialStart()">Set out</button></p>','')
 }
 function start(data){
@@ -3059,7 +3059,7 @@ function interaction(){
   if(site)return [site.verb,site]
   if(friend)return ['Chat',friend]
   const pet=neighborhood.animal()
-  return pet?['Pet',pet]:null
+  return pet?['Pet',pet]:homestead.canFish()?['Fish']:null
 }
 function interact(){
   if(downed)return
@@ -3076,6 +3076,7 @@ function interact(){
   if(verb==='Tunnel')return travelTunnel(i,false)
   if(verb==='Explore')return enterCave(i)
   if(verb==='Trade')return shop(i)
+  if(verb==='Fish')return homestead.cast()
   if(verb==='Camp')return campPanel(i)
   if(verb==='Dungeon')return gatePanel(i)
   if(verb==='Enter')return enterRoom(i)
@@ -3258,9 +3259,9 @@ function frame(t){
       if(!downed)almanac.tick(dt)
       update(t,dt)
     }
-    draw(t)
+    if(comfort.paint(t))draw(t)
   }
-  if(!p&&overlay.hidden)animateTitle(t)
+  if(!p&&overlay.hidden&&comfort.paint(t))animateTitle(t)
   if(stories.active())stories.draw(t)
   sound.update(t)
   if(!downed)tutorialTick()
@@ -3352,6 +3353,7 @@ function alertIcon(x,y,now,text='!'){
 }
 function scenery(item,now){
   let {img,x,y,h,flip}=item
+  if(item.camp!=null&&homestead.settled(item.camp))img='village'+item.camp
   const width=h*art[img].width/art[img].height
   const building=['cottage','inn','shopfront','lodge','keep','mill','hut','shrine','palace','wall','tower'].includes(img)
   const gap=projectedY(x,y)-projectedY(p.x,p.y)
@@ -3376,7 +3378,7 @@ function scenery(item,now){
   }
   if(item.rosehaven&&p.q===4&&!p.shrineFlame){
     // The tower's shadow falls only on Rosehaven's fountain.
-    const time=matchMedia('(prefers-reduced-motion: reduce)').matches?0:now
+    const time=comfort.motion.matches?0:now
     ellipse(x,y-h*.25,h*.46,h*.13,'#311454d6')
     glow(x,y-h*.62,h*.65,'#5d1e93df')
     stampImage('demon',x,y-h*.47+Math.sin(time/450)*3,h*.49)
@@ -3398,8 +3400,8 @@ function drawCharacter(o,now){
     }else{
       groundShadow(x,y,35)
     }
-    if(now<hurt)glow(x,y-33,74,'#ff3735cc')
-    if(now<strikeUntil)glow(x,y-28,70,['#8aa6ffb0','#fff9bbcc','#bbff77cc'][p.i])
+    if(!comfort.dim&&now<hurt)glow(x,y-33,74,'#ff3735cc')
+    if(!comfort.dim&&now<strikeUntil)glow(x,y-28,70,['#8aa6ffb0','#fff9bbcc','#bbff77cc'][p.i])
     const height=overhead?24*tileUnit:96
     travelHero(now,x,y,height,bob)
   }else if(o.merchant){
@@ -3725,9 +3727,9 @@ function note(s){
 }
 // Keep both old storage keys. When two heroes exist, choose before writing either one.
 function continueAdventure(){
-  if(!readSave(mainSlot)||!readSave(trailSlot))return start(readSave())
+  if(!saveBook.read(mainSlot)||!saveBook.read(trailSlot))return saveBook.load(Number(key===trailSlot))
   const choices=[mainSlot,trailSlot].map((slot,i)=>{
-    const hero=readSave(slot)
+    const hero=saveBook.read(slot)
     return '<button class="wide" onclick="loadHero('+i+')">'+pic(heroNames[hero.i])+
       '<span>'+classes[hero.i]+' · Lv '+Number(hero.l)+'<small>'+
       (i?'Exploration':'Storm &amp; Wilds')+' save · '+(hero.loot?.length||0)+' chests</small></span></button>'
@@ -3735,8 +3737,7 @@ function continueAdventure(){
   show('Choose your hero',choices.join('')+'<small>Both heroes can explore all of Dawnvale. Each saves separately.</small>','window.title()')
 }
 function loadHero(i){
-  key=i?trailSlot:mainSlot
-  start(readSave())
+  saveBook.load(i)
 }
 function title(){
   stories.close()
@@ -3746,8 +3747,8 @@ function title(){
   hud.inert=cover.inert=false
   p=null;hud.hidden=overlay.hidden=true;cover.hidden=false
   sound.startTitle()
-  if(!readSave(key)&&readSave(trailSlot))key=trailSlot
-  titleControls.innerHTML=readSave()?'<button class="gold" aria-label="Continue" onclick="continueAdventure()">Continue</button><button onclick="choose()">New adventure</button>':'<button class="gold" aria-label="Begin adventure" onclick="choose()">Begin adventure</button>'
+  saveBook.remember()
+  titleControls.innerHTML=saveBook.read(key)?'<button class="gold" aria-label="Continue" onclick="continueAdventure()">Continue</button><button onclick="choose()">New adventure</button>':'<button class="gold" aria-label="Begin adventure" onclick="choose()">Begin adventure</button>'
 }
 function show(name,content,back='resume()'){
   stories.close()
@@ -3766,8 +3767,8 @@ function resume(){
 }
 function choose(){
   show('Choose your path','<div id="paths">'+classes.map((v,i)=>{
-    return '<button style="--glow:'+['#425d96','#b55238','#348063'][i]+'" onclick="begin('+i+')">'+pic(heroNames[i])+'<b>'+v+'</b><small>'+['Magic Bolt · Cast from afar','Slash · Sweep through foes','Shot · Strike from afar'][i]+'</small></button>'
-  }).join('')+'</div>'+(readSave()?'<small>Choosing a new hero replaces your '+(key===trailSlot?'Exploration':'Storm &amp; Wilds')+' save.</small>':''),'window.title()')
+    return '<button style="--glow:'+['#425d96','#b55238','#348063'][i]+'" onclick="saveBook.create('+i+')">'+pic(heroNames[i])+'<b>'+v+'</b><small>'+['Magic Bolt · Cast from afar','Slash · Sweep through foes','Shot · Strike from afar'][i]+'</small></button>'
+  }).join('')+'</div>'+(readSave()?'<small>Choose a save slot after selecting your class.</small>':''),'window.title()')
   panel.className='classes'
   panel.querySelectorAll('#paths button').forEach((btn,i)=>btn.style.setProperty('--vista','url("'+art[['winter','valley','woods'][i]].src+'")'))
 }
@@ -3784,7 +3785,7 @@ function pause(){
   </fieldset>`
   const village=inside?-1:currentDistrict(p)
   const guide=village<0||village===3?'':'<p><button class="gold" onclick="townMap('+village+')">Town map</button></p>'
-  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>' +'<button onclick="almanac.open()">Calendar</button>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Browser storage unavailable. This adventure is temporary.':'Progress saves automatically in this browser.')+'</small><p><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></p>')
+  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>' +'<button onclick="almanac.open()">Calendar</button><button onclick="homestead.journal()">Life on the road</button>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Save paused. Check other tabs or storage space. Export your hero from Saves.':'Progress saves automatically in this browser.')+'</small><p><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button><button onclick="sound.open()">Sound</button><button onclick="saveBook.leave()">Title screen</button></p>')
 }
 function wallet(){
   return '<div class="wallet">'+pic('coin')+'<b>'+p.gold+' gold</b>　'+pic('potion')+p.pots+'/'+POTION_CAP+' potions</div>'
@@ -3886,7 +3887,7 @@ function refreshHUD(){
   almanac.hud()
   $('leaveRoom').hidden=!inside
   talk.hidden=!a||a[0]==='Leave'
-  talk.setAttribute('aria-label',a?.[0]||'Talk')
+  if(talk.getAttribute('aria-label')!==(a?.[0]||'Talk'))talk.setAttribute('aria-label',a?.[0]||'Talk')
   if(a)$text('talk',a[0]==='Chat'?'Chat · '+a[1].name:a[0]==='Talk'?'Talk · '+towns[a[1]][3]:a[0]==='Enter'?'Enter · '+homeNames[a[1].kind]:a[0])
   $text('task',objective())
   $text('hpTxt',p.hp+' / '+max)
@@ -5287,7 +5288,7 @@ function useRoom(){
   const line=inside.line||neighborhood.hearth(i,kind)||tales[kind]?.[i]||stories[kind]||'Warm yourself by the hearth. The road can wait.'
   const rest=kind==='inn'
   if(rest){p.hp=stats()[1];save()}
-  show(roomHosts[kind][1],'<img alt="" class="portrait" src="'+inside.host.toDataURL()+'"><p>'+line+'</p>'+(rest?'<small>Health restored</small>':''))
+  show(roomHosts[kind][1],'<img alt="" class="portrait" src="'+inside.host.toDataURL()+'"><p>'+line+'</p>'+(rest?'<small>Health restored</small>':'')+(homestead.cottage()?'<button onclick="homestead.home()">Furnish cottage</button>':''))
 }
 
 // Rendering and taps use a common transform. Round only the final positions
@@ -5482,6 +5483,7 @@ function drawRoom(now){
   ctx.setTransform(1,0,0,1,ox,oy);ctx.globalAlpha=1
   ctx.drawImage(inside.mat,-ox,-oy)
   ctx.drawImage(background,0,0)
+  homestead.decorate()
   if(kind==='grotto'){
     drawCaveChest(now);drawSeal(now)
     for(const bag of groundLoot())drawDrop(bag,now)
@@ -6196,7 +6198,7 @@ function gatePanel(id){
   const advice=id===19&&p.l>=60&&p.q>=4&&(p.gear.some(t=>t<6)||p.pots<3)?
     '<p>Pack at least 3 potions. Try a Frost weapon and vest or better, and assign your later skills.</p><button onclick="inventory(\'craft\')">Craft gear</button>':''
   show(d.name,'<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+'</b><br>Boss Lv '+(d.level+(id===19?5:3))+' · Recommended Lv '+d.level+'<br><small>'+flags.join(' · ')+'</small></div></div>'+
-    '<p>'+depthLore[id]+'</p>'+advice+dungeonTraits.guide(d)+'<small>Defeat the sigil keepers to open the boss door. Each visit restores the monsters and treasure.</small><p>'+enter+
+    homestead.gate(id)+'<p>'+depthLore[id]+'</p>'+advice+dungeonTraits.guide(d)+'<small>Defeat the sigil keepers to open the boss door. Each visit restores the monsters and treasure.</small><p>'+enter+
     '<button onclick="lootPanel(dungeons['+id+'],\'gatePanel('+id+')\')">Loot table</button></p><small>'+p.clears[id]+' clears · Your level '+p.l+(p.clears[id]&&p.l>d.level?'<br>Reduced XP at your level · Full loot':'')+'</small>')
   if(id===19&&p.q===4&&p.l>=60&&!p.towerVisit){
     p.towerVisit=true
@@ -8618,13 +8620,13 @@ function newFoe(d,role,x,y){
   const level=d.level
   const bossScale=d.id===19?2.35:d.theme==='sewer'?1.45:1
   const hp=[22+level*15,18+level*13,35+level*32,95+level*78][role]*(1+level/62)*(role===3?bossScale:1)
-  const h=Math.round(hp*enemyScale*(level<10?.88:1))
+  const h=Math.round(hp*(p?.cycle?1.25:1)*enemyScale*(level<10?.88:1))
   return {x,y,role,level:level+(role===3?(d.id===19?5:3):role),h,max:h,turn:0}
 }
-function generateRun(d){
+function generateRun(d,layout=null,fixed=false){
   const seed=Math.floor(Math.random()*0xfffffff),rand=randomStream(seed)
   const rooms=[],byCell={}
-  const plan=plans[d.id]
+  const plan=layout||plans[d.id]
   const flip=p.visits[d.id]%2===1
   for(let gy=0;gy<plan.length;gy++){
     const row=flip?[...plan[gy]].reverse().join(''):plan[gy]
@@ -8642,17 +8644,17 @@ function generateRun(d){
     const neighbor=byCell[(r.gx+a)+','+(r.gy+b)]
     if(neighbor!=null)r.exits[dir]=neighbor
   }
-  varyPassages(rooms,rand)
+  if(!fixed)varyPassages(rooms,rand)
   furnishRooms(d,rooms,rand)
   return {id:d.id,seed,rooms,current:rooms.findIndex(r=>r.tag==='S'),x:160,y:170,kills:0,found:0,keys:0,xp:0,done:false,recent:[]}
 }
-function startRun(id){
+function startRun(id,echo=false){
   if(!p||!dungeons[id]||dungeonLock(dungeons[id]))return
   if(!delve&&nearestGate()?.id!==id||delve&&(!delve.run.done||delve.d.id!==id))return
   const d=dungeons[id]
   Object.assign(p,gateStep(d))
   if(p.seek===id)p.seek=-1
-  p.run=generateRun(d)
+  p.run=echo?homestead.trial(d):generateRun(d)
   p.visits[id]++
   prepareRoom()
   resume()
@@ -8661,7 +8663,7 @@ function prepareRoom(keepStick=false){
   const run=p.run,room=run.rooms[run.current]
   // A save made before the expansion keeps its original map and counts.
   const d=run.cave!=null?keeperData(grottos[run.cave]):{
-    ...dungeons[run.id],chests:run.rooms.filter(r=>r.tag==='T').length,
+    ...(run.echo?homestead.trialData(dungeons[run.id]):dungeons[run.id]),chests:run.rooms.filter(r=>r.tag==='T').length,
     sigils:run.rooms.filter(r=>r.tag==='R').length
   }
   const boxes=roomBoxes(room)
@@ -8713,6 +8715,7 @@ function passageLock(dir){
   const {room,run,d}=delve
   if(sealedHall(room))return 'Light both braziers'
   if(living(room).length)return 'Defeat the remaining enemies'
+  if(run.echo&&run.rooms[room.exits[dir]]?.kind==='boss'&&run.found<d.chests)return 'Open both Echo vaults'
   if(run.rooms[room.exits[dir]]?.kind==='boss'&&run.keys<d.sigils)return 'Find the sigils · '+run.keys+'/'+d.sigils
   return ''
 }
@@ -8765,6 +8768,7 @@ function useRun(){
     sound.fx('chest')
     room.used=true;run.found++
     const pack=rollLoot(d,4),drops=takeRelics(pack.relic)
+    if(run.echo){p.bag.stock[5]++;drops.push('Dawn crystal')}
     if(pack.gold){p.gold+=pack.gold;drops.push(pack.gold+' gold')}
     if(gainPotions(pack.pots))drops.push('Potion')
     rememberLoot('Treasure',drops)
@@ -8804,6 +8808,7 @@ function defeatFoe(e){
     for(const event of events)if(event.hostile)event.t=0
   }
   if(boss){
+    if(run.echo)homestead.trophy(d.id)
     p.clears[d.id]++
     run.done=true
     const finale=d.id===19&&p.q===4
@@ -8891,6 +8896,14 @@ function runFoes(dt,now){
         if(d.theme==='sewer'&&!e.turn){
           events.push({type:'warning',mode:'impact',e,x:run.x,y:run.y,r:25,t:.95,max:.95,hostile:true,damage:power,col:d.tint})
           e.turn++;e.casting=1.36;e.timer=1.9
+          continue
+        }
+        if(run.echo){
+          const patterns=d.id===3?['leap','ring','volley','pools']:['nova','charge','pools','fan']
+          const phase=e.h<=e.max*.5
+          castSpell(e,patterns[e.turn%4],power)
+          e.timer=phase?1.68:2.48
+          if(phase&&e.turn%2===0)events.push({type:'warning',mode:'impact',e,x:run.x,y:run.y,r:21,t:1.23,max:1.23,hostile:true,damage:power,col:'#ffb347',el:e.aff})
           continue
         }
         const enraged=d.level>=25&&e.h<e.max*.35
@@ -9078,6 +9091,7 @@ function runTask(){
   if(room.tag==='T')return room.used?'Vault opened':'Open the chest'
   if(room.tag==='H')return room.used?'Spring used':'Drink from the spring'
   if(room.tag==='R'&&living(room).length)return 'Defeat the keeper'
+  if(run.echo&&run.found<d.chests)return 'Open both Echo vaults'
   return run.keys===d.sigils?'Find the boss door':'Find the sigil keepers'
 }
 function roomDirections(room){
@@ -9142,7 +9156,7 @@ function drawRunFoe(e,now){
     ctx.strokeStyle='#fff9ac';ctx.lineWidth=1
     ctx.beginPath();ctx.ellipse(x,y,w*.5+2,6,0,0,TAU);ctx.stroke()
   }
-  if(e.flash>.07)ctx.globalAlpha=.47
+  if(!comfort.dim&&e.flash>.07)ctx.globalAlpha=.47
   ctx.drawImage(sprite,x-Math.round(w/2),y-h-lift)
   ctx.globalAlpha=1
   const bar=boss?64:rare?32:20
@@ -9156,8 +9170,8 @@ function drawRunFoe(e,now){
 function drawRunHero(now){
   const {run}=delve,x=Math.round(run.x),y=Math.round(run.y)
   ellipse(x,y-1,10,4,'#2714266e')
-  if(now<hurt)glow(x,y-10,25,'#f83140dd')
-  if(now<strikeUntil)glow(x,y-10,18,'#ffe581bb')
+  if(!comfort.dim&&now<hurt)glow(x,y-10,25,'#f83140dd')
+  if(!comfort.dim&&now<strikeUntil)glow(x,y-10,18,'#ffe581bb')
   drawHeroMotion(x,y,24,now)
 }
 function runEffects(){
@@ -9322,7 +9336,7 @@ function exitQuestion(){
 }
 function victoryPanel(finale){
   const {d,run}=delve
-  const text=d.id===0&&flood.pending()?'<p><b>Iron Hook</b> · Pick it up from the Hydra’s spoils and take it to Father in Briarbrook.</p>':finale?'<p>The curse over Nightspire lifts. In Briarbrook, Father watches the first sunlight reach the well.</p>'+(storyReady(2)?'<p>Return to Captain Fern in Rosehaven for your reward.</p>':''):''
+  const text=run.echo?'<p>Echo trophy earned · Visit a trail workshop to forge your set.</p>':d.id===0&&flood.pending()?'<p><b>Iron Hook</b> · Pick it up from the Hydra’s spoils and take it to Father in Briarbrook.</p>':finale?'<p>The curse over Nightspire lifts. In Briarbrook, Father watches the first sunlight reach the well.</p>'+(storyReady(2)?'<p>Return to Captain Fern in Rosehaven for your reward.</p>':''):''
   show(finale?'The dawn returns':'Dungeon cleared','<div class="gate-card"><img src="'+foeSprite(d,3).toDataURL()+'" alt=""><div><b>'+d.foes[3]+' defeated</b><br><small>'+d.name+' · Clear '+p.clears[d.id]+'</small></div></div>'+text+
     '<p>Walk near the spoils to collect them. Any unclaimed loot will wait outside the gate.</p><small>'+run.kills+(run.kills===1?' foe':' foes')+' · '+run.xp+' XP · '+run.found+'/'+d.chests+' vaults opened</small>'+
     '<div class="reward-actions"><button class="gold" onclick="resume()">Gather loot</button><button onclick="leaveRun()">Return outside</button><button onclick="relicBag()">Relics</button></div>','')
@@ -9334,9 +9348,9 @@ function runPause(){
   const log=run.recent.map(row=>'<div><b>'+row.name+'</b> · '+row.drops.join(' · ')+'</div>').join('')
   show(d.name,'<small>Run '+p.visits[d.id]+' · '+run.kills+' foes · '+run.xp+' XP</small>'+
     '<p><button class="gold" onclick="floorMap()">Floor map</button><button onclick="relicBag()">Relics</button><button onclick="lootPanel(dungeons['+d.id+'],\'runPause()\')">Loot table</button></p>'+
-    gameCursor.controls()+dungeonTraits.guide(d)+'<p>'+controls()+'</p><small>Tap an enemy to attack or a door to walk through. Defeat the keepers to unlock the boss. Move clear of red circles to dodge.</small>'+
+    gameCursor.controls()+fieldNotes()+dungeonTraits.guide(d)+'<p>'+controls()+'</p><small>Tap an enemy to attack or a door to walk through. Defeat the keepers to unlock the boss. Move clear of red circles to dodge.</small>'+
     (log?'<h2>Recent loot</h2><div class="run-log">'+log+'</div>':'')+
-    '<p><button onclick="exitQuestion()">Leave dungeon</button><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></p>')
+    '<p><button onclick="exitQuestion()">Leave dungeon</button><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button><button onclick="sound.open()">Sound</button><button onclick="saveBook.leave()">Title screen</button></p>')
 }
 </script>
 <script>// Small enamel emblems share a dark rim so they read on cloth and stone.
@@ -9607,8 +9621,8 @@ function stats(){
   const [a,b,d]=p.s,[u,v,w,z]=p.skills
   const [power,health,defense]=relicStats()
   const guard=pathId()===3?v:0
-  return [base[p.i]+a+u*3+w*4+z*4+7*p.gear[0]+power,
-    50+5*(p.l-1)+b*2+v*9+w*3+z*6+health, d+v+z+guard+3*p.gear[1]+defense]
+  return [base[p.i]+a+u*3+w*4+z*4+7*p.gear[0]+power+homestead.bonus(0),
+    50+5*(p.l-1)+b*2+v*9+w*3+z*6+health+homestead.bonus(1), d+v+z+guard+3*p.gear[1]+defense+homestead.bonus(2)]
 }
 function reward(x,gold=0){
   p.xp+=x;p.gold+=gold
@@ -9673,7 +9687,7 @@ function tree(){
 function reach(){return ranges[p.i]+p.skills[2]*10+(pathId()===6?85:0)}
 function hurtAmount(power,el){
   sound.fx('hurt')
-  const scaled=Math.max(1,Math.round(power*enemyScale*wardFactor(el)))
+  const scaled=Math.max(1,Math.round(power*enemyScale*wardFactor(el)*(p?.cycle?1.1:1)))
   return Math.max(1,Math.round(scaled*.23),scaled-stats()[2])
 }
 // Keep the stronger burn on its original schedule. Basic attacks cannot
@@ -10227,7 +10241,9 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
   function equipment(){
     const rows=p.bag.owned.map((owned,slot)=>owned.slice().sort((a,b)=>b-a).map(tier=>{
       const active=p.gear[slot]===tier,locked=requires[tier]>p.l
-      return row(itemIcon(slot,tier),gear(slot,tier),bonus(slot,tier)+' · Lv '+requires[tier],
+      const delta=(tier-p.gear[slot])*(slot?3:7)
+      const compare=active?'':' · Worn '+bonus(slot,p.gear[slot])+' ('+(delta>0?'+':'')+delta+')'
+      return row(itemIcon(slot,tier),gear(slot,tier),bonus(slot,tier)+' · Lv '+requires[tier]+compare,
         button('equip-'+slot+'-'+tier,active?'Worn':locked?'Lv '+requires[tier]:'Equip',!active&&!locked,!active&&!locked),
         active?'worn':'')
     }).join('')).join('')
@@ -10478,6 +10494,7 @@ const traders=[]
 function setupOutposts(){
   outposts.forEach((_,i)=>art['tent'+i]=campSprite(i))
   art.tent=art.tent0
+  for(const i of [0,4,8,12])art['village'+i]=homestead.village(i)
   for(const [i,o] of outposts.entries()){
     const sprite=prop('tent'+i,o.x,o.y,0)
     sprite.inTown=true;sprite.camp=i
@@ -10531,9 +10548,9 @@ function campPanel(i){
   if(!p.camps.includes(i))p.camps.push(i)
   if(p.route===i)p.route=-1
   save()
-  show(camp.name,'<img class="portrait" alt="" src="'+art['tent'+i].toDataURL()+'">'+
+  show(homestead.name(i),'<img class="portrait" alt="" src="'+art[(homestead.settled(i)?'village':'tent')+i].toDataURL()+'">'+
     '<p>Level '+camp.level+' trails · '+p.camps.length+' / '+outposts.length+' outposts</p><small>Rest here to recover your health. You can return from the Outposts tab on the world map.</small>'+
-    '<p><button class="gold" onclick="restAtCamp()">Rest</button><button onclick="inventory()">Inventory</button><button onclick="outpostAtlas('+i+')">Outposts</button><button onclick="expeditionPanel()">Regional jobs</button></p>')
+    '<p><button class="gold" onclick="restAtCamp()">Rest</button><button onclick="inventory()">Inventory</button><button onclick="homestead.work('+i+')">Trail workshop</button><button onclick="outpostAtlas('+i+')">Outposts</button><button onclick="expeditionPanel()">Regional jobs</button></p>')
 }
 function restAtCamp(){
   if(campNear(p,135)<0||inside||delve)return
@@ -10566,7 +10583,7 @@ function drawCampSigns(now){
     if(dist(p,c)>550)continue
     anchor(c)
     glow(c.x-108,c.y-45,35+4*Math.sin(now/90),'#ff92406d')
-    signText(c.x,c.y-211,c.name+' · Lv '+c.level)
+    signText(c.x,c.y-211,homestead.name(i)+' · Lv '+c.level)
     if(p.route===i)alertIcon(c.x,c.y-73,now)
   }
 }
@@ -10636,16 +10653,16 @@ const {tutorialStart,tutorialEvent,tutorialTick}=(()=>{
           'Click or use WASD to walk. Press E by Father at the well.',talk.hidden||talk.getAttribute('aria-label')!=='Talk'?'#questLog':'#talk']
       case 1:
         return ['Open the south road','map',touch?
-          'Tap Map. Bring Father the Iron Hook from Briarbrook Sewers to drain the road.':
-          'Press M. Bring Father the Iron Hook from Briarbrook Sewers to drain the road.','#menu [aria-label="Map"]']
+          'Tap Map. Bring the sewer Iron Hook back to Father for your reward. Pull the dam clear.':
+          'Press M. Bring the sewer Iron Hook back to Father for your reward. Pull the dam clear.','#menu [aria-label="Map"]']
       case 2:
         return ['First battle','slime',g.attacked?
-          (touch?'Keep attacking until the foe falls. Tap the potion to heal.':'Keep attacking until the foe falls. Press Q to drink a potion.'):
+          (touch?'Tap Dodge to evade. Water slimes are weak to Storm. Try Gear → Elements.':'Press 1 to dodge. Water slimes are weak to Storm. Try Gear → Elements.'):
           (touch?'Hold '+attack+' to attack forward. Move close to auto-aim.':'Hold Space to use '+attack+' forward. Move close to auto-aim.'),'#hit']
       case 3:
         return ['Your inventory','bag',touch?
-          'Walk near items to collect them. Check Gear → Inventory.':
-          'Walk near items to collect them. Press I for inventory.','#menu [aria-label="Gear"]']
+          'Walk over drops. Compare and equip finds in Gear → Inventory.':
+          'Walk over drops. Press I to compare and equip your finds.','#menu [aria-label="Gear"]']
       case 4:
         return ['Choose a path','skills',(touch?'Open Skills.':'Press K for Skills.')+' At level 2, choose '+paths[p.i]+'. Assign active techniques to the hotbar.','#menu [aria-label="Skills"]']
       case 5:
@@ -11095,6 +11112,7 @@ spawnEnemies=function(){baseSpawn();ensureExpedition();
    const level=passages.level(b.x,b.y,b.level),h=Math.round((80+level*40)*(1+level/62)*enemyScale);
    enemies.push({...point,X:point.x,Y:point.y,level,kind:b.kind,h,max:h,next:0,hit:0,miniboss:b.id,name:b.name});
  }
+ if(p.cycle)for(const e of enemies)e.h=e.max=Math.round(e.max*1.25)
 };
 const baseFieldKill=fieldKill;
 fieldKill=function(e,now){
@@ -11229,10 +11247,10 @@ stick.onpointerdown=e=>{
   // Keep the neutral point fixed until this finger lifts, even if browser
   // chrome moves the HUD. Only the on-screen knob has a travel limit.
   const r=stick.getBoundingClientRect()
-  joystick={id:e.pointerId,x:r.left+r.width/2,y:r.top+r.height/2,radius:r.width*.30}
+  joystick={type:e.pointerType,id:e.pointerId,x:r.left+r.width/2,y:r.top+r.height/2,radius:r.width*.30}
   target=null
   steer(e)
-  if(stick.setPointerCapture)stick.setPointerCapture(e.pointerId)
+  try{stick.setPointerCapture?.(e.pointerId)}catch{stopStick()}
 }
 // Capture can be lost while the finger is still down. Follow its pointer
 // across the game and ignore fingers used for attacking or casting.
@@ -11269,7 +11287,9 @@ window.addEventListener('pointermove',e=>{
 },true)
 // Touch identifiers and pointer IDs are different. Check which touches
 // started on Attack, independently of fingers still steering the D-pad.
+for(const type of ['orientationchange','pagehide'])window.addEventListener(type,()=>resetTouch())
 function checkAttackTouches(e){
+  if(joystick?.type==='touch'&&Array.from(e.changedTouches).some(t=>stick.contains(t.target))&&!Array.from(e.touches).some(t=>stick.contains(t.target)))stopStick()
   if(finger?.type==='touch'&&!Array.from(e.touches).some(t=>hit.contains(t.target)))stopAttack()
 }
 for(const type of ['touchend','touchcancel'])window.addEventListener(type,checkAttackTouches,true)

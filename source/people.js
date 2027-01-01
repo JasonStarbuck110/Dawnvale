@@ -578,7 +578,7 @@ const people=(()=>{
     }
     return frame(name,pose)
   }
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const reduced=comfort.motion
   function idle(name,now,offset=0){
     return !reduced.matches&&(now+offset*731)%3900>3750?frame(name,3):art[name]
   }

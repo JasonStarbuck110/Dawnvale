@@ -210,7 +210,7 @@ function keeperMenu(){
       '<button onclick="finishKeeper(true)">North exit</button><button onclick="finishKeeper(false)">Grotto</button>':
     '<button class="gold" onclick="resume()">Fight</button><button onclick="finishKeeper(false)">Retreat</button>'
   show(run.done?'Tunnel unlocked':d.name,body+'<div class="reward-actions">'+actions+'</div>'+
-    '<div class="reward-actions secondary"><button onclick="sound.open()">Sound</button><button onclick="save();window.title()">Title screen</button></div>','')
+    '<div class="reward-actions secondary"><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button><button onclick="sound.open()">Sound</button><button onclick="saveBook.leave()">Title screen</button></div>','')
 }
 function finishKeeper(north){
   if(delve?.run.cave==null)return

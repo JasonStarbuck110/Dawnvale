@@ -1,0 +1,20 @@
+#panel .slot{margin:14px auto;padding:12px 6px;background:#131932;border:2px solid #b08958}
+.slot b,.display b{color:#ffd978}
+#panel .display{justify-content:space-between;gap:12px}
+#cover .save-tools{position:absolute;top:calc(var(--t) + 55px);right:var(--r);display:grid;gap:9px}
+#cover .save-tools button{font-size:17px;padding:5px 8px;min-height:44px}
+body.readable #panel :is(button,small,p,span,li){font-family:system-ui,sans-serif;line-height:1.36;font-size:max(16px,1em);text-shadow:none}
+body.readable #panel :is(p,small,li){overflow-wrap:anywhere}
+body.contrast #panel,body.contrast #hud .caption,body.contrast #locality,body.contrast #task{background:#090e1d;color:#fff}
+body.contrast #panel :is(small,p){color:#fff}
+body.contrast button:focus-visible,body button:focus-visible{outline:3px solid #fff59b;outline-offset:3px}
+body.still :is(#hud,#panel,#cover) *{animation:none!important;transition:none!important}
+@media(pointer:coarse){
+  #panel button{min-height:44px;min-width:44px;white-space:normal;overflow-wrap:anywhere}
+  #panel{scroll-padding:10px;overscroll-behavior:contain}
+}
+@media(max-height:460px){
+  #cover .save-tools{top:calc(var(--t) + 50px)}
+  #cover .save-tools button{font-size:15px}
+}
+#panel details summary{line-height:1.4;color:#ffdf92;padding:12px;cursor:pointer;background:#141c30}

@@ -124,6 +124,7 @@ const sound=(()=>{
     }
     return decoded.get(name)
   }
+  let voices=0
   async function fx(name,rate=1,delay=0,volume){
     if(!context||failed||document.hidden||prefs.muted||!prefs.fx||!effectRanges[name])return
     const time=context.currentTime
@@ -131,13 +132,15 @@ const sound=(()=>{
     lastPlayed.set(name,time)
     const [offset,duration]=effectRanges[name]
     const clip=await load('effects')
-    if(!clip||document.hidden||context.currentTime-time>.35)return
+    if(!clip||document.hidden||context.currentTime-time>.35||voices>=12)return
     const source=context.createBufferSource()
     source.buffer=clip
     source.playbackRate.value=rate
     const gain=context.createGain()
     gain.gain.value=volume??({click:.28,hit:.55,fall:.6,bolt:.6,defeat:.9,level:1})[name]??.8
     source.connect(gain).connect(effects)
+    source.onended=()=>{voices--;source.disconnect();gain.disconnect()}
+    voices++
     source.start(Math.max(time+delay,context.currentTime),offset,duration)
   }
   function theme(){
@@ -151,7 +154,8 @@ const sound=(()=>{
     // Keep the grotto's music when returning from its guardian.
     if(inside?.cave)return byDungeon.get(vaults[inside.cave.id]?.theme)||'dungeon'
     // Shops and homes keep the music of the district that owns the door.
-    return byLocation.get(inside?towns[inside.i][2]:mapLocation(p))||'meadows'
+    const local=byLocation.get(inside?towns[inside.i][2]:mapLocation(p))
+    return local||byLocation.get(biomes[region(p.x,p.y)]?.[4])||'meadows'
   }
   function selectSong(name){
     const track=musicCatalog[name]

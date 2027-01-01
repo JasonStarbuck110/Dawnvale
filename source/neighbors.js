@@ -103,7 +103,7 @@ const neighborhood=(()=>{
   }
 
   const families=[],animals=[],decor=[]
-  const still=matchMedia('(prefers-reduced-motion: reduce)')
+  const still=comfort.motion
   const petNames={0:'Crumb',1:'Buttercup',2:'Briar',4:'Skipper',5:'Clove',6:'Boots',7:'Penny'}
   const loc=(i,u,v)=>({x:towns[i][0]+u*lot,y:towns[i][1]+v*lot})
   function install(){

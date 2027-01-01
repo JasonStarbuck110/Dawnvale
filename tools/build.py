@@ -14,8 +14,8 @@ exec(compile(patches.read_text(encoding='utf-8'),'patches.py','exec'))
 sub('/* Market styles */',(src/'shop.css').read_text(encoding='utf-8'))
 sub('  /* Market counter */',(src/'shop.js').read_text(encoding='utf-8'))
 mods=[m for m in sys.argv[1:]] or ['affinity','fx','spells','combat','gear','weapons','enemies','world','country','relief','rivers','setpieces','traversal','keeper-art','chambers','impact','quests','flood','passages','monuments','almanac','wildlife','neighbors','errands','after','items','drops','rooms','platforms','traits','elements','namedweapons']
-code='\n'.join((src/(m+'.js')).read_text(encoding='utf-8') for m in mods+['supplies','cursor','people','title','stories','sound','foley'])
-sub('</head>', '<style>'+ (src/'sound.css').read_text()+(src/'stories.css').read_text() +'</style>\n</head>')
+code='\n'.join((src/(m+'.js')).read_text(encoding='utf-8') for m in ['safeguards','homestead']+mods+['supplies','cursor','people','title','stories','sound','foley'])
+sub('</head>', '<style>'+ (src/'safeguards.css').read_text()+(src/'sound.css').read_text()+(src/'stories.css').read_text() +'</style>\n</head>')
 catalog=json.loads((src/'music.json').read_text(encoding='utf-8'))
 if set(catalog)!={f.stem for f in (src/'audio').glob('*.mp3')}:
     raise SystemExit('Music files and music.json must match')

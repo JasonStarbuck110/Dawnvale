@@ -97,7 +97,7 @@ const FX=(()=>{
         for(let j=2;j<path.length-1;j+=2)if(hash(f.seed+j+v)>.45)Poly([path[j],[path[j][0]+(hash(j+f.seed)>.5?1:-1)*11*u,path[j][1]+8*u]],1,c[2],u)
       }
       const flash=Math.max(0,1-ag/260)
-      if(flash>0){ctx.globalAlpha=flash*.8;soft(x,y,34*u,c[2]+'cc')}
+      if(!comfort.dim&&flash>0){ctx.globalAlpha=flash*.8;soft(x,y,34*u,c[2]+'cc')}
       ctx.globalAlpha=Math.max(0,1-k)
       Ring(x,y,Math.round(6+ease(Math.min(1,k*1.6))*(f.r||13)),c[1],u,1)
       for(let j=0;j<6;j++){

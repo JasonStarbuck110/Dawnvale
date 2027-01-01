@@ -2,6 +2,22 @@
 
 Open **Dawnvale.html** in a current browser. The game is self-contained and works offline. Back up your previous copy before updating. To reuse a local browser save, replace the prior file at the same location (browser file-URL storage can differ by path and browser). The new systems initialize automatically in older saves.
 
+## Saves and display
+
+Open **Saves** on the title screen to export a hero, import a JSON backup, or restore an earlier copy. Review the class, level, chapter and destination before confirming. While playing, **Menu → Saves** exports the current hero even if storage is unavailable. Keep a separate export before moving to another browser or switching between a local file and a website.
+
+**Display** has readable text, stronger contrast, reduced motion, reduced flashes and a 30 FPS rendering option. Pausing in a dungeon lets you expand **Enemy strengths and effects** to see live timers. Compare items against worn equipment under **Inventory → Gear**.
+
+## Life on the road
+
+Open **Menu → Life on the road** for your fishing log, trade ranks, village projects and trophies.
+
+- After speaking to Father, stand on dry ground beside water. Choose **Fish**, wait until you see a bite and reel in. There are eight regional fish. Let the bank rest for 25 seconds between catches.
+- Open **Trail workshop** at an outpost to gather herbs and wood. Supplies regrow after 90 seconds of world time. Two herbs or two fish make a healing potion. Four camps can become villages for six timber and two herbs each. Their kitchens halve ingredient costs.
+- Talk to the host in the lower Briarbrook cottage to add a rug, window garden or trophy shelf. Carpentry reduces the timber cost.
+- After supper with Father, return to a cleared Slime Castle or Demon Castle at level 70. **Enter Echo** leads to a challenge with two sigils and two required treasure vaults. The Glass King and Eclipse Warden award trophies. Each trophy unlocks a set at a workshop for four timber and two Dawn crystals. Sunwarden grants 18 HP and 3 defense. Duskweaver grants 6 power. Wear one at a time.
+- **New Game Plus** appears in title-screen Saves after supper if the other slot is empty. Keep your class and weapon styles. Start at level 1 with fresh inventory, paths, quests and towns. Enemies gain 25% health and incoming attack power increases 10% before defense. The original hero stays available.
+
 ## Dungeon training
 
 Open the quest journal outside a dungeon to check XP remaining and find a new challenge or a familiar run. Select a suggestion to see its map or search area. A regional job may credit a previous clear. Visit the region panel to check its requirements and collect any earned reward.

@@ -1,7 +1,7 @@
 // Local stories share the town clock and scenery, but have no effect on
 // passage flags, paid contracts or combat progression. Stages survive travel.
 const townStories=(()=>{
-  const still=matchMedia('(prefers-reduced-motion: reduce)')
+  const still=comfort.motion
   const loc=(i,u,v)=>({x:towns[i][0]+u*lot,y:towns[i][1]+v*lot})
   const site=(i,u,v,storyArt,verb,hint,text)=>({...loc(i,u,v),i,storyArt,verb,hint,text})
   const field=(i,x,y,...args)=>({...site(i,0,0,...args),x,y})
