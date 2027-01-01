@@ -37,8 +37,8 @@ Without a path, Swordsman hits up to 8 targets and Mage and Archer hit 1. The 4-
 - Basic patterns have no hook yet. `combatHits` reads only `pathId()` and `attackTier()`.
 - `patches.py` matches exact text in `combatHits`, `attack()` and `runAttack()`; edit inside functions, not call lines.
 
-## Open ARM-02 decisions
+## ARM-02 decisions (confirmed)
 
-1. Should named weapons replace a form's power and delay (recommended, so nothing multiplies twice) or add a pattern on top?
-2. Should slow forms get a non-damage benefit (reach, guard break) so they are not strictly worse than fast ones?
-3. Swordsman's free multi-hit makes a weaker-target weapon hard to design. Leave as is or give Mage and Archer a small second target?
+1. **Decided:** a named weapon replaces a form's power and delay with its own pattern, so nothing multiplies twice.
+2. **Decided:** slow forms get a non-damage benefit so they are not strictly worse than fast ones (for example reach, guard break or knockback). Exact benefits to be set in ARM-02 and measured in ARM-01.
+3. **Decided:** Mage and Archer get a small second-target option without a path. It must stay below Swordsman's group damage and needs a timing check.
