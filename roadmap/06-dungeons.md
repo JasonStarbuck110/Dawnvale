@@ -51,3 +51,14 @@ The encounter sheet remains open for authored arena interactions and full phase 
 - [x] **DG-24a** Record 747 simulated attempts with all three classes. Compare stationary and active tactics with neutral basic attacks at all 20 sites and two Echo fights.
 
 The parent tasks remain open for all-phase coverage, overlapping threats, interruptions on devices, ordinary campaign equipment, and full touch-only fights. The stationary Archer won 59 of 66 attempts. Review range and positioning before increasing damage.
+
+## Arena balance · 2027-01-01
+
+[0682a10 · arena guide and test results](https://github.com/JasonStarbuck110/Dawnvale/blob/0682a10cd17f3b2627e15ee45474f911b61a259da246087b22fe5ef480cb2d45/docs/arena/README.md)
+
+- [x] **DG-21c** Add a route check before committing each signature wave or targeted strike. Check 390 isolated warnings and 216 hazard combinations. Verify the new counters, including the Abbey rune, cracked prism, returning axe, mirror seam, pillar shadow, chain sweep and the Demon Lord’s opening seals.
+- [x] **DG-22a** Check 1,962 rooms and 23,644 routes across six variations per dungeon. Reopen 20 saves from eb1e89c. Finish legacy layouts separately.
+- [x] **DG-23b** Check the Demon Lord’s initial cast, a threshold crossing, summon timing and pause. Verify the repeat victory and reload checks on the merged build.
+- [x] **DG-24b** Win all 60 class and dungeon combinations with taps in portrait Chromium, at recommended levels with neutral basic attacks. Verify the Ricochet cooldown and four-target damage, and check action labels at four viewport sizes.
+
+Keep parent tasks open for physical device checks, phase interruption and restoration, resistance builds, and human reports on overlapping hazards. The touch pilot chooses actions from game state. It does not establish that a new player can read the cues in time.

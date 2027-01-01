@@ -25,6 +25,8 @@ Potion 8 gold (three for 22), cap 24. Meals 3 to 8 gold, shared cooldown, limit 
 
 ## Flags
 
+**Update · 2027-01-01** · Development commit c7e7e42 caps refining at four rare materials per dungeon. The top ring rank requires drops. The merged build passed `tests/ring-refine.py`. The original cost analysis follows.
+
 1. **A purchasable endgame ring tier.** Rare materials refine from everyday ones, and both halves of the everyday pair are sold for twelve dungeons after one entry. A rank-3 ring costs about 224 gold, whatever the dungeon level (for example the level 49 Corsair Ring). Eight dungeons are not fully buyable because the second half is not sold.
 2. **Boss headgear duplicates are wasted** (100% roll, no refund).
 3. **Core is nearly a dead end.** Only 5 are needed per dungeon, the rest sell for 5 and cannot be refined or bought.
