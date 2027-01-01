@@ -95,7 +95,7 @@ const stories=(()=>{
     ]}
   }
   const box=$('storyScene'),stage=$('storyStage'),next=$('nextScene')
-  const still=matchMedia('(prefers-reduced-motion: reduce)')
+  const still=comfort.motion
   let episode=null,beat=0,began=0,changed=0,last=0,focus
   const active=()=>episode!==null
   const vision=()=>episode==='sun'&&beat===3

@@ -1,3 +1,9 @@
+# Save journal and life on the road
+
+- Added export, import preview, recovery copies, safer replacement and an export warning on unsaved exit.
+- Added display settings, dungeon enemy notes, equipment comparisons and distinct sounds for strong and resisted hits. Improved touch release and regional music at landmarks.
+- Added fishing, gathering, trail workshops, four settlement upgrades, cottage furnishings, two optional Echo challenges, legendary sets and New Game Plus. See the [guide](Guide.md) and [verification record](docs/safeguards/README.md).
+
 # After Nightspire
 
 - Mail carts now cross the old ward after victory. Look for parcels, fresh bread and roses, then ask two families about the blue post.

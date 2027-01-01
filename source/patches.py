@@ -31,14 +31,17 @@ sub("""  for(const [e,damage] of combatHits(list)){
     else shove(e,run,strikeForce())
   }""")
 sub("if(e.dot||e.stun||e.slow)tickStatus(e,dt,now)","if(e.dot||e.stun||e.slow||e.vuln||e.shock)tickStatus(e,dt,now)")
-sub("  if(e.dot)glow(x,y-h*.5,16,e.dot.poison?'#ae5aff99':'#ff523991')\n}","  if(e.dot)glow(x,y-h*.5,16,e.dot.poison?'#ae5aff99':'#ff523991')\n  FX.status(e,x,top,w,y-h*.5-lift,1,now)\n}")
+sub("  if(e.dot)glow(x,y-h*.5,16,e.dot.poison?'#ae5aff99':'#ff523991')\n}","  if(e.dot&&!comfort.dim)glow(x,y-h*.5,16,e.dot.poison?'#ae5aff99':'#ff523991')\n  FX.status(e,x,top,w,y-h*.5-lift,1,now)\n}")
 sub("(key.startsWith('path')?' + technique skill':'')","(['path0','path1','path2'].includes(key)?' + technique skill':'')")
 sub("for(const key of ['path0','path1','path2','utility']){","for(const key of ['path0','path1','path2','technique2','path3','path4','path5','utility']){")
 
 # ---- relics: scale with dungeon level, class art, tier names -------------------
 import re as _re
-i=html.index("  function bonus(id,slot,rank){")
-j=html.index("  function relicStats(){")
+first='  function bonus(id,slot,rank){'
+last='  function relicStats(){'
+if html.count(first)!=1 or html.count(last)!=1 or html.index(first)>=html.index(last):
+    raise SystemExit('Unexpected relic function boundaries')
+i,j=html.index(first),html.index(last)
 html=html[:i]+'''  function relicMult(id){const L=dungeons[id].level;return [.5+L*.22,.7+L*.085,.8+L*.07]}
   function bonus(id,slot,rank){
     const r=p.relics.items[id]

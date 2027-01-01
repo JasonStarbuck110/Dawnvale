@@ -2,7 +2,7 @@
 // transparent layer shares the picture's cropping rules, even on tablets.
 const animateTitle=(()=>{
   const scene=$('titleScene'),portrait=matchMedia('(orientation:portrait)')
-  const still=matchMedia('(prefers-reduced-motion: reduce)')
+  const still=comfort.motion
   let last=-Infinity,tall,ctx,gold,river
   function prepare(){
     tall=portrait.matches

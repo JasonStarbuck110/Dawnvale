@@ -140,7 +140,7 @@ def check(pw,engine):
         assert js("songs.at(-1)==='gloaming'")
         expect('waters')
         # Open the four errand paths before touring all dungeon themes.
-        js('p.side.fill(3);relief.sync()')
+        js('p.side.fill(3);p.passage=7;p.q=4;passages.load();relief.sync()')
         # Visit every entrance, then a boss room for each exploration track.
         routes=['dungeon','crypts','stronghold','dungeon','stronghold',
                 'dungeon','dungeon','sanctum','sanctum','crypts',
@@ -169,7 +169,15 @@ def check(pw,engine):
         js("title()")
         expect('title')
         assert js('new Set(songs).size===25')
-        js("for(const k in effectRanges)sound.fx(k,1,0,0)")
+        # A burst is capped at twelve voices. Retry missing cues as voices finish.
+        js("""async()=>{
+          for(let n=0;n<100;n++){
+            const missing=Object.keys(effectRanges).filter(k=>!played.includes(k))
+            if(!missing.length)return
+            await Promise.all(missing.map(k=>sound.fx(k,1,0,0)))
+            await new Promise(r=>setTimeout(r,160))
+          }
+        }""")
         wait("Object.keys(effectRanges).every(k=>played.includes(k))")
         assert js('started.every(([loop,d])=>loop?d>=39.95:d>.055)')
         assert js('$("soundStatus").hidden')

@@ -93,5 +93,13 @@ const foley=(()=>{
     const cue=material==='Grass'&&right?'stepGrass2':'step'+material
     sound.fx(cue,right?1.045:.96,0,material==='Splash' ? .23 : .145)
   }
-  return {attack,cast,pulse,death,step}
+  let lastMatch=-Infinity
+  function matchup(mark){
+    const now=performance.now()
+    if(!mark||now-lastMatch<320)return
+    lastMatch=now
+    if(mark===elementMarks.weak)sound.fx('castSteel',1.55,.04,.17)
+    if(mark===elementMarks.resist)sound.fx('castWard',.68,.03,.18)
+  }
+  return {attack,cast,pulse,death,step,matchup}
 })()

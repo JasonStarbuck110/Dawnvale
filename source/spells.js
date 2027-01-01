@@ -147,6 +147,7 @@ function impact(e,raw,a,opt={}){
   const marked=Math.max(e.vuln||0,e.shock||0)>0
   if(marked)d*=1.25
   const ef=elementFactor(e,a.el);d*=ef.mult
+  foley.matchup(ef.mark)
   d=Math.max(1,Math.round(d))
   e.h=Math.max(0,e.h-d)
   if(c.dg)e.flash=.22;else e.hit=now+230

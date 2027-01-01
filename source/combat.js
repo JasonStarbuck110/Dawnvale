@@ -50,6 +50,7 @@ function beginStrike(now,origin,foe,range){
 
 // An aimed endpoint plays just the weapon animation, without impact effects.
 function basicFx(hits,endpoint){
+  foley.matchup(hits[0]?.[2])
   const c=inside?{o:inside,u:1,dg:false}:scene()
   const o=c.o,id=pathId(),tier=attackTier(),el=pathEl()
   const from=inside?{x:o.x,y:o.y-11}:handOf(o,c)

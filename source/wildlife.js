@@ -9,7 +9,7 @@ const wildlife=(()=>{
     fish:['Silver trout','Watch the open water around a lake pier.'],
     moth:['Lantern moth','Small lights drift over the meadows after dark.']
   }
-  const groups=[],active=[],still=matchMedia('(prefers-reduced-motion: reduce)')
+  const groups=[],active=[],still=comfort.motion
   const {round,sin,cos,abs}=Math
   let lastX,lastY
   function install(){

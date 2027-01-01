@@ -5,7 +5,7 @@ const swayNames=new Set(['oak','blossom','fir','pine','autumn','palm','haunted',
 const swayAmount={bush:.7,reeds:1.3,flowers:1.0,wheat:1.1,palm:1.5,pine:.85,fir:.85}
 const plainStamp=stampImage
 stampImage=function(name,x,y,h,flip=false){
-  if(!swayNames.has(name)||!art[name]||document.hidden)return plainStamp(name,x,y,h,flip)
+  if(!swayNames.has(name)||!art[name]||document.hidden||comfort.motion.matches)return plainStamp(name,x,y,h,flip)
   const now=performance.now(),k=swayAmount[name]??1
   const gust=Math.sin(now/3100+x*.0021)*.6+.4
   const lean=(Math.sin(now/(name==='reeds'||name==='wheat'?650:1050)+x*.017+y*.011)*gust*1.15)*k

@@ -26,7 +26,7 @@ const almanac=(()=>{
     6:{spot:[9.78,-1.55],work:'forge',lines:['We’ve brought the bellows back to the smithy. You can hear the hammer from the gate.','Both furnaces are burning. Every watch post has a new iron stove.']},
     7:{spot:[6.53,2.51],work:'trade',lines:['The first shipment of dyes came in this morning. Look for the rolls of cloth.','The stalls have silk from the islands again. Even the palace has put in an order.']}
   }
-  const pins=[],still=matchMedia('(prefers-reduced-motion: reduce)')
+  const pins=[],still=comfort.motion
   const T=tileUnit,dayLength=720
   const day=()=>Math.floor(p.calendar.seconds/dayLength)
   const hour=()=>(6+p.calendar.seconds/30)%24
