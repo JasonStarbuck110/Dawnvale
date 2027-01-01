@@ -118,16 +118,23 @@ const dungeonTraits=(()=>{
   function fall(s,e){
     if(s.feature?.key==='slime')s.feature.marks.push({...xy(e),r:19,end:s.clock+5})
   }
-  function tide(s){
+  function tide(s,after=0){
     const {feature:f,clock:t}=s
-    const lava=f.key==='demon',fast=lava&&s.room.foes.some(e=>e.role===3&&e.h<=e.max*.5)
-    const a=(fast?t+(f.rush??0):t)%(lava?9:7)
+    const lava=f.key==='demon'
+    const fast=lava&&after&&s.room.foes.some(e=>e.role===3&&e.h<=e.max*.5)
+    const a=(t+(f.rush??0)+after*(fast?1.45:1))%(lava?9:7)
     const height=clamp(Math.min((a-1.5)/3.2,(6.9-a)/1.25),0,1)
     return Math.round(211-(211-(f.low+(f.high-f.low)*.42))*height)
   }
-  function saw(s){
-    const [a,b]=s.feature.track,u=.5-.5*Math.cos(s.clock*1.65)
+  function saw(s,after=0){
+    const [a,b]=s.feature.track,u=.5-.5*Math.cos((s.clock+after)*1.65)
     return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u}
+  }
+  // Face the gap toward open floor so there is a way out even near a wall.
+  const channelAngle=q=>Math.atan2(125-q.y,160-q.x)
+  function channel(s,q,o){
+    if(s.room.tag!=='B')return false
+    return Math.cos(Math.atan2(o.y-q.y,o.x-q.x)-channelAngle(q))>.84
   }
   function onIce(s){return s.feature.sites.some(q=>at(q,s.run,26))}
   function speed(s){
@@ -208,6 +215,7 @@ const dungeonTraits=(()=>{
             if(before>=max)continue
             restore(Math.ceil(max*.08));note('Moon blossom · +'+(p.hp-before)+' HP')
           }else{
+            if(room.tag==='B'&&s.signature?.i===15)continue
             const keys=Object.keys(abilityReady).filter(k=>k!=='potion'&&abilityReady[k]>now)
             if(!keys.length)continue
             for(const k of keys)abilityReady[k]-=4000
@@ -218,7 +226,7 @@ const dungeonTraits=(()=>{
         break
       case 'coast':{
         const q=sites[Math.floor(t/5)%sites.length],r=dist(q,run)
-        if(t%5>1.35&&r>2&&r<55&&nav.clearLine(run,q)){
+        if(t%5>1.35&&r>2&&r<55&&!channel(s,q,run)&&nav.clearLine(run,q)){
           const pull=Math.min(r,dt*38)
           nav.walkStep(run,(q.x-run.x)*pull/r,(q.y-run.y)*pull/r)
           if(s.aim?.path.length&&!s.aim.foe)s.aim.path=nav.walkRoute(run,s.aim.path.at(-1))
@@ -516,12 +524,22 @@ const dungeonTraits=(()=>{
         if(k==='ember')for(let j=-5;j<6;j+=3)rect(x+j,y-4,2,9,ink)
         else {diamond(x,y,5,ink);rect(x-1,y-3,2,4,gold);rect(x-1,y+2,2,2,gold)}
       }
-      if(['petal','hive','star'].includes(k)&&!(s.room.spent&(1<<i)))blessing(q,k,t)
+      if(['petal','hive','star'].includes(k)&&!(s.room.spent&(1<<i))){
+        ctx.save()
+        if(k==='star'&&s.signature?.i===15)ctx.globalAlpha=.35
+        blessing(q,k,t);ctx.restore()
+      }
       if(k==='coast'&&i===Math.floor(t/5)%f.sites.length){
         disk(x,y,54,'#11629566')
         for(let j=0;j<65;j++){
           const a=j*.22-t*4
-          rect(x+Math.cos(a)*j*.78,y+Math.sin(a)*j*.78,4,2,j%3?blue:'#358fdd')
+          const p={x:x+Math.cos(a)*j*.78,y:y+Math.sin(a)*j*.78}
+          if(!channel(s,q,p))rect(p.x,p.y,4,2,j%3?blue:'#358fdd')
+        }
+        if(s.room.tag==='B'){
+          ctx.save();ctx.translate(x,y);ctx.rotate(channelAngle(q))
+          for(const r of [17,29,41])for(let j=-5;j<=5;j++)rect(r-Math.abs(j),j,3,2,cream)
+          ctx.restore()
         }
         disk(x,y,6,'#194079')
       }
@@ -539,5 +557,16 @@ const dungeonTraits=(()=>{
     ctx.restore()
     if(f.guard>t&&s.shield>0)ring(run.x,run.y-11,17,gold,t,18)
   }
-  return {guide,setup,portal,blink,update,speed,fall,hint,paint}
+  function danger(s,o,after){
+    const f=s.feature,t=s.clock+after
+    if(!f)return false
+    if(f.key==='demon')return o.y>=tide(s,after)-2
+    if(f.key==='clock')return t>1.5&&at(o,saw(s,after),16)
+    for(const q of f.marks){
+      if(!q.hit||q.spent||q.hit>t||q.end<t)continue
+      if(f.key==='crypt'?inBox(o,q,19,19):at(o,q,q.r+2))return true
+    }
+    return false
+  }
+  return {guide,setup,portal,blink,update,speed,fall,hint,paint,danger}
 })()

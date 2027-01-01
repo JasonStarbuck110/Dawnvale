@@ -192,11 +192,11 @@ function within(list,center,r,u,n){
 }
 
 // ---- visuals for each spell ---------------------------------------------------------
-function shotAt(a,from,to,dur,hitFx=true,seed){
+function shotAt(a,from,to,dur,hitFx=true,seed,t0=performance.now()){
   const c=scene(),el=a.el
   const shape=a.shape||(el==='fire'?'fireball':el==='ice'||el==='water'?'shard':el==='poison'||el==='shadow'?'dart':el==='arrow'||el==='nature'?'arrow':el==='blade'?'shard':'orb')
-  FX.add({k:'proj',a:from,b:to,el,shape,dur,arc:shape==='fireball'?6:shape==='arrow'?3:0,size:a.size||(shape==='fireball'?4:3),dg:c.dg,tail:7,seed})
-  if(hitFx)FX.add({k:'burst',x:to.x,y:to.y,el,dur:320,t0:performance.now()+dur,r:a.splash?a.splash*.6:11,dg:c.dg,n:9})
+  FX.add({k:'proj',a:from,b:to,el,shape,dur,t0,arc:shape==='fireball'?6:shape==='arrow'?3:0,size:a.size||(shape==='fireball'?4:3),dg:c.dg,tail:7,seed})
+  if(hitFx)FX.add({k:'burst',x:to.x,y:to.y,el,dur:320,t0:t0+dur,r:a.splash?a.splash*.6:11,dg:c.dg,n:9})
 }
 function slashAt(a,c,from,toward,r,n=1,big=false){
   const ang=Math.atan2(toward.y-from.y,toward.x-from.x)
@@ -278,7 +278,8 @@ const spellModes={
     }else if(a.el==='blade'){
       chosen.forEach((e,i)=>{const b=bodyOf(e,c);slashAt(a,c,{x:b.x,y:b.y},{x:b.x+(i%2?-1:1)*20,y:b.y-6},c.dg?14:15,2)})
     }else{
-      for(let i=0;i<pts.length-1;i++)shotAt(a,pts[i],pts[i+1],150,i===pts.length-2).t0=performance.now()+i*130
+      const start=performance.now()
+      for(let i=0;i<pts.length-1;i++)shotAt(a,pts[i],pts[i+1],150,false,undefined,start+i*130)
     }
     chosen.forEach((e,i)=>later.add(i*(a.el==='storm'?75:a.el==='blade'?90:130)+(a.el==='arrow'?150:50),()=>{
       if(!aliveScene(c))return
