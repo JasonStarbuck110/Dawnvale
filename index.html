@@ -4139,7 +4139,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='22c385a4d581bde4'
+  const build='e4cb201bc8358643'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -8705,8 +8705,11 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
   function lootPanel(d,back='resume()'){
     const info=catalog[d.id]
     const labels={gold:'Gold',potion:'Potion',ring:info.names[0],helm:info.names[1],radiant:'Radiant upgrade'}
-    const salvage=d.level<5?(d.id===0?'2 Slime resin':'2 Tough hide')+' · Bat wing · Potion':'2 Iron ore · Moonstone'+(d.level>=10?' · Dawn crystal':'')
-    const rows=tableRows()+heirlooms.loot(d)+'<p>Guaranteed boss salvage · '+salvage+'</p>'
+    const l=d.level
+    const salvage=l<5?'2 '+(d.id===0?'Slime resin':'Tough hide')+' · 1 Bat wing · 1 Potion':'2 Iron ore · 1 Moonstone'+(l>=10?' · 1 Dawn crystal':'')
+    const first=(l<25?'16':'8')+' gold'+(l<45?' · '+(l<25?2:1)+' potion'+(l<25?'s':''):'')+' · '+
+      (l<10?'2 Tough hide · 4 Bat wing':(3+Math.floor(l/15))+' Iron ore · '+(2+Math.floor(l/25))+' Moonstone · '+(1+Math.floor(l/25))+' Dawn crystal')
+    const rows=tableRows()+heirlooms.loot(d)+'<p>Every boss win also pays · '+salvage+'</p><p>First win adds · '+first+'</p>'
     function tableRows(){
       return [...d.foes,'Treasure chest'].map((name,source)=>{
         const sprite=source===4?art.chest:foeSprite(d,source)
@@ -10328,9 +10331,9 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
     ['Slime resin','Slimes',1],
     ['Tough hide','Wolves',1],
     ['Bat wing','Bats',1],
-    ['Iron ore','Golems or Lv 5+ bosses',1],
-    ['Moonstone','Chests, Lv 4+ foes or Lv 5+ bosses',3],
-    ['Dawn crystal','Distant chests, Lv 8+ foes or Lv 10+ bosses',5]
+    ['Iron ore','Golems and other foes, Lv 5+ bosses',1],
+    ['Moonstone','Chests, Lv 4+ foes (14%), Lv 5+ bosses',3],
+    ['Dawn crystal','Distant chests, Lv 8+ foes (8%), Lv 10+ bosses',5]
   ]
   function initBag(){
     p.gear??=[0,0]

@@ -30,7 +30,7 @@ Potion 8 gold (three for 22), cap 24. Meals 3 to 8 gold, shared cooldown, limit 
 3. **Core is nearly a dead end. Eased 2027-01-01:** three cores now exchange for one Moonstone in the relic workshop (`tests/ring-refine.py`). Original finding: Only 5 are needed per dungeon, the rest sell for 5 and cannot be refined or bought.
 4. **Everyday materials are uncapped.** Grunts drop them every kill, so refining can be farmed without limit.
 5. **Tiers 3 to 12 of weapons and vests are not for sale.** Moonstone and crystal come only from wild foes, chests, wards and roaming bosses. Tier 12 needs 4 crystal with an 8% wild drop as the main source.
-6. **Loot panel text** and the inventory's "where to find materials" do not match the actual drop rules exactly.
+6. **Fixed 2027-01-01:** boss salvage now lists counts and first-win extras, and material sources show wild drop chances. Original finding: loot panel text and the inventory's "where to find materials" do not match the actual drop rules exactly.
 7. **No sell/rebuy loop** and no circular recipe found.
 8. **Gear cannot be sold**, and early gold sources (quests, errands, ruins) are small next to materials.
 
