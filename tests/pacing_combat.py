@@ -5,6 +5,7 @@ the game clock and player decisions. No damage, attack timing, health or
 cooldown formulas are replaced. It is not a physical or human playtest.
 """
 import argparse
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -15,7 +16,7 @@ from playwright.sync_api import sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PILOT = r"""({seeds, sites, roster, expanded, tier, compare}) => {
+PILOT = r"""({seeds, sites, roster, expanded, tier, compare, arrivals}) => {
   // Skip the renderer, storage and sound. Drive the same update and cast
   // functions as gameplay with a monotonic clock advancing in 40 ms steps.
   let now = 100000
@@ -74,13 +75,13 @@ PILOT = r"""({seeds, sites, roster, expanded, tier, compare}) => {
         more=false
         for(const i of [3,2,0,1])while(canLearn(i)){learn(i);resume();more=true}
       }
-      if(level>=5){
+      if(site.gear||level>=5){
         const grade=site.echo?9:tier
-        p.gear=[grade,grade]
-        for(const owned of p.bag.owned)owned.push(grade)
+        p.gear=site.gear?.slice()||[grade,grade]
+        p.bag.owned.forEach((owned,i)=>{if(!owned.includes(p.gear[i]))owned.push(p.gear[i])})
         applyGear()
       }
-      if(compare)p.neutralBasic=true
+      if(compare||arrivals)p.neutralBasic=true
       if(site.echo){p.q=5;p.supper=true;p.clears[id]=1;passages.load()}
       Object.assign(p,gateStep(d))
       discoverTick()
@@ -93,7 +94,7 @@ PILOT = r"""({seeds, sites, roster, expanded, tier, compare}) => {
       const door=doorSpots[Object.keys(room.exits)[0]]
       run.x=door.x;run.y=door.y
       prepareRoom()
-      p.hp=stats()[1];p.pots=3
+      p.hp=stats()[1];p.pots=site.potions??3
       return room.foes
     }
     if(site!=='meadow'&&site!=='entry'){
@@ -204,6 +205,14 @@ PILOT = r"""({seeds, sites, roster, expanded, tier, compare}) => {
     return rec
   }
   const rows=[]
+  if(arrivals){
+    for(const site of sites){
+      const d=dungeons.find(d=>d.name===site.name)
+      site.id=d.id;site.recommended=d.level
+      rows.push(trial(site,site.cls,77,2))
+    }
+    return rows
+  }
   if(roster){
     for(const {id} of frontier){
       if(expanded&&id!==19)continue
@@ -222,7 +231,22 @@ PILOT = r"""({seeds, sites, roster, expanded, tier, compare}) => {
 }"""
 
 
-def run(game, sites, roster=False, expanded=False, tier=1, compare=False):
+def checkpoints():
+    """Replay the first recorded visit per class, route and boss in the campaign ledger."""
+    first = {}
+    with (ROOT/'docs/pacing/campaign.csv').open() as stream:
+        for row in csv.DictReader(stream):
+            if row['build'] != 'final' or row['event'] != 'boss':
+                continue
+            cls = ['Mage','Swordsman','Archer'].index(row['class'])
+            route, name = row['route'], row['location']
+            first.setdefault((cls,route,name),dict(cls=cls,route=route,name=name,level=int(row['level']),
+                gear=[int(row['weapon']),int(row['armor'])],potions=int(row['potions_left'])))
+    assert len(first)==120
+    return list(first.values())
+
+
+def run(game, sites, roster=False, expanded=False, tier=1, compare=False, arrivals=False):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--no-sandbox'])
         page = browser.new_page(viewport={'width': 960, 'height': 735})
@@ -232,8 +256,8 @@ def run(game, sites, roster=False, expanded=False, tier=1, compare=False):
         page.add_init_script('window.requestAnimationFrame=()=>0')
         page.goto('http://local.test/')
         page.wait_for_function('ready', polling=100, timeout=120000)
-        rows = page.evaluate(PILOT, dict(seeds=[77, 281, 991], sites=sites, roster=roster, expanded=expanded, tier=tier, compare=compare))
-        assert len(rows) == (22 * 18 if compare else 9 if expanded else 38 * 9 if roster else 27 * len(sites))
+        rows = page.evaluate(PILOT, dict(seeds=[77, 281, 991], sites=sites, roster=roster, expanded=expanded, tier=tier, compare=compare, arrivals=arrivals))
+        assert len(rows) == (120 if arrivals else 22 * 18 if compare else 9 if expanded else 38 * 9 if roster else 27 * len(sites))
         assert not errors, errors
         browser.close()
     return rows
@@ -244,6 +268,7 @@ if __name__ == '__main__':
     parser.add_argument('game', nargs='?', type=Path, default=ROOT / 'Dawnvale.html')
     parser.add_argument('--json', type=Path, help='write per-attempt results')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--arrivals', action='store_true', help='first boss checkpoints from six campaigns, neutral basics')
     mode.add_argument('--entry', action='store_true', help='also fight the Hydra at level one with starter gear')
     mode.add_argument('--roster', action='store_true', help='all 20 bosses at recommended and legal lower levels')
     mode.add_argument('--compare', action='store_true', help='neutral basics held vs active play at level, including both Echo bosses')
@@ -257,11 +282,20 @@ if __name__ == '__main__':
     sites = ['hydra', 'mixed', 'meadow', 'guardian']
     if args.entry:
         sites.append('entry')
-    rows = run(args.game.resolve(), [] if args.roster else sites, args.roster, args.castle, args.tier, args.compare)
+    if args.arrivals:
+        sites = checkpoints()
+    rows = run(args.game.resolve(), [] if args.roster else sites, args.roster or args.arrivals,
+               args.castle, args.tier, args.compare, args.arrivals)
     digest = hashlib.sha256(args.game.read_bytes()).hexdigest()
     if args.json:
         args.json.write_text(json.dumps({'sha256': digest, 'attempts': rows}, indent=2, allow_nan=False))
     print('Accelerated fixtures', digest)
+    if args.arrivals:
+        print('Arrival wins',sum(r['outcome']=='win' for r in rows),'of',len(rows))
+        for r in rows:
+            if r['outcome']!='win':
+                print(r['site'],r['outcome'],r['bossRemaining'])
+        raise SystemExit
     if args.compare:
         for i in range(0,len(rows),18):
             group=rows[i:i+18]
