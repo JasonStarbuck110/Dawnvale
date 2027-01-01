@@ -9691,6 +9691,7 @@ function combatHits(list){
   const id=pathId(),tier=attackTier(),first=list[0]
   const gap=Math.max(0,(delve?delve.d.level:first.level)-p.l)
   const strength=Math.max(1,Math.round(stats()[0]/(1+.10*gap)))
+  const named=namedWeapon()
   let count=p.i===1?8:1,damage=strength
   const nearby=delve?60:192
   if(id===0&&tier>1){list=list.filter(e=>dist(e,first)<nearby*tier);count=2*tier}
@@ -9702,6 +9703,7 @@ function combatHits(list){
   if(id===6){if(Math.random()<.18+.1*tier)damage*=2;if(tier>1)count=2}
   if(id===7)count=[1,2,3,5][tier]
   if(id===8&&tier===3)count=2
+  if(named?.skip){count=Math.max(count,2);const reachTo=delve?named.skip.delve:named.skip.field;list=list.filter((e,i)=>i===0||dist(e,first)<=reachTo)}
   return list.slice(0,count).map((enemy,n)=>{
     const ef=elementFactor(enemy,basicElement()),base=strength*ef.mult
     if(id===0)applyBurn(enemy,Math.ceil(base*(.05+tier*.02)),3,.62)
@@ -9711,7 +9713,7 @@ function combatHits(list){
     }
     if(id===1||id===8&&tier>=2)enemy.slow=1.5+tier*.25
     if(id===3&&enemy.role!==3)enemy.stun=.10+.045*tier
-    return [enemy,Math.max(1,Math.round(damage*ef.mult*(n&&id!==7?.73:1))),ef.mark]
+    return [enemy,Math.max(1,Math.round(damage*ef.mult*(n&&id!==7?(named?.skip?named.skip.share:.73):1))),ef.mark]
   })
 }
 function restore(n){p.hp=Math.min(stats()[1],p.hp+n)}
@@ -9788,7 +9790,7 @@ const {drawHeroMotion,heroMotionFrame,heroPortrait}=(()=>{
     g.translate(leftEdge,topEdge)
     const side=face==='Right',back=face==='Back'
     const mage=id===0,sword=id===1
-    const weapon=(x,y,dx,dy,phase=-1)=>weaponArt.paint(g,id,p.form||0,p.gear[0],x,y,dx,dy,phase)
+    const weapon=(x,y,dx,dy,phase=-1)=>weaponArt.paint(g,id,artForm(id),p.gear[0],x,y,dx,dy,phase)
     const pal={...palette,...pathOutfit(preview??pathId()),m:tint}
     const box=(c,x,y,w=1,h=1)=>{
       g.fillStyle=pal[c]
@@ -10170,7 +10172,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
     return c
   }
   const icon=(kind,tier)=>spriteTag(goodsSprite(kind,tier))
-  const itemIcon=(slot,tier)=>slot?icon('vest',tier):weaponArt.icon(p.i,p.form||0,tier)
+  const itemIcon=(slot,tier)=>slot?icon('vest',tier):weaponArt.icon(p.i,artForm(),tier)
   const row=(image,title,details,action='',state='')=>
     '<div class="bag-row '+state+'">'+image+'<div><b>'+title+'</b><small>'+details+'</small></div>'+action+'</div>'
   const button=(action,title,enabled=true,active=false)=>
@@ -10954,20 +10956,20 @@ const weaponForms=[
   [['Recurve bow','Steady balanced arrows',1,1,0],['Longbow','+22% power, 30% slower, longer reach',1.22,1.30,95],['Shortbow','−18% power, 25% faster, shorter reach',.82,.75,-35]]
 ];
 const oldStats=stats,oldReach=reach;
-stats=function(){const v=oldStats();if(p?.form&&weaponForms[p.i][p.form])v[0]=Math.max(1,Math.round(v[0]*weaponForms[p.i][p.form][2]));return v};
-reach=function(){return oldReach()+(weaponForms[p.i][p.form||0]?.[4]||0)};
-function attackDelay(){return Math.max(140,Math.round((delay[p.i]-(pathId()===5?69:0))*(weaponForms[p.i][p.form||0]?.[3]||1)))}
+stats=function(){const v=oldStats(),s=p?weaponStyle():null;if(s&&s[2]!==1)v[0]=Math.max(1,Math.round(v[0]*s[2]));return v};
+reach=function(){return oldReach()+(weaponStyle()?.[4]||0)};
+function attackDelay(){return Math.max(140,Math.round((delay[p.i]-(pathId()===5?69:0))*(weaponStyle()?.[3]||1)))}
 function weaponStylePanel(){
   ensureArsenal();show('Weapon styles','<p>Your equipped gear tier stays in place. Forge a style at level 5 to change damage, attack speed and reach.</p>'+weaponForms[p.i].map(([name,desc],i)=>{
     const owned=p.forms.includes(i),buy=p.l>=5&&p.bag.stock[0]>=3&&p.bag.stock[1]>=3&&p.gold>=12;
-    return '<button class="wide weapon-row'+(p.form===i?' equipped':'')+'" '+(p.form===i||!owned&&!buy?'disabled':'')+' onclick="equipWeaponForm('+i+')">'+weaponFormIcon(i)+'<span><b>'+name+'</b><small>'+desc+(owned?'': ' · 3 resin, 3 hide, 12 gold · Lv 5')+'</small><em class="'+(p.form===i?'slot-tag':'')+'">'+(p.form===i?'Equipped':owned?'Equip':'Forge')+'</em></span></button>'
-  }).join('')+'<div class="arsenal-actions"><button onclick="hero()">Hero</button><button class="gold" onclick="resume()">Done</button></div>','');
+    return '<button class="wide weapon-row'+((p.form===i&&!namedWeapon())?' equipped':'')+'" '+((p.form===i&&!namedWeapon())||!owned&&!buy?'disabled':'')+' onclick="equipWeaponForm('+i+')">'+weaponFormIcon(i)+'<span><b>'+name+'</b><small>'+desc+(owned?'': ' · 3 resin, 3 hide, 12 gold · Lv 5')+'</small><em class="'+((p.form===i&&!namedWeapon())?'slot-tag':'')+'">'+((p.form===i&&!namedWeapon())?'Equipped':owned?'Equip':'Forge')+'</em></span></button>'
+  }).join('')+namedWeaponRows()+'<div class="arsenal-actions"><button onclick="hero()">Hero</button><button class="gold" onclick="resume()">Done</button></div>','');
   panel.classList.add('arsenal-panel','weapon-panel');
 }
 function equipWeaponForm(i){
   ensureArsenal();if(![0,1,2].includes(i))return;
   if(!p.forms.includes(i)){if(p.l<5||p.bag.stock[0]<3||p.bag.stock[1]<3||p.gold<12)return;p.bag.stock[0]-=3;p.bag.stock[1]-=3;p.gold-=12;p.forms.push(i)}
-  p.form=i;applyGear();save();weaponStylePanel()
+  p.form=i;p.weapon=null;applyGear();save();weaponStylePanel()
 }
 
 // Regional expeditions: four independent jobs per settlement, relic puzzles and named field bosses.

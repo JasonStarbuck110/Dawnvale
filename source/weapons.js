@@ -18,7 +18,7 @@ const weaponArt=(()=>{
     ['#ffffff','#ffde71','#d57830','#51f6ff']
   ]
   // Distances along the weapon, in sprite pixels, from grip to tip.
-  const bladeLength=[12,16,13],shaftLength=[10,11,7],bowSpan=[8,11,6]
+  const bladeLength=[12,16,13],shaftLength=[10,11,7,12],bowSpan=[8,11,6]
   function paint(g,cls,form,tier,x,y,dx,dy,stage=-1){
     const [light,mid,dark,jewel]=palettes[tier]
     const n=Math.hypot(dx,dy),a=dx/n,b=dy/n
@@ -63,11 +63,11 @@ const weaponArt=(()=>{
       }
       gem(2,0,jewel)
     }else if(cls===0){
-      const len=shaftLength[form],wand=form===2,ember=form===1
+      const len=shaftLength[form],wand=form===2,ember=form===1,reed=form===3
       const end=wand?-2:-5
       tip=pos(len,0)
-      stroke(tier?dark:'#924436',end,0,len,0)
-      if(!wand)stroke(tier?mid:'#e7a153',end,1,len-2,1)
+      stroke(reed?'#3f6a2b':tier?dark:'#924436',end,0,len,0)
+      if(!wand)stroke(reed?'#8fc45a':tier?mid:'#e7a153',end,1,len-2,1)
       dot(gold,end,0);dot(shine,2,0);dot(gold,len-3,0)
       const fire=['...h...','...mf..','.f.mmf.','.mmmff.','mmfwwfm','dmfwfmd','.dgggd.','..dgd..']
       const ice=['..w..','.wcw.','.wccd','hwccd','.hcd.','..g..']
@@ -86,8 +86,9 @@ const weaponArt=(()=>{
         fire,
         ['...w...','h..c..h','gmwcwmg','.gmcmg.','hgggggh','..dgd..','...g...']
       ]
-      const head=ember?fire:wand?ice:heads[tier]
-      const colors={h:light,m:mid,d:dark,c:wand?'#58eaff':jewel,e:tier?mid:'#3898eb',w:'#ffffff',g:gold,f:'#ff6336'}
+      const plume=['..y..','.yRy.','rRRRr','.rRr.','..r..','..d..']
+      const head=reed?plume:ember?fire:wand?ice:heads[tier]
+      const colors={h:light,m:mid,d:dark,c:wand?'#58eaff':jewel,e:tier?mid:'#3898eb',w:'#ffffff',g:gold,f:'#ff6336',r:'#4f8a36',R:'#9dd96a',y:'#e9dc8a'}
       const [tx,ty]=tip
       head.forEach((row,j)=>[...row].forEach((k,i)=>{
         if(colors[k])pixels.push([colors[k],tx+i-(row.length>>1),ty+j-(head.length>>1)])
