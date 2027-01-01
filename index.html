@@ -4132,7 +4132,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='90428bfd8c2af3b4'
+  const build='f2394a2536543684'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -9018,6 +9018,7 @@ function defeatFoe(e){
   if(delve.run.cave!=null)return keeperVictory(e)
   const {d,room,run,events}=delve
   const boss=e.role===3
+  if(boss)trials.end(delve)
   const pack=rollLoot(d,e.role)
   if(boss){bossSalvage(d,pack);heirlooms.roll(d,pack)}
   putDrop(e,pack,boss?2:e.role===2?1:0)
@@ -9107,6 +9108,13 @@ function castSpell(e,pattern,damage){
   }else if(pattern==='bolt')missile(aim,72+d.level*.85)
   else warn(run.x,run.y,19,.85)
 }
+function bossReinforcements(s){
+  for(let j=0;j<2;j++){
+    const add=newFoe(s.d,j,j?255:65,98)
+    Object.assign(add,{timer:1,flash:0,casting:0,step:0})
+    s.room.foes.push(add)
+  }
+}
 function runFoes(dt,now){
   const {room,run,d,nav,events}=delve
   const alive=living(room)
@@ -9119,7 +9127,7 @@ function runFoes(dt,now){
     const power=[4,5,7,10][e.role]+Math.floor(d.level*[2.15,2.3,2.65,3.35][e.role])
     e.timer-=dt;e.flash=Math.max(0,e.flash-dt);e.casting-=dt
     const sight=nav.clearLine(e,run)
-    if(e.timer<=0&&sight){
+    if(e.timer<=0&&sight&&!(boss&&delve.lockOn?.aimed)){
       if(boss){
         // Teach the dodge before the normal fan. Give melee a recovery
         // window and never stack the half-health volley on this warning.
@@ -9141,15 +9149,10 @@ function runFoes(dt,now){
         castSpell(e,enraged&&e.turn%2===0?(d.id===3?'leap':'fan'):d.pattern,power)
         if(d.level>=45&&e.h<e.max*.2&&e.turn%2===0)castSpell(e,'pools',power)
         e.timer=(e.h<e.max*.46?1.56:2.28)-(d.id===19?.24:0)
-        if(!e.phase&&e.h<=e.max*.5){
+        if(d.id!==3&&!e.phase&&e.h<=e.max*.5){
           e.phase=true
-          if(d.id===3||d.id===2||d.id===19){
-            for(let j=0;j<2;j++){
-              const add=newFoe(d,j,j?255:65,98)
-              Object.assign(add,{timer:1,flash:0,casting:0,step:0})
-              // Reinforcements disappear when their summoner falls.
-              room.foes.push(add)
-            }
+          if(d.id===2||d.id===19){
+            bossReinforcements(delve)
           }else castSpell(e,'fan',power)
         }
       }else if(rare||ranged){
@@ -9158,7 +9161,7 @@ function runFoes(dt,now){
       }
     }
     const stop=ranged?89:boss?25:14
-    if(sight&&!ranged&&r<stop+3&&e.casting<=0)hurtHero(power,now,attackElement(e))
+    if(sight&&!ranged&&r<stop+3&&e.casting<=0&&!(boss&&delve.lockOn?.aimed))hurtHero(power,now,attackElement(e))
     if(downed)return
     if((r>stop||!sight)&&e.casting<=0){
       const next=nav.walkRoute(e,run)[0],vx=next.x-e.x,vy=next.y-e.y
@@ -9395,6 +9398,7 @@ function drawRunFoe(e,now){
   const top=Math.max(14,y-h-9-lift)
   ctx.fillStyle='#251027';ctx.fillRect(x-bar/2-1,top,bar+2,5)
   ctx.fillStyle=rare?'#ffcd4e':'#ff5c61';ctx.fillRect(x-bar/2,top+1,Math.ceil(bar*e.h/e.max),3)
+  if(boss)trials.badge(delve,e,x,top)
   const label=rare||boss||aim?.foe===e||e.flash>0
   runText((rare?'Rare · ':'')+(label?d.foes[e.role]+' · ':'')+'Lv '+e.level,x,top-3,rare?'#ffdc60':'#fff3ca',label?10:9)
   if(e.dot&&!comfort.dim)glow(x,y-h*.5,16,e.dot.poison?'#ae5aff99':'#ff523991')
@@ -9502,6 +9506,7 @@ function drawDelve(now){
     else if(actor.fall)drawFall(actor,now)
     else drawRunFoe(actor,now)
   }
+  trials.markers(delve)
   runEffects()
   drawPickupFlights(now)
   ctx.resetTransform()
@@ -9956,7 +9961,8 @@ function combatHits(list){
   const bonus=heirlooms.strike(basicElement(),true)
   ;({list,count}=techniques.volley(list,count,named))
   return list.slice(0,count).map((enemy,n)=>{
-    const ef=elementFactor(enemy,basicElement()),base=strength*ef.mult
+    const guard=trials.basic(enemy)
+    const ef=elementFactor(enemy,basicElement()),base=strength*ef.mult*guard
     if(id===0)applyBurn(enemy,Math.ceil(base*(.05+tier*.02)),3,.62)
     if(id===8){
       const stacks=Math.min(3,1+(enemy.dot?.stacks||0))
@@ -9968,7 +9974,7 @@ function combatHits(list){
     if(named?.breach)enemy.vuln=2
     if(enemy.stun>0)heirlooms.interrupt(enemy)
     const share=n&&named?.burst ? .55 : n&&id!==7?(named?.skip?named.skip.share:.73):1
-    return [enemy,Math.max(1,Math.round(damage*ef.mult*namedScale(enemy)*share*(n?1:bonus))),ef.mark]
+    return [enemy,Math.max(1,Math.round(damage*guard*ef.mult*namedScale(enemy)*share*(n?1:bonus))),ef.mark]
   })
 }
 function restore(n){p.hp=Math.min(stats()[1],p.hp+n)}
@@ -11609,7 +11615,12 @@ fieldKill=function(e,now){
   completeExpeditions()
 };
 const baseDefeatFoe=defeatFoe;
-defeatFoe=function(e){baseDefeatFoe(e);if(e.role===3&&delve.run.cave==null)completeExpeditions()};
+defeatFoe=function(e){
+  // A second impact in the finishing frame must not pay out or save twice.
+  if(e.role===3&&delve.run.done)return
+  baseDefeatFoe(e)
+  if(e.role===3&&delve.run.cave==null)completeExpeditions()
+};
 const baseDrawGates=drawGates;
 drawGates=function(now){baseDrawGates(now);ensureExpedition();
   for(const [i,r] of ruins.entries()){
@@ -11991,7 +12002,7 @@ function fieldNotes(){
     if(e.dot)add(e.dot.poison?'Poison':'Burn',e.dot.wait+(e.dot.ticks-1)*.72)
     return '<p><b>'+d.foes[e.role]+'</b> · '+elementName(type)+' · Deals '+elementName(attackElement(e)||'neutral')+
       (rule.weak?'<br>▲ Weak to '+elementName(rule.weak)+' · ▼ Resists '+elementName(rule.resist):'')+
-      (timers.length?'<br>'+timers.join(' · '):'')+'</p>'
+      (timers.length?'<br>'+timers.join(' · '):'')+(e.role===3?trials.guide(delve):'')+'</p>'
   })
   return rows.length?'<details><summary>Enemy strengths and effects</summary>'+rows.join('')+'</details>':''
 }
@@ -12792,6 +12803,7 @@ function impact(e,raw,a,opt={}){
   const c=opt.c||scene(),now=performance.now()
   if(!e.h||e.h<=0)return 0
   techniques.link(c,e,a)
+  if(c.dg&&a.type)trials.skill(e)
   const gap=Math.max(0,(c.dg?delve.d.level:e.level)-p.l)
   let d=stats()[0]*raw/(1+.10*gap)*(.92+Math.random()*.16)
   let crit=a.crit>=1||Math.random()<critChance(a)
@@ -20769,7 +20781,10 @@ const dungeonTraits=(()=>{
     if(run.cave!=null||!persists(d.theme)&&!room.foes.some(e=>e.h>0))return
     // Keep existing keeper traps and boss spell patterns readable.
     if(room.tag==='R'&&trapRooms[d.id])return
-    if(room.tag==='B'&&d.theme!=='demon')return
+    // Boss halls use selected versions of their area's hazards. Echo rooms
+    // keep their own rotations, and the abbey bell is timed by the Bishop.
+    if(room.tag==='B'&&run.echo&&d.theme!=='demon')return
+    if(room.tag==='B'&&['abbey','hive','sand'].includes(d.theme))return
     if(!['S','b','R','B'].includes(room.tag))return
     const random=randomStream(room.seed+5301),sites=[],cells=[]
     const doors=roomDirections(room).map(dir=>doorSpots[dir])
@@ -20875,7 +20890,7 @@ const dungeonTraits=(()=>{
     }
     const stun=(q,r,box=false)=>{
       for(const e of room.foes)if(e.h>0&&(box?inBox(e,q,26,18):at(e,q,r))&&nav.clearLine(q,e))
-        e.stun=Math.max(e.stun||0,1.65)
+        {e.stun=Math.max(e.stun||0,1.65);if(e.role===3){trials.expose(s,e,1.65);q.spent=true;q.end=t}}
     }
     const add=(q,delay,life,r)=>f.marks.push({...xy(q),start:t,hit:t+delay,end:t+delay+life,r})
     f.marks=f.marks.filter(q=>q.end>t)
@@ -20949,12 +20964,21 @@ const dungeonTraits=(()=>{
         break
       }
       case 'grove':
-        if(t>=f.next){add(run,1.45,3.3,14);f.next=t+2.3}
+        if(room.tag==='B'){
+          // Leave one snare behind the moving player. Standing on a root
+          // must never pin the boss indefinitely.
+          f.rootTrail??=xy(run)
+          if(t>=f.next&&dist(f.rootTrail,run)>=24){
+            add(f.rootTrail,.55,3.3,14)
+            f.rootTrail=xy(run);f.next=t+2.3
+          }
+        }else if(t>=f.next){add(run,1.45,3.3,14);f.next=t+2.3}
         break
       case 'crystal':
       case 'forge':
       case 'abbey':
       case 'pirate':
+        if(room.tag==='B'&&['forge','crystal','pirate'].includes(key))break
         if(t>=f.next){
           const refuge=key==='abbey'
           add(run,refuge?2.5:1.65,key==='pirate'?2.4:.36,refuge?36:20)
@@ -21938,6 +21962,76 @@ const trials=(()=>{
     'Star chart · Move between impacts','Chain sweep · Step inside','Hammer rush · Leave the impact',
     'Silk walls · Find the seam','Oath seals · Dodge the volley'
   ]
+  // Reading a repeated basic attack is positional. A sidestep, a damaging skill
+  // or a successful arena counter opens the guard, even at point blank.
+  const guarded=s=>s.d.level>=7&&s.run.cave==null&&!s.run.done&&s.d.id!==19
+  function stance(s,e){
+    if(!s||e.role!==3||!guarded(s))return null
+    if(!s.guard||s.guard.e!==e)s.guard={e,origin:null,hits:0,openUntil:0}
+    return s.guard
+  }
+  function reset(g){g.hits=0;g.origin=null}
+  function raised(g){return g&&g.hits>=3}
+  function reposition(s,g){
+    if(g?.origin&&dist(s.run,g.origin)>=22){
+      if(raised(g))s.brokenUntil=s.clock+.65
+      reset(g)
+    }
+  }
+  function basic(e){
+    const g=stance(delve,e)
+    if(!g)return 1
+    reposition(delve,g)
+    if(delve.clock<g.openUntil)return 1
+    if(!g.origin)g.origin={x:delve.run.x,y:delve.run.y}
+    if(raised(g))return .42
+    if(++g.hits===3)sound.fx('castSteel',.95,0,.2)
+    return 1
+  }
+  function skill(e){
+    const g=stance(delve,e)
+    if(!g)return
+    if(raised(g))delve.brokenUntil=delve.clock+.65
+    reset(g)
+    g.openUntil=Math.max(g.openUntil,delve.clock+.65)
+  }
+  function expose(s,e,seconds){
+    const g=stance(s,e)
+    if(g){
+      reset(g)
+      g.openUntil=Math.max(g.openUntil,s.clock+seconds)
+      s.brokenUntil=g.openUntil
+    }
+    e.vuln=Math.max(e.vuln||0,seconds)
+  }
+  function badge(s,e,x,y){
+    const q=s.signature
+    if(q?.e===e&&q.next){
+      const gold='#ffcc52',gem={fire:'#ff673b',water:'#58dfff',storm:'#dd84ff',nature:'#93ee65'}[q.next]
+      const py=y+8
+      const row=(dx,dy,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(x+dx,py+dy,w,h)}
+      row(-10,-2,20,9,'#291932');row(-9,1,18,5,gold)
+      for(const dx of [-9,-2,6])row(dx,-3,3,5,gold)
+      row(-3,0,6,5,'#52234f');row(-2,1,4,3,gem);row(-1,1,1,1,'#fff')
+    }
+    const g=s.guard
+    if(!g||g.e!==e||!e.h)return
+    const open=s.brokenUntil>s.clock
+    if(!g.hits&&!open)return
+    const u=x>256?x-42:x+42,v=y+9
+    const ink='#1b1930',edge=raised(g)?'#ffe591':'#acc9e5'
+    const box=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(u+a,v+b,w,h)}
+    if(open){
+      box(-5,-4,10,8,ink)
+      for(let i=0;i<4;i++){box(-4+i,-3+i,2,2,'#68ffe6');box(3-i,-3+i,2,2,'#68ffe6')}
+      return
+    }
+    box(-6,-6,13,10,ink);box(-4,4,9,2,ink);box(-2,6,5,1,ink)
+    box(-5,-5,11,8,edge);box(-3,3,7,2,edge);box(-1,5,3,1,edge)
+    box(-4,-4,9,6,'#32477a')
+    for(let i=0;i<g.hits;i++)box(-4+3*i,-3,2,4,'#fff6be')
+  }
+  function end(s){s.guard=s.lockOn=s.signature=null;s.brokenUntil=0}
   function plan(i,b,p,n){
     const at=(x,y)=>({x,y}),off=(x,y)=>at(p.x+x,p.y+y)
     const ray=(angle,length=260)=>at(b.x+Math.cos(angle)*length,b.y+Math.sin(angle)*length)
@@ -21949,12 +22043,12 @@ const trials=(()=>{
     const orbit=(r,k)=>Array.from({length:k},(_,j)=>circle(ray(aim+j*TAU/k,r),16))
     const s=p.x>160?-1:1
     switch(i){
-      case 0:return [[lane(b,ray(aim),10)],[lane(b,ray(aim+s*.45),10)]]
+      case 0:return [[lane(b,ray(aim),10)],[lane(b,ray(aim),10)]]
       case 1:return [[lane(b,p,10),ring(p,43)]]
       case 2:return n%2?[[row(0)],[col(0)]]:[[col(0)],[row(0)]]
       case 3:return [[circle(p,26)],orbit(50,5)]
       case 4:return [[lane(b,p,14)],[circle(p,38)]]
-      case 5:return [orbit(55,6),[circle(b,29)]]
+      case 5:return [orbit(55,6),[circle(p,42)]]
       case 6:return [[row(-35),row(35)],[row(0,17)]]
       case 7:return [[circle(p,18)],[ring(p,42)],[ring(p,66)]]
       case 8:return [[row(0,9),col(0,9)]]
@@ -21968,23 +22062,25 @@ const trials=(()=>{
       case 16:return [[row(0)],[ring(b,77)]]
       case 17:return [[lane(b,ray(aim),15)],[circle(p,30)]]
       case 18:return [[col(-52),col(52)],[col(-20,9),col(20,9)]]
-      case 19:return [[circle(p,28),ring(b,64)],fan(0,5,.52)]
+      case 19:return [[circle(p,28),ring(b,64)],[...fan(-.72,2,.32),...fan(.72,2,.32)]]
     }
   }
   function cast(s,e,power){
     if(s.run.cave!=null||s.run.echo||e.turn%3!==1||s.signature||s.lockOn?.aimed)return false
     const i=s.d.id,n=(e.turn-1)/3,waves=plan(i,e,s.run,n)
     if(!waves)return false
-    if(i===3){e.rotating=true;e.aff=['fire','water','storm','nature'][n%4]}
+
     const delay=i===11?1.6:1.08
     sound.fx('castWard',.82,0,.3)
-    s.signature={e,waves,power,delay,time:0,i,part:0}
+    const q=s.signature={e,waves,power,delay,time:0,i,part:0}
+    if(i===3)q.next=['fire','water','storm','nature'][n%4]
+    if(i===5)q.seal=s.nav.freePosition({x:s.run.x+(s.run.x>160?-39:39),y:s.run.y})
     e.turn++;e.casting=delay+(waves.length-1)*.81+.44;e.timer=e.casting+.52
     return true
   }
   function interrupt(e){
     if(!delve||delve.signature?.e!==e)return false
-    delve.signature=null;e.casting=0;e.timer=1.45;e.vuln=1.45
+    delve.signature=null;e.casting=1;e.timer=1.45;expose(delve,e,1.45)
     return true
   }
   // A stationary target gives an experienced boss time to aim. Moving
@@ -22008,20 +22104,46 @@ const trials=(()=>{
     }
   }
   function tick(s,dt,now){
+    reposition(s,s.guard)
     focus(s,dt,now)
     if(downed)return
     const q=s.signature
     if(!q)return
     const {e,i,waves,part}=q
     if(!e.h||s.run.done||s.victory){s.signature=null;return}
-    if(e.stun>0){interrupt(e);return}
+    if(e.stun>0||q.seal&&dist(s.run,q.seal)<=13){interrupt(e);return}
     q.time+=dt
     if(q.time<q.delay)return
     if(waves[part].some(z=>contains(z,s.run))&&s.nav.clearLine(e,s.run)){
       hurtHero(q.power,now,i===19&&!part?'fire':attackElement(e))
     }
+    if(downed)return
+    if(!part&&i===0){
+      // The second head takes a fresh snapshot after the first jet.
+      waves[1]=plan(0,e,s.run,0)[0]
+    }
+    if(!part&&q.next){
+      e.rotating=true;e.aff=q.next;q.next=null
+      if(!e.phase&&e.h<=e.max*.5){
+        e.phase=true
+        bossReinforcements(s)
+      }
+    }
+    if(i===17){
+      const mark=waves[1][0]
+      if(!part){
+        const k=Math.min(1,88/Math.max(1,dist(e,mark)))
+        s.nav.walkStep(e,(mark.x-e.x)*k,(mark.y-e.y)*k)
+      }else if(contains(mark,e)){
+        e.stun=1.65
+        expose(s,e,1.65)
+      }
+    }
     if(i===11)e.h=Math.min(e.max,e.h+Math.ceil(.035*e.max))
-    if(++q.part>=waves.length){s.signature=null;e.vuln=1}
+    if(++q.part>=waves.length){
+      s.signature=null;e.vuln=Math.max(e.vuln||0,1)
+      if(i===19){e.timer=1.8;e.casting=1.45;e.vuln=1.45;s.recovery=s.clock+1.45}
+    }
     else{q.time=0;q.delay=.81}
   }
   function paint(s){
@@ -22032,12 +22154,79 @@ const trials=(()=>{
     if(q&&q.e.h)for(const z of q.waves[q.part])dangerZones.paint(z,q.time/q.delay,'#ff754c')
     ctx.restore()
   }
+  // Draw interactable markers over the actors so a charge or a large boss
+  // cannot hide the destination. Keep the damage warnings under their feet.
+  function markers(s){
+    const q=s.signature
+    if(!q)return
+    ctx.save()
+    if(q.i===2){
+      const lane=q.waves[q.part][0],vertical=lane.x===lane.u
+      for(const side of [-1,1]){
+        ctx.save()
+        ctx.translate(vertical?Math.round(lane.x):160+side*131,vertical?126+side*71:Math.round(lane.y))
+        ctx.fillStyle='#30182e';ctx.fillRect(-7,-8,15,17)
+        ctx.fillStyle='#a93242';ctx.fillRect(-6,-7,13,15)
+        ctx.fillStyle='#ffd571';ctx.fillRect(-8,-8,17,2)
+        if(!vertical)ctx.rotate(-Math.PI/2)
+        ctx.fillStyle='#fff4c4';ctx.fillRect(-1,-4,3,7)
+        for(let j=0;j<5;j++)ctx.fillRect(j-4,j,9-2*j,1)
+        ctx.restore()
+      }
+    }
+    if(q.seal){
+      const {x,y}=q.seal
+      ctx.translate(Math.round(x),Math.round(y))
+      ctx.fillStyle='#402034';ctx.fillRect(-8,-7,16,14)
+      ctx.fillStyle='#ffce44';ctx.fillRect(-6,-6,12,12)
+      ctx.fillStyle='#7e4136';ctx.fillRect(-4,-4,8,8)
+      ctx.fillStyle='#fff6a5';ctx.fillRect(-1,-3,2,6);ctx.fillRect(-3,-1,6,2)
+      ctx.strokeStyle='#fff6a5';ctx.beginPath();ctx.arc(0,0,13,0,TAU);ctx.stroke()
+    }
+    if(q.i===17){
+      const m=q.waves[1][0]
+      ctx.translate(Math.round(m.x),Math.round(m.y))
+      ctx.strokeStyle='#ffdc65';ctx.lineWidth=1
+      ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(0,0,m.r,0,TAU);ctx.stroke()
+      ctx.translate(m.x<160?23:-23,0)
+      ctx.fillStyle='#32172f';ctx.fillRect(-3,-6,6,14);ctx.fillRect(-9,-10,18,9)
+      ctx.fillStyle='#ffcb5d';ctx.fillRect(-1,-2,2,9);ctx.fillRect(-7,-8,14,5)
+      ctx.fillStyle='#fff6cf';ctx.fillRect(-7,-8,14,1)
+    }
+    ctx.restore()
+  }
+  function guide(s){
+    if(s.run.cave!=null)return ''
+    const tip=s.run.echo?'':({
+      0:'The second jet aims again. Sidestep each line and head uphill as the water rises.',
+      2:'Step on a plate to light the fuse. Lure Brakka onto the blast and leave before it fires.',
+      3:'The crown announces the next element. Below half health, the first completed crown strike summons two slimes.',
+      5:'Touch the gold seal before the swarm strikes to interrupt the queen.',
+      7:'Keep moving to plant thorns behind you. Lead the boss across a patch to pin him.',
+      11:'Stun the Colossus during the repair pulse to stop it healing.',
+      17:'Stand within charging distance. Sidestep the rush so the hammer lands on the King.',
+      19:'Leave the burning seals. Step between the inner bolts and strike after the volley.'
+    }[s.d.id]||tells[s.d.id])
+    return (tip?'<br>'+tip:'')+(guarded(s)?'<br>Three basic hits from one spot raise a shield. Further basic hits deal 42% damage. Move a body length or land a damaging skill to break it.':'')
+  }
   function hint(s){
     const q=s.signature
     if(s.lockOn?.aimed&&!s.run.done)return 'Targeted · Move out of the circle'
-    if(q?.e.h)return tells[q.i]+(q.i===3?' · '+elementName(q.e.aff):'')
+    if(q?.e.h){
+      if(q.i===0)return q.part?'Second jet · Sidestep again':'First jet · Sidestep'
+      if(q.i===2)return q.waves[q.part][0].x===q.waves[q.part][0].u?'Brakka ↓ Step sideways':'Brakka → Move up or down'
+      if(q.i===3)return q.next?'Crown · Next '+elementName(q.next):'Split · Avoid the sparks'
+      if(q.i===5)return 'Touch the gold seal to interrupt'
+      if(q.i===17)return q.part?'Hammer falling · Get clear':'Lure the King under the hammer'
+      if(q.i===19)return q.part?'Volley · Slip between bolts':'Move off the seals'
+      return tells[q.i]
+    }
+    if(s.recovery>s.clock&&!s.run.done)return 'Demon Lord exposed · Strike now'
+    if(s.sleep&&s.room.kind==='boss'&&guarded(s))return 'Break guards with movement or skills'
+    if(raised(s.guard))return 'Guard up · Move or hit with a skill'
+    if(s.brokenUntil>s.clock)return 'Guard broken · Strike now'
   }
-  return {cast,interrupt,tick,paint,hint,plan}
+  return {cast,interrupt,tick,paint,markers,hint,plan,basic,skill,badge,end,expose,guide}
 })()
 
 // Both crafting menus and the empty bottle use the same ingredient costs.

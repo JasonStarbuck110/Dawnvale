@@ -8792,6 +8792,7 @@ function defeatFoe(e){
   if(delve.run.cave!=null)return keeperVictory(e)
   const {d,room,run,events}=delve
   const boss=e.role===3
+  if(boss)trials.end(delve)
   const pack=rollLoot(d,e.role)
   if(boss){bossSalvage(d,pack);heirlooms.roll(d,pack)}
   putDrop(e,pack,boss?2:e.role===2?1:0)
@@ -8881,6 +8882,13 @@ function castSpell(e,pattern,damage){
   }else if(pattern==='bolt')missile(aim,72+d.level*.85)
   else warn(run.x,run.y,19,.85)
 }
+function bossReinforcements(s){
+  for(let j=0;j<2;j++){
+    const add=newFoe(s.d,j,j?255:65,98)
+    Object.assign(add,{timer:1,flash:0,casting:0,step:0})
+    s.room.foes.push(add)
+  }
+}
 function runFoes(dt,now){
   const {room,run,d,nav,events}=delve
   const alive=living(room)
@@ -8893,7 +8901,7 @@ function runFoes(dt,now){
     const power=[4,5,7,10][e.role]+Math.floor(d.level*[2.15,2.3,2.65,3.35][e.role])
     e.timer-=dt;e.flash=Math.max(0,e.flash-dt);e.casting-=dt
     const sight=nav.clearLine(e,run)
-    if(e.timer<=0&&sight){
+    if(e.timer<=0&&sight&&!(boss&&delve.lockOn?.aimed)){
       if(boss){
         // Teach the dodge before the normal fan. Give melee a recovery
         // window and never stack the half-health volley on this warning.
@@ -8915,15 +8923,10 @@ function runFoes(dt,now){
         castSpell(e,enraged&&e.turn%2===0?(d.id===3?'leap':'fan'):d.pattern,power)
         if(d.level>=45&&e.h<e.max*.2&&e.turn%2===0)castSpell(e,'pools',power)
         e.timer=(e.h<e.max*.46?1.56:2.28)-(d.id===19?.24:0)
-        if(!e.phase&&e.h<=e.max*.5){
+        if(d.id!==3&&!e.phase&&e.h<=e.max*.5){
           e.phase=true
-          if(d.id===3||d.id===2||d.id===19){
-            for(let j=0;j<2;j++){
-              const add=newFoe(d,j,j?255:65,98)
-              Object.assign(add,{timer:1,flash:0,casting:0,step:0})
-              // Reinforcements disappear when their summoner falls.
-              room.foes.push(add)
-            }
+          if(d.id===2||d.id===19){
+            bossReinforcements(delve)
           }else castSpell(e,'fan',power)
         }
       }else if(rare||ranged){
@@ -8932,7 +8935,7 @@ function runFoes(dt,now){
       }
     }
     const stop=ranged?89:boss?25:14
-    if(sight&&!ranged&&r<stop+3&&e.casting<=0)hurtHero(power,now,attackElement(e))
+    if(sight&&!ranged&&r<stop+3&&e.casting<=0&&!(boss&&delve.lockOn?.aimed))hurtHero(power,now,attackElement(e))
     if(downed)return
     if((r>stop||!sight)&&e.casting<=0){
       const next=nav.walkRoute(e,run)[0],vx=next.x-e.x,vy=next.y-e.y
@@ -9169,6 +9172,7 @@ function drawRunFoe(e,now){
   const top=Math.max(14,y-h-9-lift)
   ctx.fillStyle='#251027';ctx.fillRect(x-bar/2-1,top,bar+2,5)
   ctx.fillStyle=rare?'#ffcd4e':'#ff5c61';ctx.fillRect(x-bar/2,top+1,Math.ceil(bar*e.h/e.max),3)
+  if(boss)trials.badge(delve,e,x,top)
   const label=rare||boss||aim?.foe===e||e.flash>0
   runText((rare?'Rare · ':'')+(label?d.foes[e.role]+' · ':'')+'Lv '+e.level,x,top-3,rare?'#ffdc60':'#fff3ca',label?10:9)
   if(e.dot)glow(x,y-h*.5,16,e.dot.poison?'#ae5aff99':'#ff523991')
@@ -9275,6 +9279,7 @@ function drawDelve(now){
     else if(actor.fall)drawFall(actor,now)
     else drawRunFoe(actor,now)
   }
+  trials.markers(delve)
   runEffects()
   drawPickupFlights(now)
   ctx.resetTransform()
@@ -9729,7 +9734,8 @@ function combatHits(list){
   const bonus=heirlooms.strike(basicElement(),true)
   ;({list,count}=techniques.volley(list,count,named))
   return list.slice(0,count).map((enemy,n)=>{
-    const ef=elementFactor(enemy,basicElement()),base=strength*ef.mult
+    const guard=trials.basic(enemy)
+    const ef=elementFactor(enemy,basicElement()),base=strength*ef.mult*guard
     if(id===0)applyBurn(enemy,Math.ceil(base*(.05+tier*.02)),3,.62)
     if(id===8){
       const stacks=Math.min(3,1+(enemy.dot?.stacks||0))
@@ -9740,7 +9746,7 @@ function combatHits(list){
     if(named?.breach)enemy.vuln=2
     if(enemy.stun>0)heirlooms.interrupt(enemy)
     const share=n&&named?.burst ? .55 : n&&id!==7?(named?.skip?named.skip.share:.73):1
-    return [enemy,Math.max(1,Math.round(damage*ef.mult*namedScale(enemy)*share*(n?1:bonus))),ef.mark]
+    return [enemy,Math.max(1,Math.round(damage*guard*ef.mult*namedScale(enemy)*share*(n?1:bonus))),ef.mark]
   })
 }
 function restore(n){p.hp=Math.min(stats()[1],p.hp+n)}
@@ -11149,7 +11155,12 @@ fieldKill=function(e,now){
   completeExpeditions()
 };
 const baseDefeatFoe=defeatFoe;
-defeatFoe=function(e){baseDefeatFoe(e);if(e.role===3&&delve.run.cave==null)completeExpeditions()};
+defeatFoe=function(e){
+  // A second impact in the finishing frame must not pay out or save twice.
+  if(e.role===3&&delve.run.done)return
+  baseDefeatFoe(e)
+  if(e.role===3&&delve.run.cave==null)completeExpeditions()
+};
 const baseDrawGates=drawGates;
 drawGates=function(now){baseDrawGates(now);ensureExpedition();
   for(const [i,r] of ruins.entries()){

@@ -43,7 +43,10 @@ const dungeonTraits=(()=>{
     if(run.cave!=null||!persists(d.theme)&&!room.foes.some(e=>e.h>0))return
     // Keep existing keeper traps and boss spell patterns readable.
     if(room.tag==='R'&&trapRooms[d.id])return
-    if(room.tag==='B'&&d.theme!=='demon')return
+    // Boss halls use selected versions of their area's hazards. Echo rooms
+    // keep their own rotations, and the abbey bell is timed by the Bishop.
+    if(room.tag==='B'&&run.echo&&d.theme!=='demon')return
+    if(room.tag==='B'&&['abbey','hive','sand'].includes(d.theme))return
     if(!['S','b','R','B'].includes(room.tag))return
     const random=randomStream(room.seed+5301),sites=[],cells=[]
     const doors=roomDirections(room).map(dir=>doorSpots[dir])
@@ -149,7 +152,7 @@ const dungeonTraits=(()=>{
     }
     const stun=(q,r,box=false)=>{
       for(const e of room.foes)if(e.h>0&&(box?inBox(e,q,26,18):at(e,q,r))&&nav.clearLine(q,e))
-        e.stun=Math.max(e.stun||0,1.65)
+        {e.stun=Math.max(e.stun||0,1.65);if(e.role===3){trials.expose(s,e,1.65);q.spent=true;q.end=t}}
     }
     const add=(q,delay,life,r)=>f.marks.push({...xy(q),start:t,hit:t+delay,end:t+delay+life,r})
     f.marks=f.marks.filter(q=>q.end>t)
@@ -223,12 +226,21 @@ const dungeonTraits=(()=>{
         break
       }
       case 'grove':
-        if(t>=f.next){add(run,1.45,3.3,14);f.next=t+2.3}
+        if(room.tag==='B'){
+          // Leave one snare behind the moving player. Standing on a root
+          // must never pin the boss indefinitely.
+          f.rootTrail??=xy(run)
+          if(t>=f.next&&dist(f.rootTrail,run)>=24){
+            add(f.rootTrail,.55,3.3,14)
+            f.rootTrail=xy(run);f.next=t+2.3
+          }
+        }else if(t>=f.next){add(run,1.45,3.3,14);f.next=t+2.3}
         break
       case 'crystal':
       case 'forge':
       case 'abbey':
       case 'pirate':
+        if(room.tag==='B'&&['forge','crystal','pirate'].includes(key))break
         if(t>=f.next){
           const refuge=key==='abbey'
           add(run,refuge?2.5:1.65,key==='pirate'?2.4:.36,refuge?36:20)

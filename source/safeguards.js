@@ -287,7 +287,7 @@ function fieldNotes(){
     if(e.dot)add(e.dot.poison?'Poison':'Burn',e.dot.wait+(e.dot.ticks-1)*.72)
     return '<p><b>'+d.foes[e.role]+'</b> · '+elementName(type)+' · Deals '+elementName(attackElement(e)||'neutral')+
       (rule.weak?'<br>▲ Weak to '+elementName(rule.weak)+' · ▼ Resists '+elementName(rule.resist):'')+
-      (timers.length?'<br>'+timers.join(' · '):'')+'</p>'
+      (timers.length?'<br>'+timers.join(' · '):'')+(e.role===3?trials.guide(delve):'')+'</p>'
   })
   return rows.length?'<details><summary>Enemy strengths and effects</summary>'+rows.join('')+'</details>':''
 }
