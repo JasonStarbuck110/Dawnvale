@@ -41,3 +41,13 @@ Keep the 20 existing repeatable dungeons, their vaults, sigils, distinctive terr
 - [x] **DG-21a** Add a telegraphed signature attack per regular boss. Exercise four rotations and a stun interruption for each boss, including King Slime affinity changes.
 
 The encounter sheet remains open for authored arena interactions and full phase coverage. A wave test alone cannot prove that every combination of terrain and warnings has a safe route.
+
+## Boss interactions · 2027-01-01
+
+[eb1e89c · fight results and mobile previews](https://github.com/JasonStarbuck110/Dawnvale/blob/eb1e89c038a79e3d33464fe47001a859f9a579fc7ff0a112b7c6a0f284f180d9/docs/counterplay/README.md)
+
+- [x] **DG-21b** Check the Hydra's second aim, Brakka's fuse stun, King Slime's preview and limited split, the swarm seal, one-use roots, hammer stun and Demon Lord recovery. Verify 380 isolated warnings have a nearby clear destination. Test four guard breaks with portrait browser touch events.
+- [x] **DG-23a** Stage two defeats at each of the 20 sites. Verify the death animation deadline, cleanup of hostile effects, unchanged rewards after a duplicate callback, persisted victory and collection of the entrance cache after reload.
+- [x] **DG-24a** Record 747 simulated attempts with all three classes. Compare stationary and active tactics with neutral basic attacks at all 20 sites and two Echo fights.
+
+The parent tasks remain open for all-phase coverage, overlapping threats, interruptions on devices, ordinary campaign equipment, and full touch-only fights. The stationary Archer won 59 of 66 attempts. Review range and positioning before increasing damage.
