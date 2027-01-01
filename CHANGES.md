@@ -277,3 +277,5 @@ The rock and grass now meet at [inside turns along the riverbank](docs/cliff-cor
 8. **Animation** — enemies squash, stride, lunge, flap and sway. Trees, bushes, reeds and wheat sway in the wind.
 9. **Landscape** — Hollowrift Gorge (rope bridge), Veilfall Pool (waterfall with a bridge), the Elderwood (giant trees), Verdant Tangle (jungle) and Cloudperch (a village in the sky).
 10. **Hidden dungeons** — no road spurs; entrances are camouflaged. Walk close to discover one. The atlas shows a rumour marker until then. Demon Castle stays visible.
+
+- Ring economy: refining everyday materials into rare ones now stops after four per dungeon. The third ring rank needs rare drops from keepers and chests, so it can no longer be bought with gold. Tested in `tests/ring-refine.py`.
