@@ -33,3 +33,11 @@ Keep the 20 existing repeatable dungeons, their vaults, sigils, distinctive terr
 - [ ] **DG-24** Record full fights with each class, recommended gear and no debug damage, at all 20 sites. Repeat problem fights with neutral attacks, resistances, no favorable rare drops and a touch-only player. Cross-check [balanced progression](01-pacing.md).
 
 **Exit evidence** — per-boss references to fight logs and reward checks. A scripted final blow covers state transitions only.
+
+## Development update · 2027-01-01
+
+[2102e93 · checks](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/checks.md) · [Player guide and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/README.md)
+
+- [x] **DG-21a** Add a telegraphed signature attack per regular boss. Exercise four rotations and a stun interruption for each boss, including King Slime affinity changes.
+
+The encounter sheet remains open for authored arena interactions and full phase coverage. A wave test alone cannot prove that every combination of terrain and warnings has a safe route.

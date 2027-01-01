@@ -1,5 +1,7 @@
 # 04a · Relics: third slot design (REL-01 groundwork)
 
+**Historical design notes.** See the [implementation record](04-relics.md#development-update--2027-01-01) and [2102e93 · checks](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/checks.md) for the current build.
+
 [Roadmap](README.md) · [Relics](04-relics.md) · **Design notes · no game behavior changed**
 
 Definitions are in `source/trinkets.js` (not in the build) and checked by `node tests/trinkets.js`. REL-01 to REL-06 stay open.

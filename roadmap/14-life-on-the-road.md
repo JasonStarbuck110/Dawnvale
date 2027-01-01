@@ -22,3 +22,11 @@ These features are optional. None gates the campaign. The first pass uses existi
 - [ ] **EX-06** Record full neutral clears for Mage, Swordsman and Archer. Check full-cycle pacing, legendary sets, replay interest and manual save recovery. Revisit balance before release.
 
 The tests trigger boss defeats directly to check rewards. They do not measure time to win, player difficulty or interest.
+
+## Development update · 2027-01-01
+
+[2102e93 · checks](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/checks.md) · [Player guide and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/README.md)
+
+- [x] **EX-06a** Run both Echo boss fights with three classes across three seeds using neutral basics, tier 9 gear and later skills. The active pilot won 18 of 18 fights. The standing pilot won 12 of 18.
+
+The pilot starts in the boss room. Full clears from the entrance, a new cycle and an independent replay evaluation remain open.

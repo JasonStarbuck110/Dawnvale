@@ -16,11 +16,17 @@ Keep ring and headgear. Offer **one additional slot** shared by three new relic 
 
 Ordinary crafted wards must cover all seven elements even if a player never receives a rare relic.
 
-- [ ] **REL-01** Define stable item and effect IDs, source, type, rank, recipe, cooldown and equip restrictions. Specify the empty slot default. Keep existing numeric worn slots and old drop indices readable. Separate portable effects from item art.
-- [ ] **REL-02** Design the twelve recipes using existing dungeon cores and the seven new materials in [03](03-enemies.md). Set rank costs against the acquisition budget in [07](07-economy.md). Give early players a guaranteed first recipe and every rare item a fallback path.
+- [x] **REL-01** Define stable item and effect IDs, source, type, rank, recipe, cooldown and equip restrictions. Specify the empty slot default. Keep existing numeric worn slots and old drop indices readable. Separate portable effects from item art.
+- [x] **REL-02** Design the twelve recipes using existing dungeon cores and the seven new materials in [03](03-enemies.md). Set rank costs against the acquisition budget in [07](07-economy.md). Give early players a guaranteed first recipe and every rare item a fallback path.
 - [ ] **REL-03** Implement each family in a separate batch with a comparison screen. Display current and next rank, tradeoffs, source, cooldown and an unequip action. Count only equipped effects. Swapping cannot refresh cooldowns, heal for free or repeatedly trigger an effect.
 - [ ] **REL-04** Make every rank improve its stated effect after rounding. Check the Whisker Ring remains +1, +2, +3. Verify caps for dodge and healing so effects cannot sustain permanent invulnerability.
 - [ ] **REL-05** Draw distinct pixel icons, ground pickups and silhouettes that agree across loot tables, inventory, recipes and vendor previews. Show multi-item bundles legibly. Never sell quest items or consume the Iron Hook as a crafting material.
 - [ ] **REL-06** Specify conversion for duplicates at each rank. Inspect ground previews, auto-pickup, exit storage, rescue, save inside a dungeon, old saves with both slots filled, new heroes and both save slots. Compare all 40 original relics before and after migration.
 
 **Exit evidence** — acquisition and upgrade ledger for 12 additions and 40 legacy items, before/after save fixtures and an example of each new effect working on all three classes.
+
+## Development update · 2027-01-01
+
+[2102e93 · checks](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/checks.md) · [Player guide and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/README.md)
+
+All 12 trinkets have stable IDs, three ranks, one shared slot, direct drops and core recipes. The Sluice Locket can be made after one sewer victory. Seven single-rank optional wards use field materials. Verify the full on-route acquisition budget and all rank comparisons on player saves.

@@ -40,3 +40,11 @@ See [test instructions](../TESTING.md). Hardware claims require hardware evidenc
 - [x] **SAFE-03a** Export, preview, cancel, import, roll back and verify the unchanged destination on a stale restore in Chromium. Test offline site updates with a saved Archer.
 - [ ] **SAFE-02b** Repeat with the final catalogs and the remaining changes from 02–07. Test interruption during browser shutdown.
 - [ ] **SAFE-03b** Verify hosted and local file transfers between physical devices and different browser profiles. Check the upgrade and rollback procedure on Waterfox.
+
+## Development update · 2027-01-01
+
+[2102e93 · checks](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/checks.md) · [Player guide and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/README.md)
+
+- [x] **QA-03a** Run the room and navigation suite over 1,962 rooms and 23,644 paths. Reload twenty prior in-progress dungeon saves with their floor map, specialization and gear. Exercise new item validation and both save slots.
+
+The remaining physical hardware, full campaign, release build, human observation and promotion checks still apply.

@@ -1,5 +1,7 @@
 # 03a · Enemies: affinity and attack map (EN-01 groundwork)
 
+**Historical design notes.** See the [implementation record](03-enemies.md#development-update--2027-01-01) and [2102e93 · checks](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/checks.md) for the current build.
+
 [Roadmap](README.md) · [Enemies](03-enemies.md) · [Elements design](02a-elements-design.md) · **Design notes · no game behavior changed**
 
 EN-01 stays open. This covers affinities, attack types and spawn regions for existing kinds. **Not yet verified:** actual access order of the 20 dungeons against [the encounter sheet](06-dungeons.md), and guardian spawn regions (inferred from names only).

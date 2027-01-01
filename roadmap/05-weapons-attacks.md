@@ -32,10 +32,16 @@ Each row offers a timing or positioning decision. The weapon determines a basic 
 | Rogue | Bitter Harvest | Spend poison stacks for a burst, sacrificing later ticks |
 
 - [ ] **ARM-01** Compare the current nine styles at equal tiers. Record reach, attack delay, hit area, movement lock and damage over 30 seconds against one and four targets. Audit whether a style also scales skills via `stats()`.
-- [ ] **ARM-02** Specify item IDs, class, acquisition, basic pattern and infusion source for all nine weapons. Preserve existing forms, tier, unlocks, starter access and old quick slots. Add a guaranteed early recipe per class, with no random gate.
+- [x] **ARM-02** Specify item IDs, class, acquisition, basic pattern and infusion source for all nine weapons. Preserve existing forms, tier, unlocks, starter access and old quick slots. Add a guaranteed early recipe per class, with no random gate.
 - [ ] **ARM-03** Build and verify one weapon per class first. Review actual silhouette and hand anchor in all directions and movement/strike frames. Implement the remaining six after timing and readability pass. Match [weapon previews](../source/weapons.js) to the equipped hero.
-- [ ] **ARM-04** Add the three class attacks and nine specialization attacks. For each, define unlock, targeting fallback, damage type, status, interrupt rules, cooldown, audio, sprite and short tooltip. Space unlocks between current milestones. Keep existing ability IDs and chosen hotbar assignments.
+- [x] **ARM-04** Add the three class attacks and nine specialization attacks. For each, define unlock, targeting fallback, damage type, status, interrupt rules, cooldown, audio, sprite and short tooltip. Space unlocks between current milestones. Keep existing ability IDs and chosen hotbar assignments.
 - [ ] **ARM-05** Ensure keyboard, mouse and touch can attack empty space and release reliably. Test hold, cancel, direction changes, focus loss, menu transitions, offscreen targets, death and room changes. Ranged attacks cross pits and canals but stop at solid geometry.
 - [ ] **ARM-06** Test repeated hits, secondary projectiles, stagger and poison with counters and relics. Cap procs per action. Avoid recursive effects. Check each new option has a reason to use it and a matchup where the starter or a different weapon performs better.
 
 **Exit evidence** — nine weapon cards, twelve attack demonstrations, all paths tested in field and dungeon, save round-trips and a comparative timing sheet. See [release checks](12-release.md).
+
+## Development update · 2027-01-01
+
+[2102e93 · checks](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/checks.md) · [Player guide and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/README.md)
+
+Nine named weapon IDs and patterns are available. Class arts unlock at 8 and path arts at 22. Existing hotbars stay intact. The guide records timing, targeting, sources and effects. Continue the full animation, DPS and device comparison.

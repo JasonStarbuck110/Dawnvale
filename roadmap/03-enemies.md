@@ -23,3 +23,11 @@ Proposed scope is seven families with a common and a rarer behavior each. Give e
 - [ ] **EN-07** Verify pursuit, de-aggro, elevation, water, ranged line of sight and pathfinding cost with several families present. Check knockback, interruption, one-second minimum death animation and a single XP/drop award per kill.
 
 **Exit evidence** — 14 encounter cards with actual clips, spawn map and loot results. A player should identify a threat and a safe response before reading the journal.
+
+## Development update · 2027-01-01
+
+[2102e93 · checks](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/checks.md) · [Player guide and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/README.md)
+
+- [x] **EN-06a** Verify common and rare forms across seven habitats, physical material drops, the field guide and sighting data. Five enemies per family spawned after all regions unlocked.
+
+The encounter table above is a design target. Test visibility in adverse weather, timing with touch controls, safe approaches, hunt credit and disengagement. The fault ridge uses an attack lane and does not block travel.

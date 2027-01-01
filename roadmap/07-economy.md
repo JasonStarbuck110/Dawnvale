@@ -14,3 +14,11 @@ Power should come primarily from the skill tree, thoughtful equipment and practi
 - [ ] **ECO-08** Design one optional signature endgame recipe for each class. A fully upgraded build should remain a choice among strategies. Compare against basic gear at level 60 and the level cap, including how much power comes from skills.
 
 **Exit evidence** — a per-region price and income sheet, loot probability report, tested fallback recipes and a normal campaign without required grinding. Start with [shop.js](../source/shop.js), [drops.js](../source/drops.js), [quests.js](../source/quests.js) and [item art](../source/items.js).
+
+## Development update · 2027-01-01
+
+[2102e93 · checks](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/checks.md) · [Player guide and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/README.md)
+
+- [x] **ECO-04a** Check 24,000 seeded direct trinket acquisitions. Mean 10.19, median 7, 90th percentile 23 boss victories. Verify core drops on all 20 bosses and a deterministic forge alternative for every third-slot item.
+
+Measure the other equipment pools, prices, sales and actual time to acquire items in fresh campaigns.
