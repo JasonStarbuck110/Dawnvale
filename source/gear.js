@@ -122,7 +122,7 @@ const relicTierColor=id=>['#b9b3a8','#8fe08a','#7fc4ff','#c79bff','#ffcf5a','#ff
 function applyGear(){
   if(!p||!art[heroNames[p.i]])return
   const bag=p.relics||{items:{},worn:[-1,-1]}
-  const sig=[p.i,p.gear[0],p.gear[1],p.form||0,p.path,bag.worn[1]].join(':')
+  const sig=[p.i,p.gear[0],p.gear[1],p.form||0,p.weapon||'',p.path,bag.worn[1]].join(':')
   if(sig===gearSignature)return
   for(const face of ['','Right','Back'])for(const step of ['','0','1']){
     heroBodies[heroNames[p.i]+face+step]=heroBody(face,step,pathId())

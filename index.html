@@ -4119,7 +4119,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='e7a35a47ff4970ce'
+  const build='0d28f7286cc486a1'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -9922,6 +9922,7 @@ function combatHits(list){
   const id=pathId(),tier=attackTier(),first=list[0]
   const gap=Math.max(0,(delve?delve.d.level:first.level)-p.l)
   const strength=Math.max(1,Math.round(stats()[0]/(1+.10*gap)))
+  const named=namedWeapon()
   let count=p.i===1?8:1,damage=strength
   const nearby=delve?60:192
   if(id===0&&tier>1){list=list.filter(e=>dist(e,first)<nearby*tier);count=2*tier}
@@ -9933,6 +9934,7 @@ function combatHits(list){
   if(id===6){if(Math.random()<.18+.1*tier)damage*=2;if(tier>1)count=2}
   if(id===7)count=[1,2,3,5][tier]
   if(id===8&&tier===3)count=2
+  if(named?.skip){count=Math.max(count,2);const reachTo=delve?named.skip.delve:named.skip.field;list=list.filter((e,i)=>i===0||dist(e,first)<=reachTo)}
   return list.slice(0,count).map((enemy,n)=>{
     const ef=elementFactor(enemy,basicElement()),base=strength*ef.mult
     if(id===0)applyBurn(enemy,Math.ceil(base*(.05+tier*.02)),3,.62)
@@ -9943,7 +9945,7 @@ function combatHits(list){
     if(id===1||id===8&&tier>=2)enemy.slow=1.5+tier*.25
     if(id===2)enemy.shock=1.6+tier*.5
     if(id===3&&enemy.role!==3)enemy.stun=Math.max(enemy.stun||0,.45+.2*tier)
-    return [enemy,Math.max(1,Math.round(damage*ef.mult*(n&&id!==7?.73:1))),ef.mark]
+    return [enemy,Math.max(1,Math.round(damage*ef.mult*(n&&id!==7?(named?.skip?named.skip.share:.73):1))),ef.mark]
   })
 }
 function restore(n){p.hp=Math.min(stats()[1],p.hp+n)}
@@ -10020,7 +10022,7 @@ const {drawHeroMotion,heroMotionFrame,heroPortrait}=(()=>{
     g.translate(leftEdge,topEdge)
     const side=face==='Right',back=face==='Back'
     const mage=id===0,sword=id===1
-    const weapon=(x,y,dx,dy,phase=-1)=>weaponArt.paint(g,id,p.form||0,p.gear[0],x,y,dx,dy,phase)
+    const weapon=(x,y,dx,dy,phase=-1)=>weaponArt.paint(g,id,artForm(id),p.gear[0],x,y,dx,dy,phase)
     const pal={...palette,...pathOutfit(preview??pathId()),m:tint}
     const box=(c,x,y,w=1,h=1)=>{
       g.fillStyle=pal[c]
@@ -10402,7 +10404,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
     return c
   }
   const icon=(kind,tier)=>spriteTag(goodsSprite(kind,tier))
-  const itemIcon=(slot,tier)=>slot?icon('vest',tier):weaponArt.icon(p.i,p.form||0,tier)
+  const itemIcon=(slot,tier)=>slot?icon('vest',tier):weaponArt.icon(p.i,artForm(),tier)
   const row=(image,title,details,action='',state='')=>
     '<div class="bag-row '+state+'">'+image+'<div><b>'+title+'</b><small>'+details+'</small></div>'+action+'</div>'
   const button=(action,title,enabled=true,active=false)=>
@@ -11421,20 +11423,20 @@ const weaponForms=[
   [['Recurve bow','Steady balanced arrows',1,1,0],['Longbow','+22% power, 30% slower, longer reach',1.22,1.30,95],['Shortbow','−18% power, 25% faster, shorter reach',.82,.75,-35]]
 ];
 const oldStats=stats,oldReach=reach;
-stats=function(){const v=oldStats();if(p?.form&&weaponForms[p.i][p.form])v[0]=Math.max(1,Math.round(v[0]*weaponForms[p.i][p.form][2]));return v};
-reach=function(){return oldReach()+(weaponForms[p.i][p.form||0]?.[4]||0)};
-function attackDelay(){return Math.max(140,Math.round((delay[p.i]-(pathId()===5?69:0))*(weaponForms[p.i][p.form||0]?.[3]||1)))}
+stats=function(){const v=oldStats(),s=p?weaponStyle():null;if(s&&s[2]!==1)v[0]=Math.max(1,Math.round(v[0]*s[2]));return v};
+reach=function(){return oldReach()+(weaponStyle()?.[4]||0)};
+function attackDelay(){return Math.max(140,Math.round((delay[p.i]-(pathId()===5?69:0))*(weaponStyle()?.[3]||1)))}
 function weaponStylePanel(){
   ensureArsenal();show('Weapon styles','<p>Your equipped gear tier stays in place. Forge a style at level 5 to change damage, attack speed and reach.</p>'+weaponForms[p.i].map(([name,desc],i)=>{
     const owned=p.forms.includes(i),buy=p.l>=5&&p.bag.stock[0]>=3&&p.bag.stock[1]>=3&&p.gold>=12;
-    return '<button class="wide weapon-row'+(p.form===i?' equipped':'')+'" '+(p.form===i||!owned&&!buy?'disabled':'')+' onclick="equipWeaponForm('+i+')">'+weaponFormIcon(i)+'<span><b>'+name+'</b><small>'+desc+(owned?'': ' · 3 resin, 3 hide, 12 gold · Lv 5')+'</small><em class="'+(p.form===i?'slot-tag':'')+'">'+(p.form===i?'Equipped':owned?'Equip':'Forge')+'</em></span></button>'
-  }).join('')+'<div class="arsenal-actions"><button onclick="hero()">Hero</button><button class="gold" onclick="resume()">Done</button></div>','');
+    return '<button class="wide weapon-row'+((p.form===i&&!namedWeapon())?' equipped':'')+'" '+((p.form===i&&!namedWeapon())||!owned&&!buy?'disabled':'')+' onclick="equipWeaponForm('+i+')">'+weaponFormIcon(i)+'<span><b>'+name+'</b><small>'+desc+(owned?'': ' · 3 resin, 3 hide, 12 gold · Lv 5')+'</small><em class="'+((p.form===i&&!namedWeapon())?'slot-tag':'')+'">'+((p.form===i&&!namedWeapon())?'Equipped':owned?'Equip':'Forge')+'</em></span></button>'
+  }).join('')+namedWeaponRows()+'<div class="arsenal-actions"><button onclick="hero()">Hero</button><button class="gold" onclick="resume()">Done</button></div>','');
   panel.classList.add('arsenal-panel','weapon-panel');
 }
 function equipWeaponForm(i){
   ensureArsenal();if(![0,1,2].includes(i))return;
   if(!p.forms.includes(i)){if(p.l<5||p.bag.stock[0]<3||p.bag.stock[1]<3||p.gold<12)return;p.bag.stock[0]-=3;p.bag.stock[1]-=3;p.gold-=12;p.forms.push(i)}
-  p.form=i;applyGear();save();weaponStylePanel()
+  p.form=i;p.weapon=null;applyGear();save();weaponStylePanel()
 }
 
 // Regional expeditions: four independent jobs per settlement, relic puzzles and named field bosses.
@@ -11714,6 +11716,8 @@ const saveBook=(()=>{
     for(const k in h.abilityTimers?.remaining||{})check(skillKeys.includes(k))
     if(h.expedition)check(int(h.expedition.tracking??-1,-1,27))
     if(h.relics)check(int(h.relics.latest??-1,-1,19))
+    if(h.namedWeapons!=null)check(Array.isArray(h.namedWeapons)&&h.namedWeapons.every(id=>namedWeapons[id]?.cls===h.i))
+    if(h.weapon!=null)check(h.namedWeapons?.includes(h.weapon)&&namedWeapons[h.weapon]?.cls===h.i)
     if(h.hotbar!=null)check(Array.isArray(h.hotbar)&&h.hotbar.length===5&&h.hotbar.every(k=>k===null||skillKeys.includes(k)))
     if(h.bag!=null)check(list(h.bag.stock,6,1e9)&&h.bag.owned.length===2&&h.bag.owned.every(a=>list(a,null,12)))
     if(h.relics!=null){
@@ -13397,7 +13401,7 @@ const relicTierColor=id=>['#b9b3a8','#8fe08a','#7fc4ff','#c79bff','#ffcf5a','#ff
 function applyGear(){
   if(!p||!art[heroNames[p.i]])return
   const bag=p.relics||{items:{},worn:[-1,-1]}
-  const sig=[p.i,p.gear[0],p.gear[1],p.form||0,p.path,bag.worn[1]].join(':')
+  const sig=[p.i,p.gear[0],p.gear[1],p.form||0,p.weapon||'',p.path,bag.worn[1]].join(':')
   if(sig===gearSignature)return
   for(const face of ['','Right','Back'])for(const step of ['','0','1']){
     heroBodies[heroNames[p.i]+face+step]=heroBody(face,step,pathId())
@@ -13530,7 +13534,7 @@ const weaponArt=(()=>{
     ['#ffffff','#ffde71','#d57830','#51f6ff']
   ]
   // Distances along the weapon, in sprite pixels, from grip to tip.
-  const bladeLength=[12,16,13],shaftLength=[10,11,7],bowSpan=[8,11,6]
+  const bladeLength=[12,16,13],shaftLength=[10,11,7,12],bowSpan=[8,11,6]
   function paint(g,cls,form,tier,x,y,dx,dy,stage=-1){
     const [light,mid,dark,jewel]=palettes[tier]
     const n=Math.hypot(dx,dy),a=dx/n,b=dy/n
@@ -13575,11 +13579,11 @@ const weaponArt=(()=>{
       }
       gem(2,0,jewel)
     }else if(cls===0){
-      const len=shaftLength[form],wand=form===2,ember=form===1
+      const len=shaftLength[form],wand=form===2,ember=form===1,reed=form===3
       const end=wand?-2:-5
       tip=pos(len,0)
-      stroke(tier?dark:'#924436',end,0,len,0)
-      if(!wand)stroke(tier?mid:'#e7a153',end,1,len-2,1)
+      stroke(reed?'#3f6a2b':tier?dark:'#924436',end,0,len,0)
+      if(!wand)stroke(reed?'#8fc45a':tier?mid:'#e7a153',end,1,len-2,1)
       dot(gold,end,0);dot(shine,2,0);dot(gold,len-3,0)
       const fire=['...h...','...mf..','.f.mmf.','.mmmff.','mmfwwfm','dmfwfmd','.dgggd.','..dgd..']
       const ice=['..w..','.wcw.','.wccd','hwccd','.hcd.','..g..']
@@ -13598,8 +13602,9 @@ const weaponArt=(()=>{
         fire,
         ['...w...','h..c..h','gmwcwmg','.gmcmg.','hgggggh','..dgd..','...g...']
       ]
-      const head=ember?fire:wand?ice:heads[tier]
-      const colors={h:light,m:mid,d:dark,c:wand?'#58eaff':jewel,e:tier?mid:'#3898eb',w:'#ffffff',g:gold,f:'#ff6336'}
+      const plume=['..y..','.yRy.','rRRRr','.rRr.','..r..','..d..']
+      const head=reed?plume:ember?fire:wand?ice:heads[tier]
+      const colors={h:light,m:mid,d:dark,c:wand?'#58eaff':jewel,e:tier?mid:'#3898eb',w:'#ffffff',g:gold,f:'#ff6336',r:'#4f8a36',R:'#9dd96a',y:'#e9dc8a'}
       const [tx,ty]=tip
       head.forEach((row,j)=>[...row].forEach((k,i)=>{
         if(colors[k])pixels.push([colors[k],tx+i-(row.length>>1),ty+j-(head.length>>1)])
@@ -19900,7 +19905,7 @@ function addPackSprites(out,pack,showPotion=true){
   if(pack.gear){
     const [tier,roll]=pack.gear,slot=gearSlot(tier,roll)
     if(slot==null)out.add(goodsSprite('material',tier>=3?5:4))
-    else out.add(slot?goodsSprite('vest',tier):weaponArt.sprite(p.i,p.form||0,tier))
+    else out.add(slot?goodsSprite('vest',tier):weaponArt.sprite(p.i,artForm(),tier))
   }
   if(pack.relic){
     const {id,rolls}=pack.relic
@@ -21269,6 +21274,54 @@ function matchupJournal(){
     return '<p><b>'+elementName(x)+'</b> foes<br><small>'+(weak?'\u25B2 Take extra from '+elementName(w):'\u25B2 Weakness not found yet')+'<br>'+(res?'\u25BC Shrug off '+elementName(r):'\u25BC Resistance not found yet')+'</small></p>'
   }).join('')
   show('Matchups','<p>Hit a foe with the element it is weak to for extra damage. Neutral attacks always work, and every path has a free neutral basic attack in the Gear panel.</p>'+rows,'journal()')
+}
+
+// Named weapons (roadmap ARM-02, ARM-03). A named weapon replaces the equipped style's power, delay, reach and pattern,
+// so nothing multiplies twice. Stored in its own field, p.weapon, because p.form only accepts styles 0 to 2.
+const namedWeapons={
+  reed:{
+    cls:0,name:'Reed Rod',art:3,
+    desc:'Quick bolt that skips to a second nearby foe for half damage. Swift, light, and a little weaker in spells.',
+    style:['Reed Rod','',.9,.9,0],
+    skip:{share:.5,field:150,delve:48},
+    // Early guaranteed recipe: Briarbrook Sewers salvage (dungeon 0), no random gate and no level gate.
+    cost:{dungeon:0,mat0:3,mat1:3,gold:10}
+  }
+}
+function namedWeapon(){
+  const w=p&&p.weapon&&namedWeapons[p.weapon]
+  return w&&w.cls===p.i?w:null
+}
+// The style row used for power, delay and reach: a named weapon if equipped, otherwise the chosen form.
+function weaponStyle(){
+  const w=namedWeapon()
+  if(w)return w.style
+  const f=p?(p.form||0):0
+  return f&&weaponForms[p.i][f]?weaponForms[p.i][f]:null
+}
+const artForm=(cls=p.i)=>cls===p.i?(namedWeapon()?.art??(p.form||0)):(p.form||0)
+function namedOwned(id){return (p.namedWeapons||[]).includes(id)}
+function namedCanForge(id){
+  const w=namedWeapons[id],r=p.relics?.items?.[w.cost.dungeon],have=r?.stock||[0,0]
+  return have[0]>=w.cost.mat0&&have[1]>=w.cost.mat1&&p.gold>=w.cost.gold
+}
+function equipNamedWeapon(id){
+  const w=namedWeapons[id];if(!w||w.cls!==p.i)return
+  p.namedWeapons??=[]
+  if(!namedOwned(id)){
+    if(!namedCanForge(id))return
+    const r=p.relics.items[w.cost.dungeon]
+    r.stock[0]-=w.cost.mat0;r.stock[1]-=w.cost.mat1;p.gold-=w.cost.gold;p.namedWeapons.push(id)
+  }
+  p.weapon=p.weapon===id?null:id
+  applyGear();save();weaponStylePanel()
+}
+function namedWeaponRows(){
+  return Object.entries(namedWeapons).filter(([,w])=>w.cls===p.i).map(([id,w])=>{
+    const owned=namedOwned(id),on=p.weapon===id,can=namedCanForge(id)
+    const cost=w.cost.mat0+' '+ingredientName(w.cost.dungeon,0)+', '+w.cost.mat1+' '+ingredientName(w.cost.dungeon,1)+', '+w.cost.gold+' gold'
+    return '<button class="wide weapon-row'+(on?' equipped':'')+'" '+(!owned&&!can?'disabled':'')+' onclick="equipNamedWeapon(\''+id+'\')">'+weaponArt.icon(p.i,w.art,p.gear[0])+'<span><b>'+w.name+'</b><small>'+w.desc+(owned?'':' \u00B7 '+cost)+'</small><em class="'+(on?'slot-tag':'')+'">'+(on?'Equipped \u00B7 tap to unequip':owned?'Equip':'Forge')+'</em></span></button>'
+  }).join('')
 }
 
 // Both crafting menus and the empty bottle use the same ingredient costs.

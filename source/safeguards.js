@@ -48,6 +48,8 @@ const saveBook=(()=>{
     for(const k in h.abilityTimers?.remaining||{})check(skillKeys.includes(k))
     if(h.expedition)check(int(h.expedition.tracking??-1,-1,27))
     if(h.relics)check(int(h.relics.latest??-1,-1,19))
+    if(h.namedWeapons!=null)check(Array.isArray(h.namedWeapons)&&h.namedWeapons.every(id=>namedWeapons[id]?.cls===h.i))
+    if(h.weapon!=null)check(h.namedWeapons?.includes(h.weapon)&&namedWeapons[h.weapon]?.cls===h.i)
     if(h.hotbar!=null)check(Array.isArray(h.hotbar)&&h.hotbar.length===5&&h.hotbar.every(k=>k===null||skillKeys.includes(k)))
     if(h.bag!=null)check(list(h.bag.stock,6,1e9)&&h.bag.owned.length===2&&h.bag.owned.every(a=>list(a,null,12)))
     if(h.relics!=null){

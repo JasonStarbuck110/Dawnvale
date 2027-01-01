@@ -37,8 +37,14 @@ Without a path, Swordsman hits up to 8 targets and Mage and Archer hit 1. The 4-
 - Basic patterns have no hook yet. `combatHits` reads only `pathId()` and `attackTier()`.
 - `patches.py` matches exact text in `combatHits`, `attack()` and `runAttack()`; edit inside functions, not call lines.
 
-## Open ARM-02 decisions
+## ARM-02 decisions (confirmed)
 
-1. Should named weapons replace a form's power and delay (recommended, so nothing multiplies twice) or add a pattern on top?
-2. Should slow forms get a non-damage benefit (reach, guard break) so they are not strictly worse than fast ones?
-3. Swordsman's free multi-hit makes a weaker-target weapon hard to design. Leave as is or give Mage and Archer a small second target?
+1. **Decided:** a named weapon replaces a form's power and delay with its own pattern, so nothing multiplies twice.
+2. **Decided:** slow forms get a non-damage benefit so they are not strictly worse than fast ones (for example reach, guard break or knockback). Exact benefits to be set in ARM-02 and measured in ARM-01.
+3. **Decided:** Mage and Archer get a small second-target option without a path. It must stay below Swordsman's group damage and needs a timing check.
+
+## Reed Rod (first named weapon, built)
+
+Mage only, forged from Briarbrook Sewers salvage (3 of each everyday material and 10 gold, no level gate or random roll) in the Weapon styles panel. It replaces the equipped style: power ×0.9, attack delay ×0.9, reach unchanged. Each basic attack also hits a second foe within 150 px (48 units in dungeons) for 50% damage, instead of the usual 73%. Estimated 30 s: 1 target about 190 per second at equal power (parity with the standard staff); 2 targets about 285. Spells lose 10% damage because the weapon's power applies to them too. Stored in `p.weapon` and `p.namedWeapons`, so old saves and `p.form` are untouched. `tests/named-weapons.py` covers forging, replace-not-stack, skip range, class lock, saving and the panel.
+
+ARM-03 is not complete: the Swordsman and Archer weapons, in-hand review in all directions and movement frames, and cave-room behavior (which ignores forms) remain.

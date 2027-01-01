@@ -112,7 +112,7 @@ function addPackSprites(out,pack,showPotion=true){
   if(pack.gear){
     const [tier,roll]=pack.gear,slot=gearSlot(tier,roll)
     if(slot==null)out.add(goodsSprite('material',tier>=3?5:4))
-    else out.add(slot?goodsSprite('vest',tier):weaponArt.sprite(p.i,p.form||0,tier))
+    else out.add(slot?goodsSprite('vest',tier):weaponArt.sprite(p.i,artForm(),tier))
   }
   if(pack.relic){
     const {id,rolls}=pack.relic

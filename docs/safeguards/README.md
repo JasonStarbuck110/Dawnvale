@@ -1,6 +1,6 @@
 # Saves, accessibility and optional adventures
 
-The [player guide](../../Guide.md) covers the controls and unlocks. This record covers the development build with release ID `e7a35a47ff4970ce`. The HTML entry points have SHA-256 `fb807ac38ddb705c5b1f2c7ffb46419e60c5ca1a6428bd8a90a98865825e6fdc`. Two successive builds produced identical HTML and worker bytes.
+The [player guide](../../Guide.md) covers the controls and unlocks. This record covers the development build with release ID `0d28f7286cc486a1`. The HTML entry points have SHA-256 `c014d0ca7f53ac4e90e042343fb8ecd890e132c459b597a159cabb8724c6ab89`. Two successive builds produced identical HTML and worker bytes.
 
 ## Save compatibility
 
@@ -12,7 +12,7 @@ Exports use a Dawnvale format 1 envelope with a hero object. Imports accept that
 
 - Version 2 keeps the current map. Older map versions relocate to a safe visited town. The existing pre-frontier migration caps excess XP just below the current threshold. Earlier unspecialized characters receive their skill points back. Gear IDs persist and absent owned items are restored to the bag. Use the previous copy or exported original to recover pre-migration values.
 - Class and path numbers keep their original order. The five quick slots use the ability keys in spells.js. Affinity names are the eight entries in affinity.js. Absent infusion follows the chosen path and absent ward stays neutral.
-- Equipment uses tiers 0–12. Relics and normal dungeons retain IDs 0–19. Keeper IDs are 20–27. Echoes retain the original gate ID and set the echo flag. Only the alternate run uses that floor and boss. Expedition IDs, dialogue, pending prizes and the calendar retain their existing keys. Missing clock and neighborhood records are initialized by almanac and neighbors. The optional homestead record starts empty. Its two set IDs are 0 and 1, with −1 for unequipped. The cycle flag is absent on regular heroes.
+- Equipment uses tiers 0–12. A named weapon must match its owner class and the equipped ID must be in the owned list. The Reed Rod from eb15015 remains available to Mages. New Game Plus carries regular styles only. Relics and normal dungeons retain IDs 0–19. Keeper IDs are 20–27. Echoes retain the original gate ID and set the echo flag. Only the alternate run uses that floor and boss. Expedition IDs, dialogue, pending prizes and the calendar retain their existing keys. Missing clock and neighborhood records are initialized by almanac and neighbors. The optional homestead record starts empty. Its two set IDs are 0 and 1, with −1 for unequipped. The cycle flag is absent on regular heroes.
 
 ## Fixture ledger
 
@@ -34,7 +34,7 @@ Run Python suites from the repository root using Chromium and Playwright. The te
 
 | Area | Evidence |
 |---|---|
-| Build and saves | python3 tools/build.py checks replacement counts and relic boundaries. tests/safety.py checks identical entry points, worker integrity, all 20 generated floors, two loads of each fixture, export/import, cancel, restore, invalid IDs, quota errors, stale writes, disabled storage and compact panels. tests/unified.py covers both slots and a keeper. tests/pacing_saves.py with the pre-change HTML checks 74 thresholds per slot and pending payments. |
+| Build and saves | python3 tools/build.py checks replacement counts and relic boundaries. tests/safety.py checks identical entry points, worker integrity, all 20 generated floors, two loads of each fixture, export/import, cancel, restore, invalid IDs, quota errors, stale writes, disabled storage and compact panels. tests/unified.py covers both slots and a keeper. tests/named-weapons.py checks forging, skipping bolts, class restrictions and the Reed Rod save. tests/pacing_saves.py with the pre-change HTML checks 74 thresholds per slot and pending payments. |
 | Offline | tests/offline.py recovered an Archer after timeout, incomplete response, HTTP error, offline navigation, network update and a cached release change. |
 | Activity tests | tests/homestead.py checks cancellation and new-cycle carryover, all six lesson exits, fishing, regrowth, both recipes, four villages, cottage items, both Echo maps, vault requirements, telegraphs, rewards, gear swaps and reloads. Boss deaths are triggered programmatically. |
 | Controls and audio | stick, free_attack, market, sound, foley, hero and elements passed. Coverage includes simultaneous touch release, 35 vendors, nine market display sizes, all 25 music tracks, 63 skills, 100 enemy deaths, 117 weapon combinations and nine paths. node tests/affinity.js checked 256 cells. |

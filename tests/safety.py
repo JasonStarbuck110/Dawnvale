@@ -55,6 +55,8 @@ with sync_playwright() as pw:
     js("""()=>{
       const orig=localStorage.getItem(key)
       const testHero=readSave()
+      const mage={...testHero,i:0,weapon:'reed',namedWeapons:['reed']}
+      if(saveBook.parse(JSON.stringify(mage)).weapon!=='reed')throw Error('Reed Rod import')
       for(const d of dungeons){
         p=testHero
         const run=generateRun(d)
@@ -62,7 +64,7 @@ with sync_playwright() as pw:
         p=null
       }
       for(const bad of ['{',JSON.stringify({game:'Dawnvale',format:2,hero:readSave()}),
-        ...[{version:9},{i:7},{gear:[0,98]},{hotbar:['unknown']},{ward:'UNKNOWN'},{route:'after:pay:99'},{calendar:{}},{neighbors:{0:{}}},{name:'<img>'},{run:{id:4}}].map(o=>JSON.stringify({...readSave(),...o}))]){
+        ...[{version:9},{i:7},{gear:[0,98]},{hotbar:['unknown']},{ward:'UNKNOWN'},{i:0,weapon:'unknown',namedWeapons:['unknown']},{route:'after:pay:99'},{calendar:{}},{neighbors:{0:{}}},{name:'<img>'},{run:{id:4}}].map(o=>JSON.stringify({...readSave(),...o}))]){
           saveBook.preview(0,null,bad)
           if(!panel.textContent.includes('Invalid')||localStorage.getItem(key)!==orig)throw Error('bad restore')
       }
