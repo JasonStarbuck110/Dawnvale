@@ -4,10 +4,10 @@
 
 ### Save and build safety
 
-- [ ] **SAFE-01** Archive clean fixtures for a fresh hero, a pre-calendar hero, both legacy slots, a specialized hero with custom actions, max-rank relics, pending rewards, the dam quest, a mid-dungeon run and a completed campaign. Record expected state and the build that produced each fixture.
+- [x] **SAFE-01** Archive clean fixtures for a fresh hero, a pre-calendar hero, both legacy slots, a specialized hero with custom actions, max-rank relics, pending rewards, the dam quest, a mid-dungeon run and a completed campaign. Record expected state and the build that produced each fixture.
 - [ ] **SAFE-02** Define stable IDs and additive defaults for attacks, affinities, items, clock, dialogue and quests. Document migration and rollback of XP and equipped items. Run migration twice. Unknown IDs must fail safely without discarding the original save. Test interrupted writes, storage limits and disabled storage.
 - [ ] **SAFE-03** Add user-controlled backup and restore with validation, preview, cancel and a recoverable prior copy. Confirm local-file, hosted and different-browser saves stay distinct. Test invalid, older and newer formats. Never silently replace a hero.
-- [ ] **SAFE-04** Audit the source-to-build pipeline. [build.py](../tools/build.py) combines [base.html](../source/base.html), [patches.py](../source/patches.py) and modules. Guard replacements against missing targets. Test the generated game, stable data IDs and identical HTML entry points with the matching offline worker.
+- [x] **SAFE-04** Audit the source-to-build pipeline. [build.py](../tools/build.py) combines [base.html](../source/base.html), [patches.py](../source/patches.py) and modules. Guard replacements against missing targets. Test the generated game, stable data IDs and identical HTML entry points with the matching offline worker.
 
 ### Verification queue
 
@@ -31,3 +31,12 @@ Each check requires new evidence on the candidate commit. Historical simulations
 - [ ] **SHIP-04** After the agreed release decision, merge finished game changes through the established development-to-main process. Verify Pages success, public bytes, a new hero, an older save and an offline reload. Record release ID, links, results and remaining follow-ups.
 
 See [test instructions](../TESTING.md). Hardware claims require hardware evidence.
+
+### Save evidence · 2027-01-01
+
+[Development record · 5ebc7cd](https://github.com/JasonStarbuck110/Dawnvale/blob/5ebc7cdf40608786271cdf110b9451ae5ccd6bfe82c362c2e2095cc879032b45/docs/safeguards/README.md) includes the fixture ledger, migration and recovery rules, release ID and build digest.
+
+- [x] **SAFE-02a** Check eight fixtures twice, 20 generated dungeon floors, invalid class, equipment and action IDs, newer versions, failed writes, disabled storage, stale tabs and named weapons. Verify both prior-build slots through all 74 level thresholds.
+- [x] **SAFE-03a** Export, preview, cancel, import, roll back and verify the unchanged destination on a stale restore in Chromium. Test offline site updates with a saved Archer.
+- [ ] **SAFE-02b** Repeat with the final catalogs and the remaining changes from 02–07. Test interruption during browser shutdown.
+- [ ] **SAFE-03b** Verify hosted and local file transfers between physical devices and different browser profiles. Check the upgrade and rollback procedure on Waterfox.

@@ -23,3 +23,7 @@ The current cap is 75. Demon Castle opens at 60 with the story requirements, and
 - [ ] **EX-05** Review demand for expanded guilds, crafting professions or additional settlements. Estimate the extra content and maintenance before adding any to a release.
 
 **Exit evidence** — victorious save fixtures, a repeat-clear recording, cap checks and a recorded scope decision for each optional idea. A deferred feature stays open.
+
+### Optional builds · 2027-01-01
+
+The [activity checklist](14-life-on-the-road.md) records implemented parts of EX-01–05. [Development record · 5ebc7cd](https://github.com/JasonStarbuck110/Dawnvale/blob/5ebc7cdf40608786271cdf110b9451ae5ccd6bfe82c362c2e2095cc879032b45/docs/safeguards/README.md) explains the tests. Full balance, adoption and replay decisions remain open.

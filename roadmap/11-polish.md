@@ -13,3 +13,17 @@
 - [ ] **SND-02** Design distinct cues for new weapons, attacks, enemy tells, weakness-matched and resisted hits, item discovery and the ending. Limit repeated-hit volume and simultaneous voices. Compare with ambient sounds, footfalls, existing death effects and music on phone speakers and headphones.
 
 **Exit evidence** — scaled captures, input recordings, a contrast and motion checklist, audio transition results and a blind first-session observation. Start from [TESTING.md](../TESTING.md) and [the controls guide](../Guide.md#controls).
+
+### Development checks · 2027-01-01
+
+[Development record · 5ebc7cd](https://github.com/JasonStarbuck110/Dawnvale/blob/5ebc7cdf40608786271cdf110b9451ae5ccd6bfe82c362c2e2095cc879032b45/docs/safeguards/README.md) lists the browser suites and hardware checks still required.
+
+- [x] **UX-01a** Practice and exit six lessons. Include the Iron Hook turn-in, Dodge, the first Water counter and gear comparison.
+- [x] **UX-02a** Add dungeon inspection on pause with damage types, strengths and status timers. Show equipment deltas in inventory.
+- [x] **UX-03a** Exercise simultaneous steering and attack release, cancellation, extended range, menu, blur, pointer capture loss and dungeon doorways.
+- [x] **UX-04a** Check compact portrait and landscape panel overflow with display settings on. Run the nine-size market test.
+- [x] **UX-05a** Add persistent readable text, contrast, motion, flash and frame-rate options. Keep the system motion preference.
+- [x] **ART-01a** Check existing hero poses, equipment combinations and enemy deaths. Keep new weapon directions and final asset review open.
+- [x] **ART-02a** Review the exit and forest sheets in 08. Run the terrain, settlement and sewer coverage checks.
+- [x] **SND-01a** Exercise title startup and gesture fallback, 25 tracks, town and wilderness changes, landmark fallback, dungeon and boss transitions.
+- [x] **SND-02a** Add separate weakness and resistance cues with a short repeat limit and a shared 12-voice effects cap. Exercise all 63 ability cues and enemy deaths.

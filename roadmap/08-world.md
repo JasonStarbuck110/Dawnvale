@@ -18,7 +18,7 @@ Verified on development [e724107](https://github.com/JasonStarbuck110/Dawnvale/b
 ## Landscape and continuity
 
 - [x] **WR-09** Walk all seven region transitions in both directions, before and after each requirement. Check the flooded road, beaver dam, western ford, landslide, bridges, oak, pass, storm tide and ward. Keep at least 85% of the main pond after drainage, with dry road edges, a matching map and stationary trees.
-- [ ] **WR-10** Inspect all 20 entrances, eight grotto routes, 14 outposts, 24 wards, 33 original treasure IDs and six landmarks. Verify stairs, cliff lips, tunnels, water rescue, bridges, pits, collision, loot reach and map pins. Audit forest corners, town-to-trail seams and hidden barriers in both camera modes.
+- [x] **WR-10** Inspect all 20 entrances, eight grotto routes, 14 outposts, 24 wards, 33 original treasure IDs and six landmarks. Verify stairs, cliff lips, tunnels, water rescue, bridges, pits, collision, loot reach and map pins. Audit forest corners, town-to-trail seams and hidden barriers in both camera modes.
 - [ ] **WR-11** Give each region an environmental clue to an optional find. Test a first-time player following a landmark, sound or terrain change without a quest arrow. Tie wildlife habitats to accessible routes and verify all seven sightings.
 - [x] **WR-12** Check every project, four seasonal celebrations and local recovery stages together. Verify day/night shifts, skipped time, letters, repeat visits, late saves and reordered tasks. No celebration or optional encounter may permanently block a quest or shop.
 
@@ -28,3 +28,6 @@ Verified on development [e724107](https://github.com/JasonStarbuck110/Dawnvale/b
 
 - [x] **WR-10a** Verify all destination counts, 33 treasure IDs, stair and terrain tests, 194 rendered views and map pin labels on [e724107](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md). Inspect remaining forest and town seams visually before closing WR-10.
 - [x] **WR-11a** Place eight optional clue trails and check their ground positions and districts. Verify the seven wildlife sightings. The [uncoached navigation log](https://github.com/JasonStarbuck110/Dawnvale/blob/e724107a6996571d97e7321c3affbc95aee2738809912fa046c73de7d22a957a/docs/regional-stories.md#remaining-player-check) is still needed to close WR-11.
+
+- [x] **WR-10b** Compare 19 exits with 19 forest corners in both cameras. Review stairs, cliff faces, sewer flood layouts, lake crossings, Frostwatch and passage checks alongside WR-10a. [Development record · 5ebc7cd](https://github.com/JasonStarbuck110/Dawnvale/blob/5ebc7cdf40608786271cdf110b9451ae5ccd6bfe82c362c2e2095cc879032b45/docs/safeguards/README.md) links both image sheets. Repeat after terrain changes.
+- [ ] **WR-11b** Record a first-time player's uncoached route to an optional find in each region.
