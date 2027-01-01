@@ -10,7 +10,7 @@ function playerAttackClear(a,b){
 // Start the animation and cooldown for every swing. Only a real target
 // lets the caller continue into damage, knockback and on-hit bonuses.
 function beginStrike(now,origin,foe,range){
-  last=now+attackDelay()
+  last=now+attackDelay()*(foe?1:1-heirlooms.value('missRecovery'))
   strikeUntil=now+300
   foley.attack()
   if(foe)sound.fx('hit',p.i===1 ? .86 : 1.15,p.i===1 ? .07 : .14)

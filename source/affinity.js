@@ -1,5 +1,5 @@
 // Elemental affinity rules (roadmap EL-01 .. EL-03, EL-07). Pure functions, no game state.
-// Not yet included in tools/build.py: the rules stay frozen until the pacing work (XP-01, XP-02) settles.
+// Combat plumbing and discovery live in elements.js.
 const affinity=(()=>{
   const types=['fire','water','storm','earth','nature','light','shadow','neutral']
   // target affinity -> {weak: element that deals bonus damage, resist: element it shrugs off}
@@ -49,7 +49,7 @@ const affinity=(()=>{
     ['neutral','fire','shadow','water'],['neutral','fire','fire','fire'],['shadow','shadow','shadow','shadow'],['shadow','fire','shadow','shadow']
   ]
   // Boss attack element where it differs from the boss's own affinity.
-  // King Slime (3) rotates affinity per 06-dungeons DG-18; water until that mechanic exists.
+  // King Slime (3) rotates affinity per 06-dungeons DG-18; water until its first crown split.
   const bossAttack={3:'neutral',15:'neutral',16:'neutral',19:'neutral'}
   // Overworld attackers whose own strike carries an element. Everything else strikes neutral.
   const foeAttack={wasp:'nature',spider:'nature',scorpion:'nature',shroom:'nature',imp:'fire'}

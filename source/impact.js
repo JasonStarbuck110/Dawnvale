@@ -152,15 +152,15 @@ function startFall(e,now){
   recoil.delete(e)
   const scene=delve||inside||p
   const boss=e.role===3||e.miniboss!=null
-  const rare=e.role===2
-  const img=delve?foeSprite(delve.d,e.role):art[e.kind]
+  const rare=e.role===2||e.elite
+  const img=delve?foeSprite(delve.d,e.role):e.family!=null?wilds.sprite(e):art[e.kind]
   const unit=delve?1:inside ? .48 : tileUnit*(boss?1.6:1)
   const air=foeStats[e.kind]?.cat==='fly'
   const lift=delve?1:inside?(air?6:0):air?26:0
   const family=fallProfile(e)
   foley.death(e,family,boss,rare,now)
   const [motion,particle,color]=fallFamilies[family]
-  const accent=delve&&(boss||rare)?delve.d.tint:color
+  const accent=delve&&(boss||rare)?delve.d.tint:e.family!=null?wilds.colors[e.family]:color
   // The dungeon roster distinguishes grounded, ranged, elite and boss
   // enemies. Give each a different trajectory even within a single family.
   const variant=delve?delve.d.id*4+e.role:0

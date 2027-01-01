@@ -1,0 +1,10 @@
+.journey{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:8px;margin:12px auto}
+.journey article{padding:12px;background:#171a32;border:2px solid #565371;text-align:left}
+.journey article img{float:left;width:42px;height:42px;image-rendering:pixelated;margin:0 12px 6px 0}
+.journey article b{color:#ffe69f}
+.journey article small{display:block;line-height:1.5;margin:6px 0;color:#c6dbe8}
+.journey article button{margin:4px;min-height:44px}
+.journey-head small{display:block;margin:6px auto;line-height:1.38}
+#panel .element-choice{display:block;padding:8px 12px}
+#panel .element-choice span{white-space:nowrap}
+#panel .element-choice small{display:block;margin-top:3px;line-height:1.3}

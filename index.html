@@ -1311,7 +1311,17 @@ body:has(#overlay:not([hidden]) .market) #hud{visibility:hidden}
   #panel .reward-actions button{font-size:clamp(16px,4.5vw,18px)}
 }
 </style>
-<style>#panel .slot{margin:14px auto;padding:12px 6px;background:#131932;border:2px solid #b08958}
+<style>.journey{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:8px;margin:12px auto}
+.journey article{padding:12px;background:#171a32;border:2px solid #565371;text-align:left}
+.journey article img{float:left;width:42px;height:42px;image-rendering:pixelated;margin:0 12px 6px 0}
+.journey article b{color:#ffe69f}
+.journey article small{display:block;line-height:1.5;margin:6px 0;color:#c6dbe8}
+.journey article button{margin:4px;min-height:44px}
+.journey-head small{display:block;margin:6px auto;line-height:1.38}
+#panel .element-choice{display:block;padding:8px 12px}
+#panel .element-choice span{white-space:nowrap}
+#panel .element-choice small{display:block;margin-top:3px;line-height:1.3}
+#panel .slot{margin:14px auto;padding:12px 6px;background:#131932;border:2px solid #b08958}
 .slot b,.display b{color:#ffd978}
 #panel .display{justify-content:space-between;gap:12px}
 #cover .save-tools{position:absolute;top:calc(var(--t) + 55px);right:var(--r);display:grid;gap:9px}
@@ -3359,7 +3369,8 @@ function fieldKill(e,now){
   startFall(e,now)
   e.dead=now+50000;e.dot=null
   const xp=killXP(e.level),pack=worldDrop(e)
-  const rare=pack.gear||pack.stock[4]||pack.stock[5]
+  if(e.family!=null){pack.essence=e.family;pack.quantity=e.elite?3:1;e.warn=null}
+  const rare=e.elite||pack.gear||pack.stock[4]||pack.stock[5]
   putDrop(e,pack,e.miniboss!=null?2:rare?1:0)
   note('+'+xp+' XP')
   reward(xp)
@@ -3410,7 +3421,7 @@ function update(now,dt){
       (onStreet(p)||distanceTo(roads,p.x,p.y)<85?296:247)*(puddleAt(p.x,p.y)?.65:mode==='swim'?.52:mode==='wade'?.71:1)
     const length=Math.hypot(x,y)
     const rise=relief.z(p.x+x*18/length,p.y+y*18/length)-relief.z(p.x,p.y)
-    const factor=Math.min(remaining,dt*speed/Math.hypot(1,rise/18))/length
+    const factor=Math.min(remaining,dt*speed*heirlooms.speed()/Math.hypot(1,rise/18))/length
     const fromX=p.x,fromY=p.y
     walkStep(p,x*factor,y*factor)
     foley.step(p,fromX,fromY,now)
@@ -3443,7 +3454,9 @@ function update(now,dt){
     if(Math.abs(e.x-p.x)>750||Math.abs(e.y-p.y)>750){e.x=e.X;e.y=e.Y;e.nav=null;continue}
     let r=dist(p,e)
     const leash=Math.hypot(e.x-e.X,e.y-e.Y)
+    if(e.family!=null&&e.warn&&(r>=286||peaceful||leash>=425))e.warn=null
     if(r<286&&!peaceful&&leash<425){
+      if(e.family!=null){wilds.tick(e,r,now,dt);if(downed)return;continue}
       const shooting=foeCaster(e,r,now,dt)
       if(!shooting&&(r>50||!terrainClear(p,e)))pursueTerrain(e,p,dt*foeSpeed(e,now)*(e.slow>0?.42:1),now)
       if(!shooting&&r<foeReach(e)&&now>e.next&&terrainClear(p,e)){
@@ -3994,7 +4007,7 @@ function pause(){
   </fieldset>`
   const village=inside?-1:currentDistrict(p)
   const guide=village<0||village===3?'':'<p><button class="gold" onclick="townMap('+village+')">Town map</button></p>'
-  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>' +'<button onclick="almanac.open()">Calendar</button><button onclick="homestead.journal()">Life on the road</button>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Save paused. Check other tabs or storage space. Export your hero from Saves.':'Progress saves automatically in this browser.')+'</small><p><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button><button onclick="sound.open()">Sound</button><button onclick="saveBook.leave()">Title screen</button></p>')
+  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>' +'<button onclick="almanac.open()">Calendar</button><button onclick="homestead.journal()">Life on the road</button><button onclick="wilds.guide()">Field guide</button><button onclick="heirlooms.open()">Artificer</button>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Save paused. Check other tabs or storage space. Export your hero from Saves.':'Progress saves automatically in this browser.')+'</small><p><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button><button onclick="sound.open()">Sound</button><button onclick="saveBook.leave()">Title screen</button></p>')
 }
 function wallet(){
   return '<div class="wallet">'+pic('coin')+'<b>'+p.gold+' gold</b>　'+pic('potion')+p.pots+'/'+POTION_CAP+' potions</div>'
@@ -4119,7 +4132,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='c1382793044ff7a1'
+  const build='90428bfd8c2af3b4'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -5576,12 +5589,12 @@ function spawnBat(k){
 }
 function roomAttack(now){
   const bats=inside.bats||[]
-  const range=p.i===1?46:34
+  const range=(p.i===1?46:34)+(namedWeapon()?.style[4]||0)/tileUnit
   const b=bats.filter(e=>dist(e,inside)<range&&rockLine(inside.x,inside.y,e.x,e.y))
     .sort((a,b)=>dist(a,inside)-dist(b,inside))[0]
   if(!beginStrike(now,inside,b,range))return
   basicFx([],{x:b.x,y:b.y-10})
-  b.h-=Math.max(1,Math.round(stats()[0]*elementFactor(b,basicElement()).mult));b.hit=now+220
+  b.h-=Math.max(1,Math.round(stats()[0]*elementFactor(b,basicElement()).mult*heirlooms.strike(basicElement(),true)*namedScale(b)));b.hit=now+220
   if(b.h<=0){
     startFall(b,performance.now())
     inside.bats=bats.filter(a=>a!==b)
@@ -8686,7 +8699,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     const info=catalog[d.id]
     const labels={gold:'Gold',potion:'Potion',ring:info.names[0],helm:info.names[1],radiant:'Radiant upgrade'}
     const salvage=d.level<5?(d.id===0?'2 Slime resin':'2 Tough hide')+' · Bat wing · Potion':'2 Iron ore · Moonstone'+(d.level>=10?' · Dawn crystal':'')
-    const rows=tableRows()+'<p>Guaranteed boss salvage · '+salvage+'</p>'
+    const rows=tableRows()+heirlooms.loot(d)+'<p>Guaranteed boss salvage · '+salvage+'</p>'
     function tableRows(){
       return [...d.foes,'Treasure chest'].map((name,source)=>{
         const sprite=source===4?art.chest:foeSprite(d,source)
@@ -8780,7 +8793,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
   function relicBag(craft=false,id=p.relics.latest,message='',scroll=0){
     const bag=p.relics
     const ids=Object.keys(bag.items).map(Number).sort((a,b)=>Number(b===bag.latest)-Number(a===bag.latest)||a-b)
-    const content=!craft?equipment(ids):!ids.length?'<small>Gather materials from dungeon foes and treasure rooms to unlock recipes.</small>':workshop(ids,id)
+    const content=!craft?'<button onclick="heirlooms.open()">Third slot · '+(heirlooms.worn()?.name||'Artificer')+'</button>'+equipment(ids):!ids.length?'<small>Gather materials from dungeon foes and treasure rooms to unlock recipes.</small>':workshop(ids,id)
     show('Relics','<div class="loot-toolbar"><button data-tab="gear" aria-pressed="'+!craft+'">Equipment</button>'+
        '<button data-tab="craft" aria-pressed="'+craft+'">Craft</button><button onclick="resume()">Back</button></div>'+
        '<div class="relic-notice" role="status">'+(message||wallet())+'</div><div class="relic-scroll">'+content+'</div>','')
@@ -9006,7 +9019,7 @@ function defeatFoe(e){
   const {d,room,run,events}=delve
   const boss=e.role===3
   const pack=rollLoot(d,e.role)
-  if(boss)bossSalvage(d,pack)
+  if(boss){bossSalvage(d,pack);heirlooms.roll(d,pack)}
   putDrop(e,pack,boss?2:e.role===2?1:0)
   const xp=killXP(e.level,e.role)
   reward(xp,0)
@@ -9057,6 +9070,7 @@ function runAttack(now){
 }
 function hurtHero(power,now,el){
   power*=1+.09*Math.max(0,delve.d.level-p.l)
+  if(now<dodgeUntil&&delve.shield>0)heirlooms.evade()
   if(downed||delve.shield>0||!overlay.hidden)return
   const damage=hurtAmount(power,el)
   p.hp=Math.max(0,p.hp-damage)
@@ -9114,6 +9128,7 @@ function runFoes(dt,now){
           e.turn++;e.casting=1.36;e.timer=1.9
           continue
         }
+        if(trials.cast(delve,e,power))continue
         if(run.echo){
           const patterns=d.id===3?['leap','ring','volley','pools']:['nova','charge','pools','fan']
           const phase=e.h<=e.max*.5
@@ -9227,6 +9242,7 @@ function updateDelve(x,y,dt,now){
   const state=delve,{nav,room,run}=state
   if(x||y||finger!==null||keys[' '])state.sleep=false
   if(state.sleep)return
+  trials.tick(state,dt,now);if(downed)return
   state.clock+=dt;state.shield-=dt;state.rest-=dt;state.recentTime-=dt;state.spellTime=(state.spellTime||0)-dt
   if(x||y)state.aim=null
   const aim=state.aim
@@ -9480,6 +9496,7 @@ function drawDelve(now){
     runText(room.used?(treasure?'Opened':'Rested'):(treasure?'Treasure':'Healing spring'),160,116-size)
   }
   for(const bag of groundLoot())drawDrop(bag,now)
+  trials.paint(delve)
   for(const actor of [...living(room),...activeFalls(delve,now),run].sort((a,b)=>a.y-b.y)){
     if(actor===run)drawRunHero(now)
     else if(actor.fall)drawFall(actor,now)
@@ -9495,7 +9512,7 @@ function drawDelve(now){
   const recent=run.recent[0]
   const hint=delve.spellTime>0?d.spell:asleep?(mobile.matches?'Tap an enemy to approach and attack':'Click an enemy or hold Space to attack'):
     delve.recentTime>0&&recent?pickupSummary(recent.drops):runTask()
-  $text('runMessage',dungeonTraits.hint(delve)||hint)
+  $text('runMessage',trials.hint(delve)||dungeonTraits.hint(delve)||hint)
   if(narrow&&run.cave==null){
     const {rows}=planSize(run)
     const gap=h-Math.ceil(285*h/innerHeight)-(oy+230)
@@ -9936,6 +9953,8 @@ function combatHits(list){
   if(id===7)count=[1,2,3,5][tier]
   if(id===8&&tier===3)count=2
   if(named?.skip){count=Math.max(count,2);const reachTo=delve?named.skip.delve:named.skip.field;list=list.filter((e,i)=>i===0||dist(e,first)<=reachTo)}
+  const bonus=heirlooms.strike(basicElement(),true)
+  ;({list,count}=techniques.volley(list,count,named))
   return list.slice(0,count).map((enemy,n)=>{
     const ef=elementFactor(enemy,basicElement()),base=strength*ef.mult
     if(id===0)applyBurn(enemy,Math.ceil(base*(.05+tier*.02)),3,.62)
@@ -9946,7 +9965,10 @@ function combatHits(list){
     if(id===1||id===8&&tier>=2)enemy.slow=1.5+tier*.25
     if(id===2)enemy.shock=1.6+tier*.5
     if(id===3&&enemy.role!==3)enemy.stun=Math.max(enemy.stun||0,.45+.2*tier)
-    return [enemy,Math.max(1,Math.round(damage*ef.mult*namedScale(enemy)*(n&&id!==7?(named?.skip?named.skip.share:.73):1))),ef.mark]
+    if(named?.breach)enemy.vuln=2
+    if(enemy.stun>0)heirlooms.interrupt(enemy)
+    const share=n&&named?.burst ? .55 : n&&id!==7?(named?.skip?named.skip.share:.73):1
+    return [enemy,Math.max(1,Math.round(damage*ef.mult*namedScale(enemy)*share*(n?1:bonus))),ef.mark]
   })
 }
 function restore(n){p.hp=Math.min(stats()[1],p.hp+n)}
@@ -11197,6 +11219,18 @@ function arsenalSprite(motif,ramp='gold'){
  const cross=(x=10,y=10)=>{rect(x-2,y-6,5,13,3);rect(x-6,y-2,13,5,3);rect(x-1,y-5,3,11,5);rect(x-5,y-1,11,3,5);put(x,y,6)};
  const wave=(y=11)=>{poly([[2,y+2],[4,y-2],[8,y-4],[12,y-4],[16,y-1],[17,y+1],[14,y+1],[11,y-1],[8,y],[7,y+2],[10,y+3],[15,y+2],[18,y+4],[13,y+6],[6,y+5],[2,y+4]],3);line(3,y+1,8,y-3,5,2);line(8,y-3,12,y-3,6);line(12,y-3,16,y,5);line(6,y+4,13,y+5,4);};
  switch(motif){
+ case 'needle':line(2,16,17,3,3,3);line(2,16,17,3,6);spark(11,9,4);spark(4,5,1);break;
+ case 'pommel':blade(5,13,14,4);disk(5,14,4,2);diamond(5,14,3,5);spark(5,14,2);break;
+ case 'returning':arrow(3,12,14,2);line(16,6,16,14,4,2);line(16,14,6,14,5,2);poly([[3,15],[8,11],[8,18]],5);break;
+ case 'coals':flame(10,12,10,5);for(const x of [5,10,15]){diamond(x,14,3,2);diamond(x,14,1,5)}break;
+ case 'breaker':poly([[2,14],[5,6],[12,2],[17,5],[11,6],[9,10],[18,14],[16,17],[4,17]],4);line(4,14,6,8,6,2);spark(13,5);break;
+ case 'rod':line(10,4,10,17,3,2);line(6,17,14,17,4,2);diamond(10,5,4,5);line(2,5,5,9,6);line(17,4,14,10,6);break;
+ case 'counter':shield();blade(4,14,15,3);spark(14,4);break;
+ case 'beacon':blade();line(7,2,7,10,5,2);line(3,6,11,6,6,2);spark(14,13);break;
+ case 'crosscut':blade(3,15,15,3);line(3,3,16,16,4,3);line(3,3,16,16,6);spark(10,10);break;
+ case 'steady':ring(10,10,7,4);ring(10,10,4,3);spark(10,10,3);line(10,1,10,5,6);line(10,15,10,18,6);break;
+ case 'crossing':arrow(2,16,15,3);line(17,16,4,3,5,2);poly([[2,2],[8,3],[3,8]],5);spark(10,10);break;
+ case 'harvest':poly([[10,2],[16,11],[15,15],[10,18],[5,15],[4,11]],4);diamond(10,12,3,2);spark(6,9);line(12,5,16,3,5);break;
  case 'empty':rect(8,5,4,10,2);rect(5,8,10,4,2);rect(9,6,2,8,4);rect(6,9,8,2,4);break;
  case 'gear':disk(10,10,7,3);for(const [x,y] of [[8,1],[8,15],[1,8],[15,8],[3,3],[13,3],[3,13],[13,13]])rect(x,y,4,4,4);disk(10,10,6,4);ring(10,10,5,6);disk(10,10,3,0);line(4,8,7,4,5);break;
  case 'dash':poly([[4,5],[9,5],[13,9],[9,13],[4,13],[8,9]],3);poly([[11,4],[15,4],[19,9],[15,14],[11,14],[15,9]],4);line(2,8,7,8,5);line(2,10,5,10,3);line(12,5,16,9,6);break;
@@ -11335,7 +11369,7 @@ function hotbarPanel(slot=-1){
   const rows=skillKeys.map(key=>{
     const a=list[key];if(!a)return '';const assigned=p.hotbar.indexOf(key);
     const state=!a.open?' locked':assigned>=0?' assigned':'';
-    return '<button class="wide ability-row'+state+'" '+(slot<0||!a.open?'disabled':'')+' onclick="assignAbility('+slot+',\''+key+'\')">'+abilityIcon(key)+'<span><b>'+a.name+'</b><small>'+a.desc+' · '+a.cd+'s cooldown</small>'+(!a.open?'<em class="locked-tag">Level '+a.level+(['path0','path1','path2'].includes(key)?' + technique skill':'')+'</em>':assigned>=0?'<em class="slot-tag">Slot '+(assigned+1)+'</em>':'')+'</span></button>'
+    return '<button class="wide ability-row'+state+'" '+(slot<0||!a.open?'disabled':'')+' onclick="assignAbility('+slot+',\''+key+'\')">'+abilityIcon(key)+'<span><b>'+a.name+'</b><small>'+a.desc+(a.type==='mastery'?' · '+elementName(affinity.normalize(a.el)):'')+' · '+a.cd+'s cooldown</small>'+(!a.open?'<em class="locked-tag">Level '+a.level+(['path0','path1','path2'].includes(key)?' + technique skill':'')+'</em>':assigned>=0?'<em class="slot-tag">Slot '+(assigned+1)+'</em>':'')+'</span></button>'
   }).join('');
   show('Spell hotbar','<p>Choose a numbered slot, then choose a technique. Tap a filled slot or press its number to cast.</p><div class="assign-grid">'+slots+'</div><div class="assign-hint"><small>'+(slot>=0?'Editing slot '+(slot+1):'Select a slot to assign a technique')+'</small>'+(slot>=0?'<button onclick="assignAbility('+slot+',null)">Clear slot</button>':'')+'</div>'+rows+'<div class="arsenal-actions"><button onclick="resetHotbar()">Reset defaults</button><button onclick="tree()">Skills</button><button class="gold" onclick="resume()">Done</button></div>','');
   panel.classList.add('arsenal-panel','spell-panel');
@@ -11411,7 +11445,7 @@ function castAbility(key){
   abilityReady[key]=now+a.cd*1000;save();return true;
 }
 const originalHurtAmount=hurtAmount;
-hurtAmount=function(power,el){if(performance.now()<dodgeUntil)return 0;const damage=originalHurtAmount(power,el);return performance.now()<guardUntil?Math.max(1,Math.ceil(damage*(1-guardFactor))):damage};
+hurtAmount=function(power,el){if(performance.now()<dodgeUntil){heirlooms.evade();return 0}techniques.block();const damage=Math.ceil(originalHurtAmount(power,el)*heirlooms.defense());return performance.now()<guardUntil?Math.max(1,Math.ceil(damage*(1-guardFactor))):damage};
 const originalDrawCharacter=drawCharacter;
 drawCharacter=function(o,now){originalDrawCharacter(o,now);if(o===p&&now<guardUntil)glow(o.x,o.y-24,56,'#7de0ff72')};
 const originalRunHero=drawRunHero;
@@ -11562,6 +11596,7 @@ spawnEnemies=function(){baseSpawn();ensureExpedition();
    const level=passages.level(b.x,b.y,b.level),h=Math.round((80+level*40)*(1+level/62)*enemyScale);
    enemies.push({...point,X:point.x,Y:point.y,level,kind:b.kind,h,max:h,next:0,hit:0,miniboss:b.id,name:b.name});
  }
+ wilds.spawn()
  if(p.cycle)for(const e of enemies)e.h=e.max=Math.round(e.max*1.25)
 };
 const baseFieldKill=fieldKill;
@@ -11589,7 +11624,7 @@ refreshHUD=function(){baseRefreshHUD();if(p)renderHotbar()};
 const baseTree=tree;
 tree=function(){baseTree();panel.innerHTML+='<p><button class="gold" onclick="hotbarPanel()">Assign spells</button></p>'};
 const baseHero=hero;
-hero=function(){baseHero();panel.innerHTML+='<p><button onclick="weaponStylePanel()">Weapon styles</button><button onclick="hotbarPanel()">Spell hotbar</button></p>'};
+hero=function(){baseHero();panel.innerHTML+='<p><button onclick="heirlooms.open()">Third slot · '+(heirlooms.worn()?.name||'Artificer')+'</button><button onclick="weaponStylePanel()">Weapon styles</button><button onclick="hotbarPanel()">Spell hotbar</button></p>'};
 const oldTrackDungeon=trackDungeon,oldTrackCamp=trackCamp;
 trackDungeon=function(id){ensureExpedition();p.expedition.tracking=-1;return oldTrackDungeon(id)};
 trackCamp=function(id){ensureExpedition();p.expedition.tracking=-1;return oldTrackCamp(id)};
@@ -11717,11 +11752,23 @@ const saveBook=(()=>{
     for(const k in h.abilityTimers?.remaining||{})check(skillKeys.includes(k))
     if(h.expedition)check(int(h.expedition.tracking??-1,-1,27))
     if(h.relics)check(int(h.relics.latest??-1,-1,19))
-    if(h.namedWeapons!=null)check(Array.isArray(h.namedWeapons)&&h.namedWeapons.every(id=>namedWeapons[id]?.cls===h.i))
-    if(h.weapon!=null)check(h.namedWeapons?.includes(h.weapon)&&namedWeapons[h.weapon]?.cls===h.i)
+    if(h.namedWeapons!=null)check(Array.isArray(h.namedWeapons)&&h.namedWeapons.every(id=>typeof id==='string'&&namedWeapons[id]?.cls===h.i))
+    if(h.weapon!=null)check(typeof h.weapon==='string'&&h.namedWeapons?.includes(h.weapon)&&namedWeapons[h.weapon]?.cls===h.i)
     if(h.hotbar!=null)check(Array.isArray(h.hotbar)&&h.hotbar.length===5&&h.hotbar.every(k=>k===null||skillKeys.includes(k)))
     if(h.bag!=null)check(list(h.bag.stock,6,1e9)&&h.bag.owned.length===2&&h.bag.owned.every(a=>list(a,null,12)))
+    if(h.essence!=null)check(list(h.essence,7,1e9))
+    if(h.sightings!=null)check(int(h.sightings,0,16383))
     if(h.relics!=null){
+      const {trinkets:owned,slot3,cooldowns}=h.relics
+      if(owned!=null){
+        check(obj(owned))
+        for(const [id,t] of Object.entries(owned))check(Object.hasOwn(trinkets.byId,id)&&int(t.rank,1,trinkets.byId[id].crafted?1:3))
+      }
+      if(slot3!=null)check(typeof slot3==='string'&&owned&&Object.hasOwn(owned,slot3))
+      if(cooldowns!=null){
+        check(obj(cooldowns))
+        for(const [id,time] of Object.entries(cooldowns))check(Object.hasOwn(trinkets.byId,id)&&int(time,0,1e14))
+      }
       check(obj(h.relics.items)&&list(h.relics.worn,2,19,-1))
       for(const [id,r] of Object.entries(h.relics.items))check(int(+id,0,19)&&list(r.rank,2,3)&&list(r.stock,4,1e9))
     }
@@ -11733,6 +11780,8 @@ const saveBook=(()=>{
         check(Number.isFinite(bag.x)&&Number.isFinite(bag.y)&&Array.isArray(bag.packs))
         for(const pack of bag.packs){
           check(obj(pack))
+          if(pack.essence!=null)check(int(pack.essence,0,6)&&int(pack.quantity,1,3))
+          if(pack.trinket!=null)check(trinkets.items.some(t=>t.id===pack.trinket))
           if(pack.relic){
             check(int(pack.relic.id,0,19)&&Array.isArray(pack.relic.rolls))
             for(const [id,n] of pack.relic.rolls)check((int(id,0,3)||['ring','helm','radiant'].includes(id))&&int(n))
@@ -12142,7 +12191,7 @@ const homestead=(()=>{
 })()
 
 // Elemental affinity rules (roadmap EL-01 .. EL-03, EL-07). Pure functions, no game state.
-// Not yet included in tools/build.py: the rules stay frozen until the pacing work (XP-01, XP-02) settles.
+// Combat plumbing and discovery live in elements.js.
 const affinity=(()=>{
   const types=['fire','water','storm','earth','nature','light','shadow','neutral']
   // target affinity -> {weak: element that deals bonus damage, resist: element it shrugs off}
@@ -12192,7 +12241,7 @@ const affinity=(()=>{
     ['neutral','fire','shadow','water'],['neutral','fire','fire','fire'],['shadow','shadow','shadow','shadow'],['shadow','fire','shadow','shadow']
   ]
   // Boss attack element where it differs from the boss's own affinity.
-  // King Slime (3) rotates affinity per 06-dungeons DG-18; water until that mechanic exists.
+  // King Slime (3) rotates affinity per 06-dungeons DG-18; water until its first crown split.
   const bossAttack={3:'neutral',15:'neutral',16:'neutral',19:'neutral'}
   // Overworld attackers whose own strike carries an element. Everything else strikes neutral.
   const foeAttack={wasp:'nature',spider:'nature',scorpion:'nature',shroom:'nature',imp:'fire'}
@@ -12742,6 +12791,7 @@ function critChance(a){
 function impact(e,raw,a,opt={}){
   const c=opt.c||scene(),now=performance.now()
   if(!e.h||e.h<=0)return 0
+  techniques.link(c,e,a)
   const gap=Math.max(0,(c.dg?delve.d.level:e.level)-p.l)
   let d=stats()[0]*raw/(1+.10*gap)*(.92+Math.random()*.16)
   let crit=a.crit>=1||Math.random()<critChance(a)
@@ -12749,13 +12799,14 @@ function impact(e,raw,a,opt={}){
   if(crit)d*=1.7
   const marked=Math.max(e.vuln||0,e.shock||0)>0
   if(marked)d*=1.25
-  const ef=elementFactor(e,a.el);d*=ef.mult
+  const ef=elementFactor(e,a.el);d*=ef.mult*heirlooms.strike(a.el)
   foley.matchup(ef.mark)
   d=Math.max(1,Math.round(d))
   e.h=Math.max(0,e.h-d)
   if(c.dg)e.flash=.22;else e.hit=now+230
   const boss=e.role===3||e.miniboss!=null
   if(a.stun)e.stun=Math.max(e.stun||0,boss?Math.min(.55,a.stun*.35):a.stun)
+  if(a.stun)heirlooms.interrupt(e)
   if(a.slow)e.slow=Math.max(e.slow||0,boss?a.slow*.6:a.slow)
   if(a.vuln)e.vuln=Math.max(e.vuln||0,a.vuln)
   if(a.shock)e.shock=Math.max(e.shock||0,a.shock)
@@ -13130,7 +13181,7 @@ castAbility=function(key){
     foley.cast(a)
     if(a.type!=='guard'&&a.type!=='heal'&&a.type!=='dodge'&&overlay.hidden)note(a.name)
   }
-  abilityReady[key]=now+a.cd*1000;save();return true
+  abilityReady[key]=now+a.cd*1000*heirlooms.cooldown(key);save();return true
 }
 
 // ---- abilities list, hotbar and sprites -------------------------------------------------
@@ -13138,6 +13189,8 @@ abilityList=function(){
   const list={dodge:{name:'Dodge',desc:'Dash in your movement direction, or away from a foe. Briefly avoid damage.',cd:4,type:'dodge',amount:1,open:true,el:'shadow'},
     potion:{name:'Health potion',desc:'Use one potion from your inventory.',cd:2.5,type:'potion',amount:1,open:true}}
   const add=(key,s,open,level)=>{list[key]={...s,open,level}}
+  add('classArt',techniques.arts[p.i],p.l>=8,8)
+  if(p.path>=0)add('pathArt',techniques.arts[3+pathId()],p.l>=22,22)
   const cls=classSpells[p.i]
   add('technique',cls[0],true,1);add('utility',cls[1],p.l>=4,4);add('technique2',cls[2],p.l>=10,10)
   if(p.path>=0){
@@ -13161,6 +13214,9 @@ const newSpriteSpecs=[
 const classSpriteExtra=[['missiles','storm','Bolts'],['warcry','silver','Cry'],['rapid','ranger','Rapid']]
 const originalSpec=abilitySpec
 abilitySpec=function(key){
+  if(key==='classArt'||key==='pathArt'&&p.path>=0){
+    return techniques.icons[key==='classArt'?p.i:3+pathId()]
+  }
   if(key==='technique2')return classSpriteExtra[p.i]
   if(p.path>=0&&/^path[345]$/.test(key||''))return newSpriteSpecs[pathId()][Number(key.at(-1))-3]
   return originalSpec(key)
@@ -13178,7 +13234,7 @@ function playerAttackClear(a,b){
 // Start the animation and cooldown for every swing. Only a real target
 // lets the caller continue into damage, knockback and on-hit bonuses.
 function beginStrike(now,origin,foe,range){
-  last=now+attackDelay()
+  last=now+attackDelay()*(foe?1:1-heirlooms.value('missRecovery'))
   strikeUntil=now+300
   foley.attack()
   if(foe)sound.fx('hit',p.i===1 ? .86 : 1.15,p.i===1 ? .07 : .14)
@@ -13535,7 +13591,7 @@ const weaponArt=(()=>{
     ['#ffffff','#ffde71','#d57830','#51f6ff']
   ]
   // Distances along the weapon, in sprite pixels, from grip to tip.
-  const bladeLength=[12,16,13,14],shaftLength=[10,11,7,12],bowSpan=[8,11,6,9]
+  const bladeLength=[12,16,13,14,15,18],shaftLength=[10,11,7,12,11,9],bowSpan=[8,11,6,9,10,8]
   function paint(g,cls,form,tier,x,y,dx,dy,stage=-1){
     const [light,mid,dark,jewel]=palettes[tier]
     const n=Math.hypot(dx,dy),a=dx/n,b=dy/n
@@ -13637,6 +13693,20 @@ const weaponArt=(()=>{
         if([4,7,10,11,12].includes(tier))stroke(mid,-bend,limb,2-bend,s*(span+1))
       }
       stroke(gold,0,-1,0,1)
+    }
+    if(form>=4){
+      const late=form===5,accent=(late?['#ffe577','#98efff','#78dcfa']:['#ff6939','#ffad47','#9eef71'])[cls]
+      if(cls===0){
+        const l=shaftLength[form]
+        for(const s of [-1,1]){stroke(accent,l-3,0,l-1,4*s);stroke(gold,l-1,4*s,l+2,late?0:4*s)}
+        gem(l,0,late?'#9876ff':'#ff3d12')
+      }else if(cls===1){
+        if(late){stroke('#ab6640',-5,0,12,0);stroke(accent,12,1,16,3);stroke(light,16,3,18,0)}
+        else for(const s of [-1,1]){stroke(mid,4,s*2,12,s*2);stroke(accent,7,s,13,s)}
+        gem(4,0,accent)
+      }else if(late){
+        stroke(dark,-6,1,9,1);stroke(gold,-6,0,8,0);stroke(accent,5,-5,5,5);gem(1,0,accent)
+      }else for(const s of [-1,1]){stroke(accent,-2,s*5,2,s*8);dot('#fb6481',-1,s*5)}
     }
     // Outline the joined silhouette once, including the thin bowstring.
     g.fillStyle=ink
@@ -13896,7 +13966,8 @@ function drawFoePose(img,x,y,h,flip,a){
   ctx.restore()
 }
 function drawFoe(o,now){
-  const {x,y}=o,img=art[o.kind]
+  if(o.family!=null)wilds.draw(o)
+  const {x,y}=o,img=o.family!=null?wilds.sprite(o):art[o.kind]
   const big=o.miniboss!=null?1.6:1,h=img.height*tileUnit*big
   const st=foeStats[o.kind]||foeStats.slime,cat=st.cat
   const mv=Math.hypot(o.x-(o.px??o.x),o.y-(o.py??o.y));o.px=o.x;o.py=o.y;if(mv>.3)o.mvAt=now
@@ -13931,7 +14002,7 @@ function drawFoe(o,now){
     const w=o.miniboss!=null?88:59,color=o.dot?(o.dot.poison?'#dc92ff':'#ffa65a'):'#ff6553'
     ctx.fillStyle='#361729';ctx.fillRect(x-w/2-3,top-16,w+6,11)
     ctx.fillStyle=color;ctx.fillRect(x-w/2,top-13,w*o.h/o.max,5)
-    signText(x,top-24,'Lv '+o.level)
+    signText(x,top-24,(o.family!=null?o.name+' · ':'')+'Lv '+o.level)
   }
   return true
 }
@@ -16240,15 +16311,15 @@ function startFall(e,now){
   recoil.delete(e)
   const scene=delve||inside||p
   const boss=e.role===3||e.miniboss!=null
-  const rare=e.role===2
-  const img=delve?foeSprite(delve.d,e.role):art[e.kind]
+  const rare=e.role===2||e.elite
+  const img=delve?foeSprite(delve.d,e.role):e.family!=null?wilds.sprite(e):art[e.kind]
   const unit=delve?1:inside ? .48 : tileUnit*(boss?1.6:1)
   const air=foeStats[e.kind]?.cat==='fly'
   const lift=delve?1:inside?(air?6:0):air?26:0
   const family=fallProfile(e)
   foley.death(e,family,boss,rare,now)
   const [motion,particle,color]=fallFamilies[family]
-  const accent=delve&&(boss||rare)?delve.d.tint:color
+  const accent=delve&&(boss||rare)?delve.d.tint:e.family!=null?wilds.colors[e.family]:color
   // The dungeon roster distinguishes grounded, ranged, elite and boss
   // enemies. Give each a different trajectory even within a single family.
   const variant=delve?delve.d.id*4+e.role:0
@@ -19824,7 +19895,7 @@ function putDrop(pos,pack,grade=0){
     ground.push(bag)
   }
   bag.grade=Math.max(bag.grade,grade)
-  if(pack.stock||pack.gold||pack.relic||pack.gear)bag.potionsOnly=false
+  if(pack.stock||pack.gold||pack.relic||pack.gear||pack.essence!=null||pack.trinket)bag.potionsOnly=false
   bag.packs.push(pack)
   landingTimes.set(bag,performance.now())
 }
@@ -19865,6 +19936,7 @@ function pickUpDrops(){
     for(const pack of bag.packs){
       addPackSprites(sprites,pack,p.pots<POTION_CAP)
       takeGoods(pack,names)
+      heirlooms.collect(pack,names)
       if(pack.ironHook&&!p.passage&&!p.bag.ironHook){
         p.bag.ironHook='bare'
         names.unshift('Iron Hook')
@@ -19900,11 +19972,13 @@ function pickupSummary(names){
 function resolveRelicRoll(owned,roll){
   const [key]=roll
   if(key==='ring'&&owned?.rank[0])return [2,1]
-  if(key==='helm'&&owned?.rank[1])return []
+  if(key==='helm'&&owned?.rank[1])return [3,1]
   if(key==='radiant'&&owned?.radiant)return [3,2]
   return roll
 }
 function addPackSprites(out,pack,showPotion=true){
+  if(pack.essence!=null)out.add(heirlooms.icon(pack.essence,true))
+  if(pack.trinket)out.add(heirlooms.icon(heirlooms.all.indexOf(trinkets.byId[pack.trinket])))
   if(pack.ironHook)out.add(flood.icon())
   if(pack.gear){
     const [tier,roll]=pack.gear,slot=gearSlot(tier,roll)
@@ -21232,6 +21306,7 @@ function discoverMatchup(target,el,cue){
 
 // Element of what a foe strikes with (neutral unless typed). Guardians and keepers use their own element.
 function attackElement(e){
+  if(e?.family!=null||e?.rotating)return e.aff
   if(!e)return 'neutral'
   if(e.miniboss!=null)return affinity.guardian[e.miniboss]||'neutral'
   if(typeof delve!=='undefined'&&delve&&e.role!=null){
@@ -21243,25 +21318,49 @@ function attackElement(e){
   return affinity.foeAttack[e.kind]||'neutral'
 }
 // The hero's ward grants resistance to its element and exposes its counter. No ward means neutral defense.
-const wardFactor=el=>el?affinity.multiplier(p.ward||'neutral',el,false):1
+const wardFactor=el=>heirlooms.wardFactor(el)
 
 // Equipment-style choices (EL-04, EL-05): an offensive infusion for basic attacks and a defensive ward, chosen independently.
 const wardChoices=[null,'fire','water','storm','earth','nature','light','shadow']
 const basicChoices=['path','neutral','fire','water','storm','earth','nature','light','shadow']
 const elementName=s=>s?s[0].toUpperCase()+s.slice(1):'None'
 function basicChoice(){return p.neutralBasic?'neutral':p.infusion||'path'}
-function cycleWard(){p.ward=wardChoices[(wardChoices.indexOf(p.ward||null)+1)%wardChoices.length];hero();save()}
+function cycleWard(){if(heirlooms.worn()?.ward)return heirlooms.open();p.ward=wardChoices[(wardChoices.indexOf(p.ward||null)+1)%wardChoices.length];hero();save()}
 function cycleBasic(){
   const next=basicChoices[(basicChoices.indexOf(basicChoice())+1)%basicChoices.length]
   p.neutralBasic=next==='neutral';p.infusion=next==='path'||next==='neutral'?null:next
   hero();save()
 }
+function chooseElement(defense){
+  if(defense&&heirlooms.worn()?.ward)return heirlooms.open()
+  const list=defense?wardChoices:basicChoices,selected=defense?p.ward:basicChoice()
+  const rows=list.map((el,i)=>{
+    const t=affinity.table[el],label=el==='path'?'Path · '+elementName(basicElementFor(true)):elementName(el)
+    const text=defense?(el?'Resist '+el+' (−20%) · Weak to '+t.weak+' (+25%)':'Remove your ward. No strengths or weaknesses.'):
+      el==='path'?'Follow the chosen path.':el==='neutral'?'Always neutral. No strengths or weaknesses.':
+      'Strong against '+Object.keys(affinity.table).find(k=>affinity.table[k].weak===el)+' · Resisted by '+el
+    return '<button class="wide element-choice" onclick="setElement('+defense+','+i+')" '+(el==selected?'disabled':'')+'><span>'+label+'</span><small>'+text+'</small></button>'
+  }).join('')
+  show(defense?'Defensive ward':'Basic infusion',rows,'hero()')
+}
+function setElement(defense,i){
+  const list=defense?wardChoices:basicChoices
+  if(!Number.isInteger(i)||i<0||i>=list.length)return
+  if(defense){
+    if(heirlooms.worn()?.ward)return
+    p.ward=list[i]
+  }else{
+    p.neutralBasic=list[i]==='neutral'
+    p.infusion=i>1?list[i]:null
+  }
+  save();hero()
+}
 function elementsPanel(){
-  const w=p.ward,t=affinity.table
+  const w=heirlooms.ward(),t=affinity.table
   const ward=w?'Resists '+elementName(w)+' \u25BC \u00B7 Weak to '+elementName(t[w].weak)+' \u25B2':'No ward \u00B7 neutral defense'
   const b=basicChoice(),basicLabel=b==='path'?'Path ('+elementName(basicElementFor(true))+')':elementName(b)
   const seen=Object.keys(p.matchups||{}).map(k=>{const [x,y]=k.split('>');return elementName(y)+(p.matchups[k]==='weak'?' \u25B2 ':' \u25BC ')+elementName(x)})
-  return '<h2>Elements</h2><p><button onclick="cycleWard()">Ward \u00B7 '+(w?elementName(w):'None')+'</button><button onclick="cycleBasic()">Basic \u00B7 '+basicLabel+'</button></p><small>'+ward+'<br>Foes show \u25B2 weak or \u25BC resist after a hit.'+(seen.length?'<br>Seen: '+seen.join(', '):'')+'</small>'
+  return '<h2>Elements</h2><p><button onclick="chooseElement(true)">'+(heirlooms.worn()?.ward?'Amulet':'Ward')+' \u00B7 '+(w?elementName(w):'None')+'</button><button onclick="chooseElement(false)">Basic \u00B7 '+basicLabel+'</button></p><small>'+ward+'<br>Foes show \u25B2 weak or \u25BC resist after a hit.'+(seen.length?'<br>Seen: '+seen.join(', '):'')+'</small>'
 }
 function basicElementFor(pathOnly){
   const saved=[p.neutralBasic,p.infusion];if(pathOnly){p.neutralBasic=false;p.infusion=null}
@@ -21283,6 +21382,18 @@ function matchupJournal(){
 // Named weapons (roadmap ARM-02, ARM-03). A named weapon replaces the equipped style's power, delay, reach and pattern,
 // so nothing multiplies twice. Stored in its own field, p.weapon, because p.form only accepts styles 0 to 2.
 const namedWeapons={
+  furnace:{cls:0,name:'Furnace Staff',art:4,style:['Furnace Staff','',1.14,1.36,0],
+    desc:'Slow orb. Burst for 55% damage on up to three nearby foes.',burst:true,cost:{dungeon:17,mat0:4,mat1:3,gold:22}},
+  orrery:{cls:0,name:'Orrery Wand',art:5,style:['Orrery Wand','',.86,1,10],
+    desc:'Every third hit releases a star within 56 steps of its target.',star:true,cost:{dungeon:15,mat0:5,mat1:4,gold:30,core:1}},
+  breach:{cls:1,name:'Breach Blade',art:4,style:['Breach Blade','',1.19,1.38,6],
+    desc:'Heavy cleave. Expose up to three targets for two seconds.',breach:true,cost:{dungeon:2,mat0:4,mat1:3,gold:22}},
+  glaive:{cls:1,name:'Frostwatch Glaive',art:5,style:['Frostwatch Glaive','',1.17,1.16,99],
+    desc:'Long thrust through three foes in line. Half damage at point blank.',lane:18,cost:{dungeon:12,mat0:5,mat1:4,gold:30,core:1}},
+  thorn:{cls:2,name:'Thorn Bow',art:4,style:['Thorn Bow','',.89,1.1,0],
+    desc:'A second arrow lands for 55% after 0.4s if the target stays in line.',thorn:true,cost:{dungeon:7,mat0:4,mat1:3,gold:22}},
+  blackwake:{cls:2,name:'Blackwake Arbalest',art:5,style:['Blackwake Arbalest','',1.28,1.52,55],
+    desc:'Slow bolt penetrates up to four foes in a narrow line.',lane:12,cost:{dungeon:16,mat0:5,mat1:4,gold:30,core:1}},
   reed:{
     cls:0,name:'Reed Rod',art:3,
     desc:'Quick bolt that skips to a second nearby foe for half damage. Swift, light, and a little weaker in spells.',
@@ -21308,7 +21419,7 @@ const namedWeapons={
   }
 }
 // Where an attack starts: the hero in the field, the run position in a dungeon.
-const attackOrigin=()=>delve?delve.run:p
+const attackOrigin=()=>delve?delve.run:inside||p
 // Forward unit vector from the facing flags the movement code keeps.
 function facingVector(){
   if(typeof backFacing!=='undefined'&&backFacing)return[0,-1]
@@ -21327,8 +21438,9 @@ function namedScale(e){
   const w=namedWeapon()
   if(!w)return 1
   if(w.cone)return w.cone.ret
+  if(w===namedWeapons.glaive&&dist(e,attackOrigin())<(delve||inside?13:42))return .5
   if(w.fade){
-    const o=attackOrigin(),span=delve?reach()/tileUnit:reach(),t=Math.min(1,Math.max(0,(dist(o,e)/span-w.fade.from)/(1-w.fade.from)))
+    const o=attackOrigin(),span=delve?reach()/tileUnit:inside?34+w.style[4]/tileUnit:reach(),t=Math.min(1,Math.max(0,(dist(o,e)/span-w.fade.from)/(1-w.fade.from)))
     return 1-(1-w.fade.min)*t
   }
   return 1
@@ -21348,7 +21460,7 @@ const artForm=(cls=p.i)=>cls===p.i?(namedWeapon()?.art??(p.form||0)):(p.form||0)
 function namedOwned(id){return (p.namedWeapons||[]).includes(id)}
 function namedCanForge(id){
   const w=namedWeapons[id],r=p.relics?.items?.[w.cost.dungeon],have=r?.stock||[0,0]
-  return have[0]>=w.cost.mat0&&have[1]>=w.cost.mat1&&p.gold>=w.cost.gold
+  return w.cls===p.i&&have[0]>=w.cost.mat0&&have[1]>=w.cost.mat1&&(have[3]||0)>=(w.cost.core||0)&&p.gold>=w.cost.gold
 }
 function equipNamedWeapon(id){
   const w=namedWeapons[id];if(!w||w.cls!==p.i)return
@@ -21356,18 +21468,577 @@ function equipNamedWeapon(id){
   if(!namedOwned(id)){
     if(!namedCanForge(id))return
     const r=p.relics.items[w.cost.dungeon]
-    r.stock[0]-=w.cost.mat0;r.stock[1]-=w.cost.mat1;p.gold-=w.cost.gold;p.namedWeapons.push(id)
+    r.stock[0]-=w.cost.mat0;r.stock[1]-=w.cost.mat1;r.stock[3]-=w.cost.core||0;p.gold-=w.cost.gold;p.namedWeapons.push(id)
   }
   p.weapon=p.weapon===id?null:id
   applyGear();save();weaponStylePanel()
 }
 function namedWeaponRows(){
-  return Object.entries(namedWeapons).filter(([,w])=>w.cls===p.i).map(([id,w])=>{
+  return Object.entries(namedWeapons).filter(([,w])=>w.cls===p.i).sort((a,b)=>a[1].art-b[1].art).map(([id,w])=>{
     const owned=namedOwned(id),on=p.weapon===id,can=namedCanForge(id)
-    const cost=w.cost.mat0+' '+ingredientName(w.cost.dungeon,0)+', '+w.cost.mat1+' '+ingredientName(w.cost.dungeon,1)+', '+w.cost.gold+' gold'
+    const cost=w.cost.mat0+' '+ingredientName(w.cost.dungeon,0)+', '+w.cost.mat1+' '+ingredientName(w.cost.dungeon,1)+', '+w.cost.gold+' gold'+(w.cost.core?', 1 '+ingredientName(w.cost.dungeon,3):'')+' · '+dungeons[w.cost.dungeon].name
     return '<button class="wide weapon-row'+(on?' equipped':'')+'" '+(!owned&&!can?'disabled':'')+' onclick="equipNamedWeapon(\''+id+'\')">'+weaponArt.icon(p.i,w.art,p.gear[0])+'<span><b>'+w.name+'</b><small>'+w.desc+(owned?'':' \u00B7 '+cost)+'</small><em class="'+(on?'slot-tag':'')+'">'+(on?'Equipped \u00B7 tap to unequip':owned?'Equip':'Forge')+'</em></span></button>'
   }).join('')
 }
+
+// Third worn slot: amulets, charms and insignia (roadmap REL-01, REL-04). Live effects and recipes are in heirlooms.js.
+// Stored separately from the 40 legacy rings and headgear so old ids, ranks and drops stay readable.
+const trinkets=(()=>{
+  const types=['amulet','charm','insignia']
+  const ranks=3
+  // effect.values hold one number per rank. 'dir' says which way is better. Rounding is checked in tests/trinkets.js.
+  const items=[
+    {id:'amulet.sluice-locket',type:'amulet',name:'Sluice Locket',source:'Hydra scale',ward:'water',effect:{kind:'ward',what:'Water damage taken',values:[.78,.74,.70],dir:'down'}},
+    {id:'amulet.coal-heart',type:'amulet',name:'Coal Heart',source:'Kiln fang',ward:'fire',effect:{kind:'ward',what:'Fire damage taken',values:[.78,.74,.70],dir:'down'}},
+    {id:'amulet.tempest-eye',type:'amulet',name:'Tempest Eye',source:'Drake scale',ward:'storm',effect:{kind:'ward',what:'Storm damage taken',values:[.78,.74,.70],dir:'down'}},
+    {id:'amulet.moon-pendant',type:'amulet',name:'Moon Pendant',source:'Moon petal',ward:'light',effect:{kind:'ward',what:'Light damage taken',values:[.78,.74,.70],dir:'down'}},
+    {id:'charm.thorn-knot',type:'charm',name:'Thorn Knot',source:'Heartwood',effect:{kind:'rootCut',what:'Root and snare duration cut',values:[.30,.45,.60],dir:'up',cap:.75}},
+    {id:'charm.clockwork-spring',type:'charm',name:'Clockwork Spring',source:'Brass heart',cooldown:6,effect:{kind:'evadeRefund',what:'Seconds off dodge recharge after a perfect evade',values:[.8,1.2,1.6],dir:'up',floor:1.5}},
+    {id:'charm.lantern-knot',type:'charm',name:'Lantern Knot',source:'Soul ember',cooldown:8,effect:{kind:'interruptPulse',what:'Light pulse on interrupt, share of power',values:[.40,.60,.80],dir:'up'}},
+    {id:'charm.corsair-knot',type:'charm',name:'Corsair Knot',source:'Blackwake seal',effect:{kind:'missRecovery',what:'Recovery cut after a miss',values:[.15,.22,.30],dir:'up',cap:.5}},
+    {id:'insignia.brakka-crest',type:'insignia',name:"Brakka's Crest",source:'War tusk',cooldown:6,effect:{kind:'comboCooldown',what:'Next skill cooldown cut after a full combination',values:[.10,.15,.20],dir:'up'}},
+    {id:'insignia.prism-seal',type:'insignia',name:'Prism Seal',source:'Royal jelly',cooldown:4,effect:{kind:'switchBonus',what:'First hit after changing damage type',values:[.10,.15,.20],dir:'up'}},
+    {id:'insignia.jarl-mark',type:'insignia',name:"Jarl's Mark",source:"Jarl's ice",effect:{kind:'brace',what:'Knockback cut while guarding',values:[.40,.60,.80],dir:'up',cap:.9}},
+    {id:'insignia.dusk-seal',type:'insignia',name:'Dusk Seal',source:'Night sapphire',cooldown:10,effect:{kind:'interruptGuard',what:'Damage cut for a short time after an interrupt',values:[.10,.15,.20],dir:'up',seconds:[1,1.5,2]}}
+  ]
+  // Ordinary crafted wards cover all seven elements so no player depends on a rare drop.
+  const wardElements=['fire','water','storm','earth','nature','light','shadow']
+  const craftedWards=wardElements.map(el=>({id:'ward.'+el,type:'amulet',name:el[0].toUpperCase()+el.slice(1)+' Ward',source:'Crafted',ward:el,crafted:true,effect:{kind:'ward',what:el+' damage taken',values:[.80,.80,.80],dir:'down'}}))
+  const byId=Object.fromEntries(items.concat(craftedWards).map(i=>[i.id,i]))
+  // Longest share of time an effect can keep a hero protected, as a fraction. Guards against permanent invulnerability.
+  const uptime=i=>i.effect.seconds&&i.cooldown?Math.max(...i.effect.seconds)/i.cooldown:0
+  // Save shape, separate from the legacy worn:[ring,helm]. Cooldowns are absolute timestamps so swapping or reloading never refreshes them.
+  const defaults=()=>({trinkets:{},slot3:null,cooldowns:{}})
+  const migrate=r=>{
+    if(!r||typeof r!=='object')return r
+    const d=defaults()
+    for(const k of Object.keys(d))if(r[k]==null)r[k]=d[k]
+    return r
+  }
+  return{types,ranks,items,craftedWards,wardElements,byId,uptime,defaults,migrate}
+})()
+if(typeof module!=='undefined')module.exports=trinkets
+
+// The warning geometry doubles as the hit test, in world or room coordinates.
+const dangerZones=(()=>{
+  function lane(a,b,r){return {x:a.x,y:a.y,u:b.x,v:b.y,r}}
+  function circle(a,r,inner=0){return {x:a.x,y:a.y,r,inner}}
+  function contains(z,o){
+    if(z.u==null)return dist(z,o)<=z.r&&dist(z,o)>=z.inner
+    const dx=z.u-z.x,dy=z.v-z.y,t=clamp(((o.x-z.x)*dx+(o.y-z.y)*dy)/(dx*dx+dy*dy||1),0,1)
+    return Math.hypot(o.x-z.x-t*dx,o.y-z.y-t*dy)<=z.r
+  }
+  function paint(z,t,col,scale=1){
+    ctx.save()
+    ctx.lineWidth=scale*1.5;ctx.lineCap='round'
+    function path(k){
+      ctx.beginPath()
+      if(z.u!=null){
+        ctx.moveTo(z.x,z.y);ctx.lineTo(z.u,z.v)
+        ctx.lineWidth=2*z.r*k
+      }else{
+        ctx.arc(z.x,z.y,z.inner+(z.r-z.inner)*k,0,Math.PI*2)
+        if(z.inner){ctx.moveTo(z.x+z.inner,z.y);ctx.arc(z.x,z.y,z.inner,0,Math.PI*2,true)}
+      }
+    }
+    path(1);ctx.strokeStyle='#ff505f';ctx.fillStyle=col;ctx.globalAlpha=.38
+    if(z.u!=null){ctx.strokeStyle=col;ctx.stroke()}
+    else{ctx.fill();ctx.globalAlpha=.95;ctx.stroke()}
+    path(clamp(t,.01,1));ctx.strokeStyle='#fff7c8';ctx.globalAlpha=.85
+    if(z.u!=null){
+      ctx.lineWidth=scale*2;ctx.stroke()
+      ctx.beginPath();ctx.moveTo(z.x,z.y)
+      ctx.lineTo(z.x+(z.u-z.x)*t,z.y+(z.v-z.y)*t)
+      ctx.lineWidth=scale*4;ctx.strokeStyle='#ff5a46'
+    }
+    ctx.stroke();ctx.restore()
+  }
+  return {lane,circle,contains,paint}
+})()
+const wilds=(()=>{
+  const kinds=['crab','imp','shroom','golem','wasp','wisp','wraith']
+  const elements=['water','fire','nature','earth','storm','light','shadow']
+  const colors=['#62e4ff','#ff7947','#a0e65b','#dc9956','#ae88ff','#ffdf67','#b988e4']
+  const materials=['Wake fin','Fired scale','Hooked burr','Split flint','Charged quill','Mirror dust','Cold wick']
+  const names=[['Reed skater','Undertow skater'],['Coal newt','Kilnback'],['Burrling','Bramble shepherd'],['Flint ram','Fault ram'],['Spark kite','Forktail'],['Mirror moth','Dawnwing'],['Wick thief','Hollow wick']]
+  const habitats=['Mossport','Emberleaf','Sunmill','Crystal Mine','Skyfall Spire','Rosehaven','Whisper Crypt']
+  const advice=['Sidestep the wake. Watch for a return rush.','Leave the hot track and avoid the vent.','Interrupt the seeds or move before they take root.','Step aside and strike after the charge.','Avoid both marks and the lightning between them.','Get behind the fan before it turns.','Leave the shadow pool and watch the second wick.']
+  const cache=[]
+  function sprite(e){
+    const i=e.family,k=2*i+Number(e.elite)
+    return cache[k]??=foeCanvas(20,21,({R,E,T,L})=>{
+      const c=ramp(colors[i])
+      for(const s of [-1,1]){
+        const f=(x,y,u,v,w=1)=>L(9+s*x,y,9+s*u,v,c.sh,w)
+        if(i===0){for(let j=0;j<3;j++){f(3,11,8,8+j*4,2);f(8,8+j*4,9,10+j*4)}}
+        if(i===1){f(2,13,7,17,2);T(9+s*5,4,[0,1,2,2],c.md)}
+        if(i===2)for(let j=0;j<4;j++)f(3,11,7,j*3+6,2)
+        if(i===3){E(9+s*6,9,4,5,c.md);E(9+s*6,9,2,3,c.dk);R(8+s*6,9,2,2,c.lt)}
+        if(i===4||i===5){E(9+s*6,9,3,5,c.lt);E(9+s*6,15,2,3,c.md);f(4,11,7,7,1)}
+        if(i===6)T(9+s*3,13,[2,2,1,1,0,0],c.md)
+      }
+      if(i===1)L(10,15,17,11,c.sh,3)
+      E(9,12,i===5?4:6,5,c.sh);E(9,10,5,4,c.md)
+      if(i===2)E(9,9,7,3,c.md)
+      if(i===6)T(9,2,[0,1,1,2,3,4],c.md)
+      R(5,10,9,3,INK);R(6,10,2,2,c.hi);R(11,10,2,2,c.hi)
+      R(7,7,3,1,c.hi)
+      if(e.elite){R(6,4,7,2,'#f49b37');for(const x of [6,9,12])R(x,2,1,3,'#fff286');R(9,4,1,1,'#e33c59')}
+    })
+  }
+  function spawn(){
+    const origins=[at(towns[4]),at(towns[5]),at(towns[1]),gateStep(dungeons[8]),gateStep(dungeons[13]),at(towns[2]),gateStep(dungeons[1])]
+    origins.forEach((o,i)=>{
+      if(passages.locked(o))return
+      let n=0
+      for(let j=0;j<100&&n<5;j++){
+        const angle=(j+i)*2.4,r=(i===3||i===4||i===6?245:630)+j*7
+        const a=freePosition({x:o.x+Math.cos(angle)*r,y:o.y+Math.sin(angle)*r})
+        if(passages.locked(a)||passages.near(a,150)||overWater(a.x,a.y)||currentDistrict(a)>=0||campNear(a,260)>=0||enemies.some(e=>dist(a,e)<165))continue
+        const level=passages.level(a.x,a.y),elite=n===4
+        const h=Math.round((elite?81:49)*(1+.39*(level-1)+.007*(level-1)**2)*enemyScale)
+        enemies.push({...a,X:a.x,Y:a.y,h,max:h,level,family:i,elite,aff:elements[i],kind:kinds[i],name:names[i][+elite],next:0,hit:0})
+        n++
+      }
+    })
+  }
+  const {lane,circle,paint,contains}=dangerZones
+  function aim(e){
+    const i=e.family,a=Math.atan2(p.y-e.y,p.x-e.x),ray=(t,r)=>({x:e.x+Math.cos(a+t)*r,y:e.y+Math.sin(a+t)*r})
+    const dest=ray(0,Math.min(210,dist(e,p)+32)),zones=[lane(e,dest,24)]
+    if(i===1&&e.elite)zones.push(circle(e,76))
+    if(i===2)return e.elite?[circle(p,50),circle(ray(0,dist(e,p)/2),50)]:[circle(p,50)]
+    if(i===3&&e.elite)zones.push(lane(ray(-.65,140),ray(.65,140),22))
+    if(i===4)return [circle(e,48),circle(p,48),...(e.elite?zones:[])]
+    if(i===5)return [-.44,0,.44].map(t=>lane(e,ray(t,194),16))
+    if(i===6)return [circle(p,63)]
+    return zones
+  }
+  function tick(e,r,now,dt){
+    const i=e.family
+    p.sightings=(p.sightings||0)|(1<<(i*2+Number(e.elite)))
+    if(!e.warn){
+      if(now<e.next)return
+      if(r>164||!terrainClear(p,e))return pursueTerrain(e,p,dt*(e.slow>0?34:84),now)
+      sound.fx(['castWater','castFire','castNature','castEarth','castStorm','castHoly','castShadow'][i],e.elite?.8:1.15,0,.28)
+      e.warn={zones:aim(e),time:0,delay:.94}
+    }
+    const w=e.warn
+    w.time+=dt
+    if(w.time<w.delay)return
+    const hit=w.zones.some(z=>contains(z,p))&&terrainClear(p,e)
+    if(hit){
+      const d=hurtAmount((10+(e.level-1)*2.15)*(e.elite?1.22:1),e.aff)
+      p.hp=Math.max(0,p.hp-d);hurt=now+200
+      if(d&&i===2)heirlooms.snare()
+      if(d&&i===3)heirlooms.push(e)
+      if(!p.hp){e.warn=null;return beginDefeat(now)}
+    }
+    if([0,3,6].includes(i)){
+      const z=w.zones[0],x=z.u??z.x,y=z.v??z.y
+      if(terrainClear(e,{x,y})&&!passages.locked({x,y})&&currentDistrict({x,y})<0&&!overWater(x,y))walkStep(e,x-e.x,y-e.y)
+    }
+    if(e.elite&&!w.second&&[0,5,6].includes(i))e.warn={zones:aim(e),time:0,delay:.77,second:true}
+    else{e.warn=null;e.next=now+1300;e.vuln=1}
+  }
+  function draw(e){if(e.warn)for(const z of e.warn.zones)paint(z,e.warn.time/e.warn.delay,colors[e.family],tileUnit)}
+  function guide(){
+    const rows=names.map(([a,b],i)=>{
+      const seen=n=>(p.sightings||0)&(1<<(i*2+n))
+      return '<article>'+spriteTag(sprite({family:i,elite:!!seen(1)}))+'<b>'+a+' · '+habitats[i]+'</b><small>'+elementName(elements[i])+' · '+materials[i]+' × '+(p.essence?.[i]||0)+'<br>'+(seen(0)||seen(1)?advice[i]+' Weak to '+affinity.table[elements[i]].weak+'.':'Look for tracks outside the settlement or entrance.')+'<br>Rare · '+(seen(1)?b:'Unknown')+'</small></article>'
+    }).join('')
+    show('Field guide','<button onclick="heirlooms.open()">Artificer</button><button onclick="resume()">Done</button><div class="journey">'+rows+'</div>')
+  }
+  return {spawn,sprite,tick,draw,colors,elements,materials,habitats,guide}
+})()
+
+// Numeric indexes are for transient UI only. Saves and floor loot use stable item ids.
+const heirlooms=(()=>{
+  const all=trinkets.items.concat(trinkets.craftedWards)
+  const sites=[0,4,13,10,7,11,1,16,2,3,12,18]
+  const mats=[0,1,4,5,2,3,6,0,3,0,4,6,...trinkets.craftedWards.map(t=>wilds.elements.indexOf(t.ward))]
+  const state=new WeakMap()
+  function runtime(){if(!state.has(p))state.set(p,{combo:0});return state.get(p)}
+  const worn=()=>trinkets.byId[p?.relics?.slot3]
+  const rank=t=>p.relics?.trinkets?.[t.id]?.rank||0
+  const value=k=>worn()?.effect.kind===k?worn().effect.values[rank(worn())-1]:0
+  const ward=()=>worn()?.ward||p.ward
+  function wardFactor(el){
+    if(!el)return 1
+    if(worn()?.ward===affinity.normalize(el))return value('ward')
+    return affinity.multiplier(ward()||'neutral',el,false)
+  }
+  function proc(kind){
+    const v=value(kind)
+    if(!v)return 0
+    const t=worn(),now=Date.now(),cd=p.relics.cooldowns??={}
+    if(cd[t.id]>now)return 0
+    cd[t.id]=now+t.cooldown*1000
+    return v
+  }
+  function evade(){
+    if(dodgeUntil-performance.now()<320||!(abilityReady.dodge>performance.now()))return
+    const n=proc('evadeRefund')
+    if(n)abilityReady.dodge=Math.max(performance.now()+1500,abilityReady.dodge-n*1000)
+  }
+  function strike(el,basic=false){
+    const r=runtime(),type=affinity.normalize(el)
+    if(basic&&value('comboCooldown'))r.combo=Math.min(3,r.combo+1)
+    const boost=r.type&&r.type!==type?proc('switchBonus'):0
+    r.type=type
+    return 1+boost
+  }
+  function cooldown(key){
+    const r=runtime()
+    if(key==='dodge'||key==='potion'||r.combo<3)return 1
+    const v=proc('comboCooldown')
+    if(v)r.combo=0
+    return 1-v
+  }
+  function interrupt(e){
+    if(!e.warn&&!e.warning&&!trials.interrupt(e))return
+    if(e.warning)e.warning=null
+    e.warn=null;e.next=performance.now()+1300
+    const v=proc('interruptGuard'),pulse=proc('interruptPulse')
+    if(v)runtime().guard=performance.now()+worn().effect.seconds[rank(worn())-1]*1000
+    if(pulse){
+      const c=scene()
+      later.add(90,()=>{if(!downed&&!inside&&aliveScene(c)&&e.h>0&&c.foes().includes(e)&&playerAttackClear(c.o,e))impact(e,pulse,{el:'holy'},{c,noCrit:true})})
+    }
+  }
+  const defense=()=>performance.now()<runtime().guard?1-value('interruptGuard'):1
+  const snare=()=>runtime().snared=performance.now()+1800*(1-value('rootCut'))
+  const speed=()=>performance.now()<runtime().snared ? .48 : 1
+  function push(e){
+    const d=48*(performance.now()<guardUntil?1-value('brace'):1)/(dist(e,p)||1)
+    const x=(p.x-e.x)*d,y=(p.y-e.y)*d
+    const target={x:p.x+x,y:p.y+y}
+    if(!passages.locked(target)&&!overWater(target.x,target.y)&&terrainClear(p,target))walkStep(p,x,y)
+  }
+  const icons=new Map()
+  function icon(i,material=false){
+    const k=material?~i:i
+    if(!icons.has(k))icons.set(k,relicCanvas(({R,D,T})=>{
+      const c=ramp(wilds.colors[material?i:mats[i]])
+      if(material){
+        const silhouettes=[[0,1,1,2,2,3,3,4,4,5],[2,4,5,5,4,4,3,2,1,0],[0,1,4,3,5,4,5,3,4,1,0],
+          [1,2,2,3,3,4,5,5,4,2],[0,1,2,2,3,3,2,2,1,1,0,0],[0,0,1,1,2,5,2,1,1,0,0],[0,1,2,1,2,3,4,4,3,2]]
+        T(7,2,silhouettes[i],c.sh)
+        T(7,3,silhouettes[i].slice(1,-1).map(n=>Math.max(0,n-1)),c.md)
+        R(7,5,1,6,c.lt);R(6,6,1,2,c.hi)
+      }else{
+        const t=all[i].type
+        if(t==='amulet')for(let j=0;j<5;j++)for(const s of [-1,1])R(7+s*(5-j),2+j,2,2,'#f9c453')
+        if(t==='insignia'){R(4,2,8,6,c.md);R(7,2,2,6,'#ffe9af')}
+        if(t==='charm')for(const s of [-1,1]){D(7+s*4,6,2,c.md);R(6+s*3,10,2,4,'#df7e3f')}
+        if(all[i].crafted){
+          T(7,4,[0,1,2,3,4,4,3,2,1,0],c.dk);T(7,6,[0,1,2,2,1,0],c.md)
+        }else{D(7,9,4,'#f1ab4b');D(7,9,3,c.dk);D(7,9,2,c.md)}
+        R(6,7,2,2,c.hi)
+      }
+    }))
+    return icons.get(k)
+  }
+  function roll(d,pack){
+    const i=sites.indexOf(d.id)
+    if(i>=0&&Math.random()<.1)pack.trinket=all[i].id
+  }
+  function loot(d){
+    const i=sites.indexOf(d.id)
+    return i<0?'':'<p>'+spriteTag(icon(i))+' Boss · '+all[i].name+' (10%) · Duplicates yield one core.</p>'
+  }
+  function collect(pack,names){
+    if(pack.essence!=null){
+      const a=p.essence??=Array(7).fill(0)
+      a[pack.essence]+=pack.quantity
+      names.push(wilds.materials[pack.essence]+' × '+pack.quantity)
+    }
+    if(pack.trinket){
+      const t=trinkets.byId[pack.trinket],id=sites[all.indexOf(t)]
+      if(rank(t))names.push(...takeRelics({id,rolls:[[3,1]]}))
+      else{trinkets.migrate(p.relics).trinkets[t.id]={rank:1};names.push(t.name.replaceAll("'","’"))}
+    }
+  }
+  function recipe(i){
+    const t=all[i],n=rank(t),d=sites[i],m=mats[i],stock=p.relics.items[d]?.stock,have=p.essence?.[m]||0
+    const need=t.crafted?2:i===0&&n===0?0:n+1
+    return {stock,m,need,can:n<(t.crafted?1:3)&&have>=need&&(t.crafted||stock?.[3]>0),
+      cost:(t.crafted?'':ingredientName(d,3)+' '+(stock?.[3]||0)+'/1 · '+dungeons[d].name+'<br>')+(need?wilds.materials[m]+' '+have+'/'+need+' · '+wilds.habitats[m]:'First forge needs only the core')}
+  }
+  function forge(i){
+    const t=all[i],r=recipe(i)
+    if(!r.can)return
+    if(!t.crafted)r.stock[3]--
+    if(r.need)p.essence[r.m]-=r.need
+    trinkets.migrate(p.relics).trinkets[t.id]={rank:rank(t)+1}
+    refresh()
+  }
+  function equip(i){
+    const t=all[i]
+    if(!rank(t))return
+    p.relics.slot3=worn()===t?null:t.id
+    runtime().combo=0
+    refresh()
+  }
+  function refresh(){
+    const scroll=panel.scrollTop
+    save();open();panel.scrollTop=scroll
+  }
+  function open(){
+    const rows=all.map((t,i)=>{
+      const n=rank(t),on=worn()===t,r=recipe(i),e=t.effect
+      const weakness=t.ward?' · Weak to '+elementName(affinity.table[t.ward].weak):''
+      const fmt=v=>e.kind==='evadeRefund'?v+'s':Math.round(v*100)+'%'
+      const next=n<(t.crafted?1:3)
+      return '<article>'+spriteTag(icon(i))+'<b>'+t.name+(n?' · '+n:'')+'</b><small>'+t.type+' · '+e.what+' '+fmt(e.values[Math.max(0,n-1)])+(n&&next?' → '+fmt(e.values[n]):'')+weakness+(t.cooldown?' · '+t.cooldown+'s cooldown':'')+(next?'<br>'+r.cost:'')+'</small>'+
+        (n?'<button onclick="heirlooms.equip('+i+')">'+(on?'Remove':'Wear')+'</button>':'')+
+        (next?'<button '+(r.can?'':'disabled')+' onclick="heirlooms.forge('+i+')">'+(n?'Upgrade':'Forge')+'</button>':'')+'</article>'
+    }).join('')
+    show('Artificer','<div class="journey-head"><b>Third slot · '+(worn()?.name||'Empty')+'</b><small>Amulets replace your chosen ward while worn. A duplicate from a boss returns one core.</small><button onclick="wilds.guide()">Field guide</button><button onclick="resume()">Done</button></div><div class="journey">'+rows+'</div>','relicBag()')
+  }
+  return {all,sites,icon,roll,loot,collect,forge,equip,open,recipe,worn,value,ward,wardFactor,evade,strike,cooldown,interrupt,defense,speed,snare,push}
+})()
+
+// Class and path arts share targeting, damage, collision and cooldowns with the spell book.
+const techniques=(()=>{
+  const data=[
+    ['Aether Needle','Pierce up to four enemies in a line.',7,1.6,'arcane'],
+    ['Pommel Strike','Interrupt a nearby enemy and stun it.',6,1.35,'steel',{stun:1.6}],
+    ['Rebound Shot','An arrow returns through the same lane.',8,1.28,'arrow'],
+    ['Banked Coals','Spend a burn to detonate after half a second.',9,2.3,'fire'],
+    ['Breakwater','Drive foes away from both sides of your wake.',10,1.65,'water',{slow:2}],
+    ['Grounding Rod','Mark a conductor for five seconds. Your next Storm hit arcs to nearby foes.',10,1.3,'storm'],
+    ['Countermarch','Block for one second. If struck, bash nearby enemies.',9,2.2,'steel',{stun:1}],
+    ['Beacon Strike','A second strike heals you if the mark survives one second.',11,1.45,'holy'],
+    ['Crosscut','Turn before the second cut for double follow-up damage.',7,1.45,'blade'],
+    ['Draw Breath','Hold still for a half second to land a critical hit.',7,2,'arrow'],
+    ['Crossing Volley','Two volleys converge on the first target.',10,1.2,'arrow'],
+    ['Bitter Harvest','Consume poison for bonus damage per stack.',8,1.8,'poison']
+  ]
+  const icons=[
+    ['needle','storm','Needle'],['pommel','silver','Bash'],['returning','aim','Return'],
+    ['coals','fire','Coals'],['breaker','water','Wave'],['rod','storm','Rod'],
+    ['counter','knight','Block'],['beacon','holy','Beacon'],['crosscut','blade','Cross'],
+    ['steady','aim','Draw'],['crossing','ranger','Volley'],['harvest','rogue','Reap']
+  ]
+  const arts=data.map(([name,desc,cd,amount,el,extra],id)=>SP(name,desc,cd,amount,'mastery',el,{...extra,id}))
+  const pos=o=>({x:o.x,y:o.y})
+  const facing=()=>sideFacing?(left?1:2):(backFacing?3:4)
+  let counter=null,rod=null,star=0,owner
+  function block(){if(counter&&counter.hero===p&&counter.scene===delve)counter.hit=true}
+  function live(c,e){return !inside&&!downed&&aliveScene(c)&&c.tok===(delve||p)&&(!e||e.h>0&&c.foes().includes(e)&&playerAttackClear(c.o,e))}
+  function link(c,e,a){
+    if(!rod||rod.scene!==c.tok||rod.time<performance.now()||affinity.normalize(a.el)!=='storm'||!live(c,rod.e))return
+    const source=rod.e
+    rod=null
+    for(const o of within(c.foes(),source,62,c.u).filter(o=>o!==e&&playerAttackClear(source,o)).slice(0,3)){
+      shotAt(a,bodyOf(source,c),bodyOf(o,c),150)
+      later.add(150,()=>{if(live(c,o))impact(o,.9,{el:'storm'},{c})})
+    }
+  }
+  function line(from,to,width,range){
+    const dx=to.x-from.x,dy=to.y-from.y,d=Math.hypot(dx,dy)||1
+    return dangerZones.lane(from,{x:from.x+range*dx/d,y:from.y+range*dy/d},width)
+  }
+  function cast(a,c){
+    const id=a.id,range=id===1?116:castRange(a),foes=foesNear(c,range)
+    const e=(id===3?foes.find(f=>f.dot&&!f.dot.poison):id===11?foes.find(f=>f.dot?.poison):null)||foes[0]
+    if(!e&&id!==6)return noTarget(a)
+    if(id===3&&(!e.dot||e.dot.poison)){note('Burn a foe first');return false}
+    if(id===11&&!e.dot?.poison){note('Poison a foe first');return false}
+    beginCast(a,c,e)
+    const from=pos(c.o),start=handOf(from,c),dir=facing()
+    const after=(ms,fn)=>later.add(ms,()=>{if(live(c))fn()})
+    const hit=(o,k=1,opt={})=>live(c,o)&&impact(o,k*a.amount,a,{c,...opt})
+    const flash=(o,r)=>FX.add({k:'nova',...feetOf(o),r,el:a.el,dur:410,dg:c.dg,n:10})
+    if(id===6){
+      const guard=counter={hero:p,scene:delve,hit:false}
+      guardUntil=performance.now()+1000;guardFactor=.7;guardFx(a,c,1000)
+      after(1000,()=>{if(guard.hit){flash(c.o,43);for(const o of foesNear(c,135))hit(o)}if(counter===guard)counter=null})
+      return true
+    }
+    const end=bodyOf(e,c),mark=pos(e),lane=line(from,mark,10*c.u,range*c.u/tileUnit)
+    if(id===0||id===2){
+      const tip=bodyOf({...e,x:lane.u,y:lane.v},c)
+      shotAt(a,start,tip,260)
+      const pass=()=>{for(const o of foesNear(c,range).filter(o=>dangerZones.contains(lane,o)).slice(0,4))hit(o)}
+      after(160,pass)
+      if(id===2)after(285,()=>{shotAt(a,tip,start,260);after(160,pass)})
+    }else if(id===1||id===7||id===8){
+      slashAt(a,c,start,end,34)
+      hit(e)
+      if(id!==1)after(id===7?1000:480,()=>{
+        if(!live(c,e)||dist(c.o,e)>range*c.u/tileUnit)return
+        slashAt(a,c,handOf(c.o,c),bodyOf(e,c),36)
+        if(hit(e,id===8&&dir!==facing()?2:1)&&id===7)restore(Math.ceil(stats()[1]*.06))
+      })
+    }else if(id===3){
+      e.dot=null;shotAt(a,start,end,500)
+      after(500,()=>{flash(mark,34);for(const o of within(c.foes(),mark,34,c.u))hit(o)})
+    }else if(id===4){
+      flash(c.o,50)
+      for(const o of foes)hit(o,1,{force:24,origin:from})
+    }else if(id===5){
+      shotAt(a,start,end,120);hit(e)
+      rod={scene:c.tok,e,time:performance.now()+5000}
+      flash(e,21)
+    }else if(id===9){
+      guardFx(a,c,500)
+      after(500,()=>{if(live(c,e)){shotAt(a,handOf(c.o,c),bodyOf(e,c),150);impact(e,a.amount,dist(from,c.o)<4*c.u?{...a,crit:1}:a,{c})}})
+    }else if(id===10){
+      for(const side of [-1,1])after(side===1?230:0,()=>{
+        for(let j=-1;j<=1;j++)shotAt(a,{x:start.x+side*24*c.u,y:start.y},{x:end.x+j*16*c.u,y:end.y},220)
+        after(220,()=>{for(const o of within(c.foes(),mark,36,c.u,5))hit(o)})
+      })
+    }else{
+      const n=e.dot.stacks;e.dot=null;shotAt(a,start,end,150);hit(e,1+.32*n)
+    }
+    return true
+  }
+  function volley(list,count,w){
+    const c=scene(),first=list[0],a={el:basicElement()},from=pos(c.o),mark=pos(first)
+    link(c,first,a)
+    if(w?.burst){
+      count=4
+      list=[first,...within(c.foes(),first,34,c.u).filter(e=>e!==first&&playerAttackClear(first,e)&&playerAttackClear(from,e))]
+    }
+    if(w?.breach)count=3
+    if(w?.lane){
+      const lane=line(from,mark,w.lane*c.u/tileUnit,reach()*c.u/tileUnit)
+      list=list.filter(o=>o===first||dangerZones.contains(lane,o));count=w.lane===18?3:4
+    }
+    if(owner!==p||!w?.star){star=0;owner=p}
+    if((w?.star&&++star%3===0)||w?.thorn){
+      const lane=line(from,mark,13*c.u/tileUnit,Math.max(dist(from,mark),reach()*c.u/tileUnit))
+      later.add(w.thorn?400:225,()=>{
+        if(!live(c))return
+        const target=w.thorn?first:within(c.foes(),mark,56,c.u).filter(o=>live(c,o)).sort((x,y)=>Number(x===first)-Number(y===first))[0]
+        if(!target||!live(c,target)||w.thorn&&!dangerZones.contains(lane,target))return
+        shotAt(a,w.thorn?handOf(from,c):feetOf(mark),bodyOf(target,c),130)
+        impact(target,w.thorn ? .55 : .8,a,{c,noCrit:true})
+      })
+    }
+    return {list,count}
+  }
+  return {arts,icons,cast,volley,link,block}
+})()
+skillKeys.push('classArt','pathArt')
+spellModes.mastery=techniques.cast
+
+// Boss signatures alternate with the dungeon's normal rotation. The pending
+// sequence belongs to the live room, never to the serialized enemy.
+const trials=(()=>{
+  const {lane,circle,contains}=dangerZones
+  const tells=[
+    'Twin jets · Sidestep twice','Soul tether · Leave the line','Fuse plates · Leave the cross',
+    'Crown split','Burrow wake · Step aside','Honey seals · Slip between cells',
+    'Tentacles · Change lanes','Root spiral · Move outward','Split prism · Step diagonally',
+    'False bell · Stay close or far','Petal trail · Cross behind','Repair pulse · Stun to interrupt',
+    'Returning axe · Avoid both passes','Lightning sweep · Follow the gap','Sun pillars · Leave the shadows',
+    'Star chart · Move between impacts','Chain sweep · Step inside','Hammer rush · Leave the impact',
+    'Silk walls · Find the seam','Oath seals · Dodge the volley'
+  ]
+  function plan(i,b,p,n){
+    const at=(x,y)=>({x,y}),off=(x,y)=>at(p.x+x,p.y+y)
+    const ray=(angle,length=260)=>at(b.x+Math.cos(angle)*length,b.y+Math.sin(angle)*length)
+    const aim=Math.atan2(p.y-b.y,p.x-b.x)
+    const row=(dy,r=12)=>lane(at(20,p.y+dy),at(300,p.y+dy),r)
+    const col=(dx,r=12)=>lane(at(p.x+dx,42),at(p.x+dx,204),r)
+    const fan=(a,k,w)=>Array.from({length:k},(_,j)=>lane(b,ray(aim+a+(j-(k-1)/2)*w),7))
+    const ring=(o,r)=>circle(o,r,r-16)
+    const orbit=(r,k)=>Array.from({length:k},(_,j)=>circle(ray(aim+j*TAU/k,r),16))
+    const s=p.x>160?-1:1
+    switch(i){
+      case 0:return [[lane(b,ray(aim),10)],[lane(b,ray(aim+s*.45),10)]]
+      case 1:return [[lane(b,p,10),ring(p,43)]]
+      case 2:return n%2?[[row(0)],[col(0)]]:[[col(0)],[row(0)]]
+      case 3:return [[circle(p,26)],orbit(50,5)]
+      case 4:return [[lane(b,p,14)],[circle(p,38)]]
+      case 5:return [orbit(55,6),[circle(b,29)]]
+      case 6:return [[row(-35),row(35)],[row(0,17)]]
+      case 7:return [[circle(p,18)],[ring(p,42)],[ring(p,66)]]
+      case 8:return [[row(0,9),col(0,9)]]
+      case 9:return [[ring(b,60)],[ring(b,85)]]
+      case 10:return [fan(.32,3,.47),fan(-.32,3,.47)]
+      case 11:return [[circle(b,43)]]
+      case 12:return [[lane(b,ray(aim),11)],[lane(b,ray(aim),16)]]
+      case 13:return [[col(-42),col(0)],[col(42),col(84)]]
+      case 14:return [[circle(p,23),circle(off(s*55,26),25),circle(off(s*100,-22),25)]]
+      case 15:return [[circle(p,25)],[circle(off(s*46,-22),24)],[circle(off(s*84,16),27)]]
+      case 16:return [[row(0)],[ring(b,77)]]
+      case 17:return [[lane(b,ray(aim),15)],[circle(p,30)]]
+      case 18:return [[col(-52),col(52)],[col(-20,9),col(20,9)]]
+      case 19:return [[circle(p,28),ring(b,64)],fan(0,5,.52)]
+    }
+  }
+  function cast(s,e,power){
+    if(s.run.cave!=null||s.run.echo||e.turn%3!==1||s.signature||s.lockOn?.aimed)return false
+    const i=s.d.id,n=(e.turn-1)/3,waves=plan(i,e,s.run,n)
+    if(!waves)return false
+    if(i===3){e.rotating=true;e.aff=['fire','water','storm','nature'][n%4]}
+    const delay=i===11?1.6:1.08
+    sound.fx('castWard',.82,0,.3)
+    s.signature={e,waves,power,delay,time:0,i,part:0}
+    e.turn++;e.casting=delay+(waves.length-1)*.81+.44;e.timer=e.casting+.52
+    return true
+  }
+  function interrupt(e){
+    if(!delve||delve.signature?.e!==e)return false
+    delve.signature=null;e.casting=0;e.timer=1.45;e.vuln=1.45
+    return true
+  }
+  // A stationary target gives an experienced boss time to aim. Moving
+  // half a body length is enough to prevent the lock. Keep early rooms gentle.
+  function focus(s,dt,now){
+    if(s.d.level<10||s.d.id===19||s.run.echo||s.run.cave!=null||s.room.kind!=='boss'||s.run.done)return
+    const b=s.room.foes.find(e=>e.role===3&&e.h>0)
+    if(!b)return
+    const m=s.lockOn??={x:s.run.x,y:s.run.y,time:0}
+    if(!m.aimed&&(dist(m,s.run)>14||!s.nav.clearLine(b,s.run))){
+      s.lockOn=null;return
+    }
+    if(b.stun>0){s.lockOn=null;return}
+    m.time+=dt
+    if(!m.aimed&&m.time>=2.35&&!s.signature){
+      m.aimed=circle(s.run,19);m.time=0
+      sound.fx('castSteel',.8,0,.22)
+    }else if(m.aimed&&m.time>=1.1){
+      if(contains(m.aimed,s.run)&&s.nav.clearLine(b,s.run))hurtHero(14+4*s.d.level,now,attackElement(b))
+      s.lockOn=null
+    }
+  }
+  function tick(s,dt,now){
+    focus(s,dt,now)
+    if(downed)return
+    const q=s.signature
+    if(!q)return
+    const {e,i,waves,part}=q
+    if(!e.h||s.run.done||s.victory){s.signature=null;return}
+    if(e.stun>0){interrupt(e);return}
+    q.time+=dt
+    if(q.time<q.delay)return
+    if(waves[part].some(z=>contains(z,s.run))&&s.nav.clearLine(e,s.run)){
+      hurtHero(q.power,now,i===19&&!part?'fire':attackElement(e))
+    }
+    if(i===11)e.h=Math.min(e.max,e.h+Math.ceil(.035*e.max))
+    if(++q.part>=waves.length){s.signature=null;e.vuln=1}
+    else{q.time=0;q.delay=.81}
+  }
+  function paint(s){
+    ctx.save()
+    ctx.beginPath();ctx.rect(16,39,288,172);ctx.clip()
+    const q=s.signature
+    if(s.lockOn?.aimed&&!s.run.done)dangerZones.paint(s.lockOn.aimed,s.lockOn.time/1.1,'#ff732b')
+    if(q&&q.e.h)for(const z of q.waves[q.part])dangerZones.paint(z,q.time/q.delay,'#ff754c')
+    ctx.restore()
+  }
+  function hint(s){
+    const q=s.signature
+    if(s.lockOn?.aimed&&!s.run.done)return 'Targeted · Move out of the circle'
+    if(q?.e.h)return tells[q.i]+(q.i===3?' · '+elementName(q.e.aff):'')
+  }
+  return {cast,interrupt,tick,paint,hint,plan}
+})()
 
 // Both crafting menus and the empty bottle use the same ingredient costs.
 const resinCost=[[0,3]],dungeonCost=[[0,1],[1,1]]
@@ -22878,6 +23549,12 @@ const foley=(()=>{
     nature:'castNature',poison:'castPoison',shadow:'castShadow'
   }
   function attack(){
+    const w=namedWeapon()
+    if(w){
+      const cue={reed:'castWater',furnace:'castFire',orrery:'castArcane',ferry:'castBlade',breach:'castSteel',glaive:'castIce',willow:'arrow',thorn:'castNature',blackwake:'castArrow'}
+      sound.fx(cue[p.weapon],1/w.style[3],0,.43)
+      return
+    }
     if(p.path<0)return sound.fx(['bolt','sword','arrow'][p.i])
     const id=pathId(),tier=attackTier()
     const cue=id===1&&tier===2?'castIce':id===7?'castArrow':elements[pathEl()]

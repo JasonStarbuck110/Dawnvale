@@ -233,7 +233,8 @@ function drawFoePose(img,x,y,h,flip,a){
   ctx.restore()
 }
 function drawFoe(o,now){
-  const {x,y}=o,img=art[o.kind]
+  if(o.family!=null)wilds.draw(o)
+  const {x,y}=o,img=o.family!=null?wilds.sprite(o):art[o.kind]
   const big=o.miniboss!=null?1.6:1,h=img.height*tileUnit*big
   const st=foeStats[o.kind]||foeStats.slime,cat=st.cat
   const mv=Math.hypot(o.x-(o.px??o.x),o.y-(o.py??o.y));o.px=o.x;o.py=o.y;if(mv>.3)o.mvAt=now
@@ -268,7 +269,7 @@ function drawFoe(o,now){
     const w=o.miniboss!=null?88:59,color=o.dot?(o.dot.poison?'#dc92ff':'#ffa65a'):'#ff6553'
     ctx.fillStyle='#361729';ctx.fillRect(x-w/2-3,top-16,w+6,11)
     ctx.fillStyle=color;ctx.fillRect(x-w/2,top-13,w*o.h/o.max,5)
-    signText(x,top-24,'Lv '+o.level)
+    signText(x,top-24,(o.family!=null?o.name+' · ':'')+'Lv '+o.level)
   }
   return true
 }

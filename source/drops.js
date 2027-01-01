@@ -27,7 +27,7 @@ function putDrop(pos,pack,grade=0){
     ground.push(bag)
   }
   bag.grade=Math.max(bag.grade,grade)
-  if(pack.stock||pack.gold||pack.relic||pack.gear)bag.potionsOnly=false
+  if(pack.stock||pack.gold||pack.relic||pack.gear||pack.essence!=null||pack.trinket)bag.potionsOnly=false
   bag.packs.push(pack)
   landingTimes.set(bag,performance.now())
 }
@@ -68,6 +68,7 @@ function pickUpDrops(){
     for(const pack of bag.packs){
       addPackSprites(sprites,pack,p.pots<POTION_CAP)
       takeGoods(pack,names)
+      heirlooms.collect(pack,names)
       if(pack.ironHook&&!p.passage&&!p.bag.ironHook){
         p.bag.ironHook='bare'
         names.unshift('Iron Hook')
@@ -103,11 +104,13 @@ function pickupSummary(names){
 function resolveRelicRoll(owned,roll){
   const [key]=roll
   if(key==='ring'&&owned?.rank[0])return [2,1]
-  if(key==='helm'&&owned?.rank[1])return []
+  if(key==='helm'&&owned?.rank[1])return [3,1]
   if(key==='radiant'&&owned?.radiant)return [3,2]
   return roll
 }
 function addPackSprites(out,pack,showPotion=true){
+  if(pack.essence!=null)out.add(heirlooms.icon(pack.essence,true))
+  if(pack.trinket)out.add(heirlooms.icon(heirlooms.all.indexOf(trinkets.byId[pack.trinket])))
   if(pack.ironHook)out.add(flood.icon())
   if(pack.gear){
     const [tier,roll]=pack.gear,slot=gearSlot(tier,roll)

@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PILOT = r"""({seeds, sites, roster, expanded, tier}) => {
+PILOT = r"""({seeds, sites, roster, expanded, tier, compare}) => {
   // Skip the renderer, storage and sound. Drive the same update and cast
   // functions as gameplay with a monotonic clock advancing in 40 ms steps.
   let now = 100000
@@ -28,7 +28,9 @@ PILOT = r"""({seeds, sites, roster, expanded, tier}) => {
     const clear=playerAttackClear(hero,e)
     const desired=Math.min((reach()/tileUnit)*.85,74)
     const shot=delve?.events.some(v=>v.hostile&&v.t>0&&v.type==='shot'&&dist(v,hero)<38)
-    const marked=e.warning&&dist(e.warning,hero)<90 ||
+    const signature=delve?.signature
+    const marked=delve?.lockOn?.aimed&&dangerZones.contains(delve.lockOn.aimed,hero)||
+      signature?.waves[signature.part].some(z=>dangerZones.contains(z,hero))||e.warning&&dist(e.warning,hero)<90 ||
       delve?.events.some(v=>v.type==='warning'&&v.t>0&&dist(v,hero)<v.r+2)
     const danger=shot||marked||distance<29
     if(danger&&rec.cue===null)rec.cue=now
@@ -49,7 +51,7 @@ PILOT = r"""({seeds, sites, roster, expanded, tier}) => {
     }
     jx=vx;jy=vy
     if(active===2&&clear){
-      for(const key of (roster&&expanded?['path1','path2','technique','path0']:['technique','path0'])){
+      for(const key of (roster&&(expanded||rec.site.echo)?['path1','path2','technique','path0']:['technique','path0'])){
         if(!e.h||delve?.victory)break
         if(now>=(abilityReady[key]||0)&&castAbility(key))rec.skills++
       }
@@ -73,15 +75,18 @@ PILOT = r"""({seeds, sites, roster, expanded, tier}) => {
         for(const i of [3,2,0,1])while(canLearn(i)){learn(i);resume();more=true}
       }
       if(level>=5){
-        p.gear=[tier,tier]
-        for(const owned of p.bag.owned)owned.push(tier)
+        const grade=site.echo?9:tier
+        p.gear=[grade,grade]
+        for(const owned of p.bag.owned)owned.push(grade)
         applyGear()
       }
+      if(compare)p.neutralBasic=true
+      if(site.echo){p.q=5;p.supper=true;p.clears[id]=1;passages.load()}
       Object.assign(p,gateStep(d))
       discoverTick()
       Math.random=randomStream(seed)
-      startRun(id)
-      check(delve?.d.id===id&&p.l===level,'entrance '+id+' level '+level)
+      if(site.echo)homestead.echo(id);else startRun(id)
+      check(delve?.d.id===id&&p.l===level&&!!delve.run.echo===!!site.echo,'entrance '+id+' level '+level)
       clearDelve()
       const run=p.run,room=run.rooms.find(r=>r.kind==='boss')
       run.current=room.index
@@ -179,7 +184,7 @@ PILOT = r"""({seeds, sites, roster, expanded, tier}) => {
       rec.turns=foes[0].turn
       rec.bossRemaining=foes[0].h
       rec.paid=delve.run.xp
-      if(!foes[0].h)check(delve.run.done&&p.clears[site.id]===1,'boss victory')
+      if(!foes[0].h)check(delve.run.done&&p.clears[site.id]===(site.echo?2:1),'boss victory')
     }
     rec.endHp=p.hp
     rec.ms=now-started
@@ -203,11 +208,12 @@ PILOT = r"""({seeds, sites, roster, expanded, tier}) => {
     for(const {id} of frontier){
       if(expanded&&id!==19)continue
       const {name,level}=dungeons[id]
-      for(const l of [level,...(level>1&&id!==19?[level-1]:[])])sites.push({id,name,level:l,recommended:level})
+      for(const l of [level,...(!compare&&level>1&&id!==19?[level-1]:[])])sites.push({id,name,level:l,recommended:level})
     }
   }
+  if(compare)for(const id of [3,19])sites.push({id,name:id===3?'Glass King':'Eclipse Warden',level:70,echo:true})
   for(const site of sites)for(let cls=0;cls<3;cls++)for(const seed of seeds){
-    const group=(roster?[2]:[0,1,2]).map(t=>trial(site,cls,seed,t))
+    const group=(compare?[0,2]:roster?[2]:[0,1,2]).map(t=>trial(site,cls,seed,t))
     const signature=r=>JSON.stringify([r.enemy,r.x,r.y,r.hp,r.runSeed])
     check(group.every(r=>signature(r)===signature(group[0])),'unmatched fixture')
     rows.push(...group)
@@ -216,7 +222,7 @@ PILOT = r"""({seeds, sites, roster, expanded, tier}) => {
 }"""
 
 
-def run(game, sites, roster=False, expanded=False, tier=1):
+def run(game, sites, roster=False, expanded=False, tier=1, compare=False):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which('chromium'), args=['--no-sandbox'])
         page = browser.new_page(viewport={'width': 960, 'height': 735})
@@ -226,8 +232,8 @@ def run(game, sites, roster=False, expanded=False, tier=1):
         page.add_init_script('window.requestAnimationFrame=()=>0')
         page.goto('http://local.test/')
         page.wait_for_function('ready', polling=100, timeout=120000)
-        rows = page.evaluate(PILOT, dict(seeds=[77, 281, 991], sites=sites, roster=roster, expanded=expanded, tier=tier))
-        assert len(rows) == (9 if expanded else 38 * 9 if roster else 27 * len(sites))
+        rows = page.evaluate(PILOT, dict(seeds=[77, 281, 991], sites=sites, roster=roster, expanded=expanded, tier=tier, compare=compare))
+        assert len(rows) == (22 * 18 if compare else 9 if expanded else 38 * 9 if roster else 27 * len(sites))
         assert not errors, errors
         browser.close()
     return rows
@@ -240,21 +246,27 @@ if __name__ == '__main__':
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--entry', action='store_true', help='also fight the Hydra at level one with starter gear')
     mode.add_argument('--roster', action='store_true', help='all 20 bosses at recommended and legal lower levels')
+    mode.add_argument('--compare', action='store_true', help='neutral basics held vs active play at level, including both Echo bosses')
     mode.add_argument('--castle', action='store_true', help='use both later path skills against the Demon Lord')
     parser.add_argument('--tier', type=int, default=1, choices=range(1,13), help='castle gear grade, from Silver (1) to Dawnforged (12)')
     args = parser.parse_args()
     if args.tier!=1 and not args.castle:
         parser.error('only the level 60 castle fixture accepts --tier')
-    if args.castle:
+    if args.castle or args.compare:
         args.roster = True
     sites = ['hydra', 'mixed', 'meadow', 'guardian']
     if args.entry:
         sites.append('entry')
-    rows = run(args.game.resolve(), [] if args.roster else sites, args.roster, args.castle, args.tier)
+    rows = run(args.game.resolve(), [] if args.roster else sites, args.roster, args.castle, args.tier, args.compare)
     digest = hashlib.sha256(args.game.read_bytes()).hexdigest()
     if args.json:
         args.json.write_text(json.dumps({'sha256': digest, 'attempts': rows}, indent=2, allow_nan=False))
     print('Accelerated fixtures', digest)
+    if args.compare:
+        for i in range(0,len(rows),18):
+            group=rows[i:i+18]
+            print(group[0]['site']['name'],*(sum(r['outcome']=='win' for r in group if r['tactic']==j) for j in (0,2)))
+        raise SystemExit
     if args.roster:
         for i in range(0,len(rows),9):
             group = rows[i:i+9]

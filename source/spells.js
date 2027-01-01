@@ -139,6 +139,7 @@ function critChance(a){
 function impact(e,raw,a,opt={}){
   const c=opt.c||scene(),now=performance.now()
   if(!e.h||e.h<=0)return 0
+  techniques.link(c,e,a)
   const gap=Math.max(0,(c.dg?delve.d.level:e.level)-p.l)
   let d=stats()[0]*raw/(1+.10*gap)*(.92+Math.random()*.16)
   let crit=a.crit>=1||Math.random()<critChance(a)
@@ -146,13 +147,14 @@ function impact(e,raw,a,opt={}){
   if(crit)d*=1.7
   const marked=Math.max(e.vuln||0,e.shock||0)>0
   if(marked)d*=1.25
-  const ef=elementFactor(e,a.el);d*=ef.mult
+  const ef=elementFactor(e,a.el);d*=ef.mult*heirlooms.strike(a.el)
   foley.matchup(ef.mark)
   d=Math.max(1,Math.round(d))
   e.h=Math.max(0,e.h-d)
   if(c.dg)e.flash=.22;else e.hit=now+230
   const boss=e.role===3||e.miniboss!=null
   if(a.stun)e.stun=Math.max(e.stun||0,boss?Math.min(.55,a.stun*.35):a.stun)
+  if(a.stun)heirlooms.interrupt(e)
   if(a.slow)e.slow=Math.max(e.slow||0,boss?a.slow*.6:a.slow)
   if(a.vuln)e.vuln=Math.max(e.vuln||0,a.vuln)
   if(a.shock)e.shock=Math.max(e.shock||0,a.shock)
@@ -527,7 +529,7 @@ castAbility=function(key){
     foley.cast(a)
     if(a.type!=='guard'&&a.type!=='heal'&&a.type!=='dodge'&&overlay.hidden)note(a.name)
   }
-  abilityReady[key]=now+a.cd*1000;save();return true
+  abilityReady[key]=now+a.cd*1000*heirlooms.cooldown(key);save();return true
 }
 
 // ---- abilities list, hotbar and sprites -------------------------------------------------
@@ -535,6 +537,8 @@ abilityList=function(){
   const list={dodge:{name:'Dodge',desc:'Dash in your movement direction, or away from a foe. Briefly avoid damage.',cd:4,type:'dodge',amount:1,open:true,el:'shadow'},
     potion:{name:'Health potion',desc:'Use one potion from your inventory.',cd:2.5,type:'potion',amount:1,open:true}}
   const add=(key,s,open,level)=>{list[key]={...s,open,level}}
+  add('classArt',techniques.arts[p.i],p.l>=8,8)
+  if(p.path>=0)add('pathArt',techniques.arts[3+pathId()],p.l>=22,22)
   const cls=classSpells[p.i]
   add('technique',cls[0],true,1);add('utility',cls[1],p.l>=4,4);add('technique2',cls[2],p.l>=10,10)
   if(p.path>=0){
@@ -558,6 +562,9 @@ const newSpriteSpecs=[
 const classSpriteExtra=[['missiles','storm','Bolts'],['warcry','silver','Cry'],['rapid','ranger','Rapid']]
 const originalSpec=abilitySpec
 abilitySpec=function(key){
+  if(key==='classArt'||key==='pathArt'&&p.path>=0){
+    return techniques.icons[key==='classArt'?p.i:3+pathId()]
+  }
   if(key==='technique2')return classSpriteExtra[p.i]
   if(p.path>=0&&/^path[345]$/.test(key||''))return newSpriteSpecs[pathId()][Number(key.at(-1))-3]
   return originalSpec(key)

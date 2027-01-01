@@ -1,6 +1,18 @@
 // Named weapons (roadmap ARM-02, ARM-03). A named weapon replaces the equipped style's power, delay, reach and pattern,
 // so nothing multiplies twice. Stored in its own field, p.weapon, because p.form only accepts styles 0 to 2.
 const namedWeapons={
+  furnace:{cls:0,name:'Furnace Staff',art:4,style:['Furnace Staff','',1.14,1.36,0],
+    desc:'Slow orb. Burst for 55% damage on up to three nearby foes.',burst:true,cost:{dungeon:17,mat0:4,mat1:3,gold:22}},
+  orrery:{cls:0,name:'Orrery Wand',art:5,style:['Orrery Wand','',.86,1,10],
+    desc:'Every third hit releases a star within 56 steps of its target.',star:true,cost:{dungeon:15,mat0:5,mat1:4,gold:30,core:1}},
+  breach:{cls:1,name:'Breach Blade',art:4,style:['Breach Blade','',1.19,1.38,6],
+    desc:'Heavy cleave. Expose up to three targets for two seconds.',breach:true,cost:{dungeon:2,mat0:4,mat1:3,gold:22}},
+  glaive:{cls:1,name:'Frostwatch Glaive',art:5,style:['Frostwatch Glaive','',1.17,1.16,99],
+    desc:'Long thrust through three foes in line. Half damage at point blank.',lane:18,cost:{dungeon:12,mat0:5,mat1:4,gold:30,core:1}},
+  thorn:{cls:2,name:'Thorn Bow',art:4,style:['Thorn Bow','',.89,1.1,0],
+    desc:'A second arrow lands for 55% after 0.4s if the target stays in line.',thorn:true,cost:{dungeon:7,mat0:4,mat1:3,gold:22}},
+  blackwake:{cls:2,name:'Blackwake Arbalest',art:5,style:['Blackwake Arbalest','',1.28,1.52,55],
+    desc:'Slow bolt penetrates up to four foes in a narrow line.',lane:12,cost:{dungeon:16,mat0:5,mat1:4,gold:30,core:1}},
   reed:{
     cls:0,name:'Reed Rod',art:3,
     desc:'Quick bolt that skips to a second nearby foe for half damage. Swift, light, and a little weaker in spells.',
@@ -26,7 +38,7 @@ const namedWeapons={
   }
 }
 // Where an attack starts: the hero in the field, the run position in a dungeon.
-const attackOrigin=()=>delve?delve.run:p
+const attackOrigin=()=>delve?delve.run:inside||p
 // Forward unit vector from the facing flags the movement code keeps.
 function facingVector(){
   if(typeof backFacing!=='undefined'&&backFacing)return[0,-1]
@@ -45,8 +57,9 @@ function namedScale(e){
   const w=namedWeapon()
   if(!w)return 1
   if(w.cone)return w.cone.ret
+  if(w===namedWeapons.glaive&&dist(e,attackOrigin())<(delve||inside?13:42))return .5
   if(w.fade){
-    const o=attackOrigin(),span=delve?reach()/tileUnit:reach(),t=Math.min(1,Math.max(0,(dist(o,e)/span-w.fade.from)/(1-w.fade.from)))
+    const o=attackOrigin(),span=delve?reach()/tileUnit:inside?34+w.style[4]/tileUnit:reach(),t=Math.min(1,Math.max(0,(dist(o,e)/span-w.fade.from)/(1-w.fade.from)))
     return 1-(1-w.fade.min)*t
   }
   return 1
@@ -66,7 +79,7 @@ const artForm=(cls=p.i)=>cls===p.i?(namedWeapon()?.art??(p.form||0)):(p.form||0)
 function namedOwned(id){return (p.namedWeapons||[]).includes(id)}
 function namedCanForge(id){
   const w=namedWeapons[id],r=p.relics?.items?.[w.cost.dungeon],have=r?.stock||[0,0]
-  return have[0]>=w.cost.mat0&&have[1]>=w.cost.mat1&&p.gold>=w.cost.gold
+  return w.cls===p.i&&have[0]>=w.cost.mat0&&have[1]>=w.cost.mat1&&(have[3]||0)>=(w.cost.core||0)&&p.gold>=w.cost.gold
 }
 function equipNamedWeapon(id){
   const w=namedWeapons[id];if(!w||w.cls!==p.i)return
@@ -74,15 +87,15 @@ function equipNamedWeapon(id){
   if(!namedOwned(id)){
     if(!namedCanForge(id))return
     const r=p.relics.items[w.cost.dungeon]
-    r.stock[0]-=w.cost.mat0;r.stock[1]-=w.cost.mat1;p.gold-=w.cost.gold;p.namedWeapons.push(id)
+    r.stock[0]-=w.cost.mat0;r.stock[1]-=w.cost.mat1;r.stock[3]-=w.cost.core||0;p.gold-=w.cost.gold;p.namedWeapons.push(id)
   }
   p.weapon=p.weapon===id?null:id
   applyGear();save();weaponStylePanel()
 }
 function namedWeaponRows(){
-  return Object.entries(namedWeapons).filter(([,w])=>w.cls===p.i).map(([id,w])=>{
+  return Object.entries(namedWeapons).filter(([,w])=>w.cls===p.i).sort((a,b)=>a[1].art-b[1].art).map(([id,w])=>{
     const owned=namedOwned(id),on=p.weapon===id,can=namedCanForge(id)
-    const cost=w.cost.mat0+' '+ingredientName(w.cost.dungeon,0)+', '+w.cost.mat1+' '+ingredientName(w.cost.dungeon,1)+', '+w.cost.gold+' gold'
+    const cost=w.cost.mat0+' '+ingredientName(w.cost.dungeon,0)+', '+w.cost.mat1+' '+ingredientName(w.cost.dungeon,1)+', '+w.cost.gold+' gold'+(w.cost.core?', 1 '+ingredientName(w.cost.dungeon,3):'')+' · '+dungeons[w.cost.dungeon].name
     return '<button class="wide weapon-row'+(on?' equipped':'')+'" '+(!owned&&!can?'disabled':'')+' onclick="equipNamedWeapon(\''+id+'\')">'+weaponArt.icon(p.i,w.art,p.gear[0])+'<span><b>'+w.name+'</b><small>'+w.desc+(owned?'':' \u00B7 '+cost)+'</small><em class="'+(on?'slot-tag':'')+'">'+(on?'Equipped \u00B7 tap to unequip':owned?'Equip':'Forge')+'</em></span></button>'
   }).join('')
 }

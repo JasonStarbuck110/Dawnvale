@@ -48,11 +48,23 @@ const saveBook=(()=>{
     for(const k in h.abilityTimers?.remaining||{})check(skillKeys.includes(k))
     if(h.expedition)check(int(h.expedition.tracking??-1,-1,27))
     if(h.relics)check(int(h.relics.latest??-1,-1,19))
-    if(h.namedWeapons!=null)check(Array.isArray(h.namedWeapons)&&h.namedWeapons.every(id=>namedWeapons[id]?.cls===h.i))
-    if(h.weapon!=null)check(h.namedWeapons?.includes(h.weapon)&&namedWeapons[h.weapon]?.cls===h.i)
+    if(h.namedWeapons!=null)check(Array.isArray(h.namedWeapons)&&h.namedWeapons.every(id=>typeof id==='string'&&namedWeapons[id]?.cls===h.i))
+    if(h.weapon!=null)check(typeof h.weapon==='string'&&h.namedWeapons?.includes(h.weapon)&&namedWeapons[h.weapon]?.cls===h.i)
     if(h.hotbar!=null)check(Array.isArray(h.hotbar)&&h.hotbar.length===5&&h.hotbar.every(k=>k===null||skillKeys.includes(k)))
     if(h.bag!=null)check(list(h.bag.stock,6,1e9)&&h.bag.owned.length===2&&h.bag.owned.every(a=>list(a,null,12)))
+    if(h.essence!=null)check(list(h.essence,7,1e9))
+    if(h.sightings!=null)check(int(h.sightings,0,16383))
     if(h.relics!=null){
+      const {trinkets:owned,slot3,cooldowns}=h.relics
+      if(owned!=null){
+        check(obj(owned))
+        for(const [id,t] of Object.entries(owned))check(Object.hasOwn(trinkets.byId,id)&&int(t.rank,1,trinkets.byId[id].crafted?1:3))
+      }
+      if(slot3!=null)check(typeof slot3==='string'&&owned&&Object.hasOwn(owned,slot3))
+      if(cooldowns!=null){
+        check(obj(cooldowns))
+        for(const [id,time] of Object.entries(cooldowns))check(Object.hasOwn(trinkets.byId,id)&&int(time,0,1e14))
+      }
       check(obj(h.relics.items)&&list(h.relics.worn,2,19,-1))
       for(const [id,r] of Object.entries(h.relics.items))check(int(+id,0,19)&&list(r.rank,2,3)&&list(r.stock,4,1e9))
     }
@@ -64,6 +76,8 @@ const saveBook=(()=>{
         check(Number.isFinite(bag.x)&&Number.isFinite(bag.y)&&Array.isArray(bag.packs))
         for(const pack of bag.packs){
           check(obj(pack))
+          if(pack.essence!=null)check(int(pack.essence,0,6)&&int(pack.quantity,1,3))
+          if(pack.trinket!=null)check(trinkets.items.some(t=>t.id===pack.trinket))
           if(pack.relic){
             check(int(pack.relic.id,0,19)&&Array.isArray(pack.relic.rolls))
             for(const [id,n] of pack.relic.rolls)check((int(id,0,3)||['ring','helm','radiant'].includes(id))&&int(n))

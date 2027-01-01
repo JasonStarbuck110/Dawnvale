@@ -48,6 +48,7 @@ function discoverMatchup(target,el,cue){
 
 // Element of what a foe strikes with (neutral unless typed). Guardians and keepers use their own element.
 function attackElement(e){
+  if(e?.family!=null||e?.rotating)return e.aff
   if(!e)return 'neutral'
   if(e.miniboss!=null)return affinity.guardian[e.miniboss]||'neutral'
   if(typeof delve!=='undefined'&&delve&&e.role!=null){
@@ -59,25 +60,49 @@ function attackElement(e){
   return affinity.foeAttack[e.kind]||'neutral'
 }
 // The hero's ward grants resistance to its element and exposes its counter. No ward means neutral defense.
-const wardFactor=el=>el?affinity.multiplier(p.ward||'neutral',el,false):1
+const wardFactor=el=>heirlooms.wardFactor(el)
 
 // Equipment-style choices (EL-04, EL-05): an offensive infusion for basic attacks and a defensive ward, chosen independently.
 const wardChoices=[null,'fire','water','storm','earth','nature','light','shadow']
 const basicChoices=['path','neutral','fire','water','storm','earth','nature','light','shadow']
 const elementName=s=>s?s[0].toUpperCase()+s.slice(1):'None'
 function basicChoice(){return p.neutralBasic?'neutral':p.infusion||'path'}
-function cycleWard(){p.ward=wardChoices[(wardChoices.indexOf(p.ward||null)+1)%wardChoices.length];hero();save()}
+function cycleWard(){if(heirlooms.worn()?.ward)return heirlooms.open();p.ward=wardChoices[(wardChoices.indexOf(p.ward||null)+1)%wardChoices.length];hero();save()}
 function cycleBasic(){
   const next=basicChoices[(basicChoices.indexOf(basicChoice())+1)%basicChoices.length]
   p.neutralBasic=next==='neutral';p.infusion=next==='path'||next==='neutral'?null:next
   hero();save()
 }
+function chooseElement(defense){
+  if(defense&&heirlooms.worn()?.ward)return heirlooms.open()
+  const list=defense?wardChoices:basicChoices,selected=defense?p.ward:basicChoice()
+  const rows=list.map((el,i)=>{
+    const t=affinity.table[el],label=el==='path'?'Path · '+elementName(basicElementFor(true)):elementName(el)
+    const text=defense?(el?'Resist '+el+' (−20%) · Weak to '+t.weak+' (+25%)':'Remove your ward. No strengths or weaknesses.'):
+      el==='path'?'Follow the chosen path.':el==='neutral'?'Always neutral. No strengths or weaknesses.':
+      'Strong against '+Object.keys(affinity.table).find(k=>affinity.table[k].weak===el)+' · Resisted by '+el
+    return '<button class="wide element-choice" onclick="setElement('+defense+','+i+')" '+(el==selected?'disabled':'')+'><span>'+label+'</span><small>'+text+'</small></button>'
+  }).join('')
+  show(defense?'Defensive ward':'Basic infusion',rows,'hero()')
+}
+function setElement(defense,i){
+  const list=defense?wardChoices:basicChoices
+  if(!Number.isInteger(i)||i<0||i>=list.length)return
+  if(defense){
+    if(heirlooms.worn()?.ward)return
+    p.ward=list[i]
+  }else{
+    p.neutralBasic=list[i]==='neutral'
+    p.infusion=i>1?list[i]:null
+  }
+  save();hero()
+}
 function elementsPanel(){
-  const w=p.ward,t=affinity.table
+  const w=heirlooms.ward(),t=affinity.table
   const ward=w?'Resists '+elementName(w)+' \u25BC \u00B7 Weak to '+elementName(t[w].weak)+' \u25B2':'No ward \u00B7 neutral defense'
   const b=basicChoice(),basicLabel=b==='path'?'Path ('+elementName(basicElementFor(true))+')':elementName(b)
   const seen=Object.keys(p.matchups||{}).map(k=>{const [x,y]=k.split('>');return elementName(y)+(p.matchups[k]==='weak'?' \u25B2 ':' \u25BC ')+elementName(x)})
-  return '<h2>Elements</h2><p><button onclick="cycleWard()">Ward \u00B7 '+(w?elementName(w):'None')+'</button><button onclick="cycleBasic()">Basic \u00B7 '+basicLabel+'</button></p><small>'+ward+'<br>Foes show \u25B2 weak or \u25BC resist after a hit.'+(seen.length?'<br>Seen: '+seen.join(', '):'')+'</small>'
+  return '<h2>Elements</h2><p><button onclick="chooseElement(true)">'+(heirlooms.worn()?.ward?'Amulet':'Ward')+' \u00B7 '+(w?elementName(w):'None')+'</button><button onclick="chooseElement(false)">Basic \u00B7 '+basicLabel+'</button></p><small>'+ward+'<br>Foes show \u25B2 weak or \u25BC resist after a hit.'+(seen.length?'<br>Seen: '+seen.join(', '):'')+'</small>'
 }
 function basicElementFor(pathOnly){
   const saved=[p.neutralBasic,p.infusion];if(pathOnly){p.neutralBasic=false;p.infusion=null}

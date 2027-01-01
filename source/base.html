@@ -3152,7 +3152,8 @@ function fieldKill(e,now){
   startFall(e,now)
   e.dead=now+50000;e.dot=null
   const xp=killXP(e.level),pack=worldDrop(e)
-  const rare=pack.gear||pack.stock[4]||pack.stock[5]
+  if(e.family!=null){pack.essence=e.family;pack.quantity=e.elite?3:1;e.warn=null}
+  const rare=e.elite||pack.gear||pack.stock[4]||pack.stock[5]
   putDrop(e,pack,e.miniboss!=null?2:rare?1:0)
   note('+'+xp+' XP')
   reward(xp)
@@ -3203,7 +3204,7 @@ function update(now,dt){
       (onStreet(p)||distanceTo(roads,p.x,p.y)<85?296:247)*(puddleAt(p.x,p.y)?.65:mode==='swim'?.52:mode==='wade'?.71:1)
     const length=Math.hypot(x,y)
     const rise=relief.z(p.x+x*18/length,p.y+y*18/length)-relief.z(p.x,p.y)
-    const factor=Math.min(remaining,dt*speed/Math.hypot(1,rise/18))/length
+    const factor=Math.min(remaining,dt*speed*heirlooms.speed()/Math.hypot(1,rise/18))/length
     const fromX=p.x,fromY=p.y
     walkStep(p,x*factor,y*factor)
     foley.step(p,fromX,fromY,now)
@@ -3236,7 +3237,9 @@ function update(now,dt){
     if(Math.abs(e.x-p.x)>750||Math.abs(e.y-p.y)>750){e.x=e.X;e.y=e.Y;e.nav=null;continue}
     let r=dist(p,e)
     const leash=Math.hypot(e.x-e.X,e.y-e.Y)
+    if(e.family!=null&&e.warn&&(r>=286||peaceful||leash>=425))e.warn=null
     if(r<286&&!peaceful&&leash<425){
+      if(e.family!=null){wilds.tick(e,r,now,dt);if(downed)return;continue}
       if(r>50||!terrainClear(p,e))pursueTerrain(e,p,dt*(e.kind==='wolf'?107:77)*(e.slow>0?.42:1),now)
       if(r<69&&now>e.next&&terrainClear(p,e)){
         e.next=now+1100;p.hp-=hurtAmount((9+(e.level-1)*2.15)*(e.miniboss!=null?1.60:1));hurt=now+180
@@ -3785,7 +3788,7 @@ function pause(){
   </fieldset>`
   const village=inside?-1:currentDistrict(p)
   const guide=village<0||village===3?'':'<p><button class="gold" onclick="townMap('+village+')">Town map</button></p>'
-  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>' +'<button onclick="almanac.open()">Calendar</button><button onclick="homestead.journal()">Life on the road</button>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Save paused. Check other tabs or storage space. Export your hero from Saves.':'Progress saves automatically in this browser.')+'</small><p><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button><button onclick="sound.open()">Sound</button><button onclick="saveBook.leave()">Title screen</button></p>')
+  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>' +'<button onclick="almanac.open()">Calendar</button><button onclick="homestead.journal()">Life on the road</button><button onclick="wilds.guide()">Field guide</button><button onclick="heirlooms.open()">Artificer</button>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Save paused. Check other tabs or storage space. Export your hero from Saves.':'Progress saves automatically in this browser.')+'</small><p><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button><button onclick="sound.open()">Sound</button><button onclick="saveBook.leave()">Title screen</button></p>')
 }
 function wallet(){
   return '<div class="wallet">'+pic('coin')+'<b>'+p.gold+' gold</b>　'+pic('potion')+p.pots+'/'+POTION_CAP+' potions</div>'
@@ -5367,12 +5370,12 @@ function spawnBat(k){
 }
 function roomAttack(now){
   const bats=inside.bats||[]
-  const range=p.i===1?46:34
+  const range=(p.i===1?46:34)+(namedWeapon()?.style[4]||0)/tileUnit
   const b=bats.filter(e=>dist(e,inside)<range&&rockLine(inside.x,inside.y,e.x,e.y))
     .sort((a,b)=>dist(a,inside)-dist(b,inside))[0]
   if(!beginStrike(now,inside,b,range))return
   basicFx([],{x:b.x,y:b.y-10})
-  b.h-=Math.max(1,Math.round(stats()[0]*elementFactor(b,basicElement()).mult));b.hit=now+220
+  b.h-=Math.max(1,Math.round(stats()[0]*elementFactor(b,basicElement()).mult*heirlooms.strike(basicElement(),true)*namedScale(b)));b.hit=now+220
   if(b.h<=0){
     startFall(b,performance.now())
     inside.bats=bats.filter(a=>a!==b)
@@ -8470,7 +8473,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     const info=catalog[d.id]
     const labels={gold:'Gold',potion:'Potion',ring:info.names[0],helm:info.names[1],radiant:'Radiant upgrade'}
     const salvage=d.level<5?(d.id===0?'2 Slime resin':'2 Tough hide')+' · Bat wing · Potion':'2 Iron ore · Moonstone'+(d.level>=10?' · Dawn crystal':'')
-    const rows=tableRows()+'<p>Guaranteed boss salvage · '+salvage+'</p>'
+    const rows=tableRows()+heirlooms.loot(d)+'<p>Guaranteed boss salvage · '+salvage+'</p>'
     function tableRows(){
       return [...d.foes,'Treasure chest'].map((name,source)=>{
         const sprite=source===4?art.chest:foeSprite(d,source)
@@ -8564,7 +8567,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
   function relicBag(craft=false,id=p.relics.latest,message='',scroll=0){
     const bag=p.relics
     const ids=Object.keys(bag.items).map(Number).sort((a,b)=>Number(b===bag.latest)-Number(a===bag.latest)||a-b)
-    const content=!craft?equipment(ids):!ids.length?'<small>Gather materials from dungeon foes and treasure rooms to unlock recipes.</small>':workshop(ids,id)
+    const content=!craft?'<button onclick="heirlooms.open()">Third slot · '+(heirlooms.worn()?.name||'Artificer')+'</button>'+equipment(ids):!ids.length?'<small>Gather materials from dungeon foes and treasure rooms to unlock recipes.</small>':workshop(ids,id)
     show('Relics','<div class="loot-toolbar"><button data-tab="gear" aria-pressed="'+!craft+'">Equipment</button>'+
        '<button data-tab="craft" aria-pressed="'+craft+'">Craft</button><button onclick="resume()">Back</button></div>'+
        '<div class="relic-notice" role="status">'+(message||wallet())+'</div><div class="relic-scroll">'+content+'</div>','')
@@ -8790,7 +8793,7 @@ function defeatFoe(e){
   const {d,room,run,events}=delve
   const boss=e.role===3
   const pack=rollLoot(d,e.role)
-  if(boss)bossSalvage(d,pack)
+  if(boss){bossSalvage(d,pack);heirlooms.roll(d,pack)}
   putDrop(e,pack,boss?2:e.role===2?1:0)
   const xp=killXP(e.level,e.role)
   reward(xp,0)
@@ -8841,6 +8844,7 @@ function runAttack(now){
 }
 function hurtHero(power,now,el){
   power*=1+.09*Math.max(0,delve.d.level-p.l)
+  if(now<dodgeUntil&&delve.shield>0)heirlooms.evade()
   if(downed||delve.shield>0||!overlay.hidden)return
   const damage=hurtAmount(power,el)
   p.hp=Math.max(0,p.hp-damage)
@@ -8898,6 +8902,7 @@ function runFoes(dt,now){
           e.turn++;e.casting=1.36;e.timer=1.9
           continue
         }
+        if(trials.cast(delve,e,power))continue
         if(run.echo){
           const patterns=d.id===3?['leap','ring','volley','pools']:['nova','charge','pools','fan']
           const phase=e.h<=e.max*.5
@@ -9011,6 +9016,7 @@ function updateDelve(x,y,dt,now){
   const state=delve,{nav,room,run}=state
   if(x||y||finger!==null||keys[' '])state.sleep=false
   if(state.sleep)return
+  trials.tick(state,dt,now);if(downed)return
   state.clock+=dt;state.shield-=dt;state.rest-=dt;state.recentTime-=dt;state.spellTime=(state.spellTime||0)-dt
   if(x||y)state.aim=null
   const aim=state.aim
@@ -9263,6 +9269,7 @@ function drawDelve(now){
     runText(room.used?(treasure?'Opened':'Rested'):(treasure?'Treasure':'Healing spring'),160,116-size)
   }
   for(const bag of groundLoot())drawDrop(bag,now)
+  trials.paint(delve)
   for(const actor of [...living(room),...activeFalls(delve,now),run].sort((a,b)=>a.y-b.y)){
     if(actor===run)drawRunHero(now)
     else if(actor.fall)drawFall(actor,now)
@@ -9278,7 +9285,7 @@ function drawDelve(now){
   const recent=run.recent[0]
   const hint=delve.spellTime>0?d.spell:asleep?(mobile.matches?'Tap an enemy to approach and attack':'Click an enemy or hold Space to attack'):
     delve.recentTime>0&&recent?pickupSummary(recent.drops):runTask()
-  $text('runMessage',dungeonTraits.hint(delve)||hint)
+  $text('runMessage',trials.hint(delve)||dungeonTraits.hint(delve)||hint)
   if(narrow&&run.cave==null){
     const {rows}=planSize(run)
     const gap=h-Math.ceil(285*h/innerHeight)-(oy+230)
@@ -9719,6 +9726,8 @@ function combatHits(list){
   if(id===7)count=[1,2,3,5][tier]
   if(id===8&&tier===3)count=2
   if(named?.skip){count=Math.max(count,2);const reachTo=delve?named.skip.delve:named.skip.field;list=list.filter((e,i)=>i===0||dist(e,first)<=reachTo)}
+  const bonus=heirlooms.strike(basicElement(),true)
+  ;({list,count}=techniques.volley(list,count,named))
   return list.slice(0,count).map((enemy,n)=>{
     const ef=elementFactor(enemy,basicElement()),base=strength*ef.mult
     if(id===0)applyBurn(enemy,Math.ceil(base*(.05+tier*.02)),3,.62)
@@ -9728,7 +9737,10 @@ function combatHits(list){
     }
     if(id===1||id===8&&tier>=2)enemy.slow=1.5+tier*.25
     if(id===3&&enemy.role!==3)enemy.stun=.10+.045*tier
-    return [enemy,Math.max(1,Math.round(damage*ef.mult*namedScale(enemy)*(n&&id!==7?(named?.skip?named.skip.share:.73):1))),ef.mark]
+    if(named?.breach)enemy.vuln=2
+    if(enemy.stun>0)heirlooms.interrupt(enemy)
+    const share=n&&named?.burst ? .55 : n&&id!==7?(named?.skip?named.skip.share:.73):1
+    return [enemy,Math.max(1,Math.round(damage*ef.mult*namedScale(enemy)*share*(n?1:bonus))),ef.mark]
   })
 }
 function restore(n){p.hp=Math.min(stats()[1],p.hp+n)}
@@ -10777,6 +10789,18 @@ function arsenalSprite(motif,ramp='gold'){
  const cross=(x=10,y=10)=>{rect(x-2,y-6,5,13,3);rect(x-6,y-2,13,5,3);rect(x-1,y-5,3,11,5);rect(x-5,y-1,11,3,5);put(x,y,6)};
  const wave=(y=11)=>{poly([[2,y+2],[4,y-2],[8,y-4],[12,y-4],[16,y-1],[17,y+1],[14,y+1],[11,y-1],[8,y],[7,y+2],[10,y+3],[15,y+2],[18,y+4],[13,y+6],[6,y+5],[2,y+4]],3);line(3,y+1,8,y-3,5,2);line(8,y-3,12,y-3,6);line(12,y-3,16,y,5);line(6,y+4,13,y+5,4);};
  switch(motif){
+ case 'needle':line(2,16,17,3,3,3);line(2,16,17,3,6);spark(11,9,4);spark(4,5,1);break;
+ case 'pommel':blade(5,13,14,4);disk(5,14,4,2);diamond(5,14,3,5);spark(5,14,2);break;
+ case 'returning':arrow(3,12,14,2);line(16,6,16,14,4,2);line(16,14,6,14,5,2);poly([[3,15],[8,11],[8,18]],5);break;
+ case 'coals':flame(10,12,10,5);for(const x of [5,10,15]){diamond(x,14,3,2);diamond(x,14,1,5)}break;
+ case 'breaker':poly([[2,14],[5,6],[12,2],[17,5],[11,6],[9,10],[18,14],[16,17],[4,17]],4);line(4,14,6,8,6,2);spark(13,5);break;
+ case 'rod':line(10,4,10,17,3,2);line(6,17,14,17,4,2);diamond(10,5,4,5);line(2,5,5,9,6);line(17,4,14,10,6);break;
+ case 'counter':shield();blade(4,14,15,3);spark(14,4);break;
+ case 'beacon':blade();line(7,2,7,10,5,2);line(3,6,11,6,6,2);spark(14,13);break;
+ case 'crosscut':blade(3,15,15,3);line(3,3,16,16,4,3);line(3,3,16,16,6);spark(10,10);break;
+ case 'steady':ring(10,10,7,4);ring(10,10,4,3);spark(10,10,3);line(10,1,10,5,6);line(10,15,10,18,6);break;
+ case 'crossing':arrow(2,16,15,3);line(17,16,4,3,5,2);poly([[2,2],[8,3],[3,8]],5);spark(10,10);break;
+ case 'harvest':poly([[10,2],[16,11],[15,15],[10,18],[5,15],[4,11]],4);diamond(10,12,3,2);spark(6,9);line(12,5,16,3,5);break;
  case 'empty':rect(8,5,4,10,2);rect(5,8,10,4,2);rect(9,6,2,8,4);rect(6,9,8,2,4);break;
  case 'gear':disk(10,10,7,3);for(const [x,y] of [[8,1],[8,15],[1,8],[15,8],[3,3],[13,3],[3,13],[13,13]])rect(x,y,4,4,4);disk(10,10,6,4);ring(10,10,5,6);disk(10,10,3,0);line(4,8,7,4,5);break;
  case 'dash':poly([[4,5],[9,5],[13,9],[9,13],[4,13],[8,9]],3);poly([[11,4],[15,4],[19,9],[15,14],[11,14],[15,9]],4);line(2,8,7,8,5);line(2,10,5,10,3);line(12,5,16,9,6);break;
@@ -10885,7 +10909,7 @@ function hotbarPanel(slot=-1){
   const rows=skillKeys.map(key=>{
     const a=list[key];if(!a)return '';const assigned=p.hotbar.indexOf(key);
     const state=!a.open?' locked':assigned>=0?' assigned':'';
-    return '<button class="wide ability-row'+state+'" '+(slot<0||!a.open?'disabled':'')+' onclick="assignAbility('+slot+',\''+key+'\')">'+abilityIcon(key)+'<span><b>'+a.name+'</b><small>'+a.desc+' · '+a.cd+'s cooldown</small>'+(!a.open?'<em class="locked-tag">Level '+a.level+(key.startsWith('path')?' + technique skill':'')+'</em>':assigned>=0?'<em class="slot-tag">Slot '+(assigned+1)+'</em>':'')+'</span></button>'
+    return '<button class="wide ability-row'+state+'" '+(slot<0||!a.open?'disabled':'')+' onclick="assignAbility('+slot+',\''+key+'\')">'+abilityIcon(key)+'<span><b>'+a.name+'</b><small>'+a.desc+(a.type==='mastery'?' · '+elementName(affinity.normalize(a.el)):'')+' · '+a.cd+'s cooldown</small>'+(!a.open?'<em class="locked-tag">Level '+a.level+(key.startsWith('path')?' + technique skill':'')+'</em>':assigned>=0?'<em class="slot-tag">Slot '+(assigned+1)+'</em>':'')+'</span></button>'
   }).join('');
   show('Spell hotbar','<p>Choose a numbered slot, then choose a technique. Tap a filled slot or press its number to cast.</p><div class="assign-grid">'+slots+'</div><div class="assign-hint"><small>'+(slot>=0?'Editing slot '+(slot+1):'Select a slot to assign a technique')+'</small>'+(slot>=0?'<button onclick="assignAbility('+slot+',null)">Clear slot</button>':'')+'</div>'+rows+'<div class="arsenal-actions"><button onclick="resetHotbar()">Reset defaults</button><button onclick="tree()">Skills</button><button class="gold" onclick="resume()">Done</button></div>','');
   panel.classList.add('arsenal-panel','spell-panel');
@@ -10961,7 +10985,7 @@ function castAbility(key){
   abilityReady[key]=now+a.cd*1000;save();return true;
 }
 const originalHurtAmount=hurtAmount;
-hurtAmount=function(power,el){if(performance.now()<dodgeUntil)return 0;const damage=originalHurtAmount(power,el);return performance.now()<guardUntil?Math.max(1,Math.ceil(damage*(1-guardFactor))):damage};
+hurtAmount=function(power,el){if(performance.now()<dodgeUntil){heirlooms.evade();return 0}techniques.block();const damage=Math.ceil(originalHurtAmount(power,el)*heirlooms.defense());return performance.now()<guardUntil?Math.max(1,Math.ceil(damage*(1-guardFactor))):damage};
 const originalDrawCharacter=drawCharacter;
 drawCharacter=function(o,now){originalDrawCharacter(o,now);if(o===p&&now<guardUntil)glow(o.x,o.y-24,56,'#7de0ff72')};
 const originalRunHero=drawRunHero;
@@ -11112,6 +11136,7 @@ spawnEnemies=function(){baseSpawn();ensureExpedition();
    const level=passages.level(b.x,b.y,b.level),h=Math.round((80+level*40)*(1+level/62)*enemyScale);
    enemies.push({...point,X:point.x,Y:point.y,level,kind:b.kind,h,max:h,next:0,hit:0,miniboss:b.id,name:b.name});
  }
+ wilds.spawn()
  if(p.cycle)for(const e of enemies)e.h=e.max=Math.round(e.max*1.25)
 };
 const baseFieldKill=fieldKill;
@@ -11139,7 +11164,7 @@ refreshHUD=function(){baseRefreshHUD();if(p)renderHotbar()};
 const baseTree=tree;
 tree=function(){baseTree();panel.innerHTML+='<p><button class="gold" onclick="hotbarPanel()">Assign spells</button></p>'};
 const baseHero=hero;
-hero=function(){baseHero();panel.innerHTML+='<p><button onclick="weaponStylePanel()">Weapon styles</button><button onclick="hotbarPanel()">Spell hotbar</button></p>'};
+hero=function(){baseHero();panel.innerHTML+='<p><button onclick="heirlooms.open()">Third slot · '+(heirlooms.worn()?.name||'Artificer')+'</button><button onclick="weaponStylePanel()">Weapon styles</button><button onclick="hotbarPanel()">Spell hotbar</button></p>'};
 const oldTrackDungeon=trackDungeon,oldTrackCamp=trackCamp;
 trackDungeon=function(id){ensureExpedition();p.expedition.tracking=-1;return oldTrackDungeon(id)};
 trackCamp=function(id){ensureExpedition();p.expedition.tracking=-1;return oldTrackCamp(id)};

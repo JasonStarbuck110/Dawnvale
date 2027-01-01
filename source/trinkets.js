@@ -1,4 +1,4 @@
-// Third worn slot: amulets, charms and insignia (roadmap REL-01, REL-04). Data and caps only; not yet in the build.
+// Third worn slot: amulets, charms and insignia (roadmap REL-01, REL-04). Live effects and recipes are in heirlooms.js.
 // Stored separately from the 40 legacy rings and headgear so old ids, ranks and drops stay readable.
 const trinkets=(()=>{
   const types=['amulet','charm','insignia']

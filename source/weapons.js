@@ -18,7 +18,7 @@ const weaponArt=(()=>{
     ['#ffffff','#ffde71','#d57830','#51f6ff']
   ]
   // Distances along the weapon, in sprite pixels, from grip to tip.
-  const bladeLength=[12,16,13,14],shaftLength=[10,11,7,12],bowSpan=[8,11,6,9]
+  const bladeLength=[12,16,13,14,15,18],shaftLength=[10,11,7,12,11,9],bowSpan=[8,11,6,9,10,8]
   function paint(g,cls,form,tier,x,y,dx,dy,stage=-1){
     const [light,mid,dark,jewel]=palettes[tier]
     const n=Math.hypot(dx,dy),a=dx/n,b=dy/n
@@ -120,6 +120,20 @@ const weaponArt=(()=>{
         if([4,7,10,11,12].includes(tier))stroke(mid,-bend,limb,2-bend,s*(span+1))
       }
       stroke(gold,0,-1,0,1)
+    }
+    if(form>=4){
+      const late=form===5,accent=(late?['#ffe577','#98efff','#78dcfa']:['#ff6939','#ffad47','#9eef71'])[cls]
+      if(cls===0){
+        const l=shaftLength[form]
+        for(const s of [-1,1]){stroke(accent,l-3,0,l-1,4*s);stroke(gold,l-1,4*s,l+2,late?0:4*s)}
+        gem(l,0,late?'#9876ff':'#ff3d12')
+      }else if(cls===1){
+        if(late){stroke('#ab6640',-5,0,12,0);stroke(accent,12,1,16,3);stroke(light,16,3,18,0)}
+        else for(const s of [-1,1]){stroke(mid,4,s*2,12,s*2);stroke(accent,7,s,13,s)}
+        gem(4,0,accent)
+      }else if(late){
+        stroke(dark,-6,1,9,1);stroke(gold,-6,0,8,0);stroke(accent,5,-5,5,5);gem(1,0,accent)
+      }else for(const s of [-1,1]){stroke(accent,-2,s*5,2,s*8);dot('#fb6481',-1,s*5)}
     }
     // Outline the joined silhouette once, including the thin bowstring.
     g.fillStyle=ink

@@ -7,6 +7,12 @@ const foley=(()=>{
     nature:'castNature',poison:'castPoison',shadow:'castShadow'
   }
   function attack(){
+    const w=namedWeapon()
+    if(w){
+      const cue={reed:'castWater',furnace:'castFire',orrery:'castArcane',ferry:'castBlade',breach:'castSteel',glaive:'castIce',willow:'arrow',thorn:'castNature',blackwake:'castArrow'}
+      sound.fx(cue[p.weapon],1/w.style[3],0,.43)
+      return
+    }
     if(p.path<0)return sound.fx(['bolt','sword','arrow'][p.i])
     const id=pathId(),tier=attackTier()
     const cue=id===1&&tier===2?'castIce':id===7?'castArrow':elements[pathEl()]
