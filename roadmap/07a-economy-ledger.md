@@ -27,7 +27,7 @@ Potion 8 gold (three for 22), cap 24. Meals 3 to 8 gold, shared cooldown, limit 
 
 1. **A purchasable endgame ring tier. Fixed 2027-01-01:** refining now stops after four rare per dungeon (ranks 1 and 2), so rank 3 needs rare drops (`tests/ring-refine.py`). Original finding: Rare materials refine from everyday ones, and both halves of the everyday pair are sold for twelve dungeons after one entry. A rank-3 ring costs about 224 gold, whatever the dungeon level (for example the level 49 Corsair Ring). Eight dungeons are not fully buyable because the second half is not sold.
 2. **Boss headgear duplicates are wasted** (100% roll, no refund).
-3. **Core is nearly a dead end.** Only 5 are needed per dungeon, the rest sell for 5 and cannot be refined or bought.
+3. **Core is nearly a dead end. Eased 2027-01-01:** three cores now exchange for one Moonstone in the relic workshop (`tests/ring-refine.py`). Original finding: Only 5 are needed per dungeon, the rest sell for 5 and cannot be refined or bought.
 4. **Everyday materials are uncapped.** Grunts drop them every kill, so refining can be farmed without limit.
 5. **Tiers 3 to 12 of weapons and vests are not for sale.** Moonstone and crystal come only from wild foes, chests, wards and roaming bosses. Tier 12 needs 4 crystal with an 8% wild drop as the main source.
 6. **Loot panel text** and the inventory's "where to find materials" do not match the actual drop rules exactly.

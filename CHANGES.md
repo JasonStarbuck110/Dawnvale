@@ -279,3 +279,4 @@ The rock and grass now meet at [inside turns along the riverbank](docs/cliff-cor
 10. **Hidden dungeons** — no road spurs; entrances are camouflaged. Walk close to discover one. The atlas shows a rumour marker until then. Demon Castle stays visible.
 
 - Ring economy: refining everyday materials into rare ones now stops after four per dungeon. The third ring rank needs rare drops from keepers and chests, so it can no longer be bought with gold. Tested in `tests/ring-refine.py`.
+- Core exchange: three cores of a dungeon can be traded for one Moonstone in the relic workshop, giving spare cores a use and a steady route to gear material. Dawn crystal is not exchangeable.

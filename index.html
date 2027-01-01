@@ -4132,7 +4132,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='b1bbbda41e1e5fc3'
+  const build='341a294bf0d143ef'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -8745,7 +8745,9 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     const refine=(r.refined||0)<4
     return [...forge,
       {name:'Health potion',hint:'Restores '+potionHeal()+' HP',image:pic('potion'),cost:dungeonCost,action:'Brew',make:()=>gainPotions(1)},
-      ...(refine?[{name:mat[2],hint:(4-(r.refined||0))+' refinings left · The top ring rank needs a rare drop',image:spriteTag(materialSprite(id,2)),cost:[[0,2],[1,2]],action:'Refine',make:()=>{r.stock[2]++;r.refined=(r.refined||0)+1}}]:[])
+      ...(refine?[{name:mat[2],hint:(4-(r.refined||0))+' refinings left · The top ring rank needs a rare drop',image:spriteTag(materialSprite(id,2)),cost:[[0,2],[1,2]],action:'Refine',make:()=>{r.stock[2]++;r.refined=(r.refined||0)+1}}]:[]),
+      // Spare cores (headgear needs five) become a steady route to gear material.
+      {name:'Moonstone',hint:'Gear material · Spare cores only',image:spriteTag(materialSprite(id,3)),cost:[[3,3]],action:'Exchange',make:()=>{p.bag.stock[4]++}}
     ]
   }
   function affordable(r,row){return (row.name!=='Health potion'||p.pots<POTION_CAP)&&row.cost.every(([i,n])=>r.stock[i]>=n)}

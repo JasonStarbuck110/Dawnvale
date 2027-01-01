@@ -29,9 +29,15 @@ with sync_playwright() as pw:
       relicBag(true,id)
       const up=[...document.querySelectorAll('[data-recipe]')].find(b=>b.textContent==='Upgrade')
       out.push(!!up&&!up.disabled)
-      // Old saves with no counter start at zero
+      // Spare cores exchange for one Moonstone
+      r.stock[3]=3;const m0=p.bag.stock[4]
+      relicBag(true,id)
+      const ex=[...document.querySelectorAll('[data-recipe]')].find(b=>b.textContent==='Exchange')
+      ex.click()
+      out.push(r.stock[3]===0&&p.bag.stock[4]===m0+1)
       return out}""")
     assert result[0] == 4 and result[1] == 4 and result[2] == 4 and result[3] is False, result
     assert result[4] is True, result
+    assert result[5] is True, result
     assert not errors, errors
-    print('Ring refining cap passed: four refinings, button removed, drops still fund rank 3')
+    print('Ring refining cap passed: four refinings, button removed, drops still fund rank 3, spare cores buy Moonstone')
