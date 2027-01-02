@@ -209,7 +209,7 @@ function keeperMenu(){
     (loot?'<button class="gold" onclick="resume()">Gather loot</button>':'')+
       '<button onclick="finishKeeper(true)">North exit</button><button onclick="finishKeeper(false)">Grotto</button>':
     '<button class="gold" onclick="resume()">Fight</button><button onclick="finishKeeper(false)">Retreat</button>'
-  show(run.done?'Tunnel unlocked':d.name,body+'<div class="reward-actions">'+actions+'</div>'+
+  show(run.done?'Tunnel unlocked':d.name,body+fieldNotes()+'<div class="reward-actions">'+actions+'</div>'+
     '<div class="reward-actions secondary"><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button><button onclick="sound.open()">Sound</button><button onclick="saveBook.leave()">Title screen</button></div>','')
 }
 function finishKeeper(north){

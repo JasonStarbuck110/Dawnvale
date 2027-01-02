@@ -260,8 +260,8 @@ function drawFoe(o,now){
   if(since>=0&&since<240){const k=Math.sin(since/240*Math.PI);a.lean+=4*k;a.sx*=1+.1*k}
   if(o.kind==='treant')a.lean=(a.lean||0)+Math.sin(now/900+seed)*1.5
   groundShadow(x,y,h*.44*(1-Math.min(.4,a.lift/90)))
-  if(now<o.hit||o.dot)glow(x,y-25,54,o.dot?(o.dot.poison?'#a728eb82':'#ff6736ba'):'#ffe4a2dc')
-  const hitShake=now<o.hit?(Math.round(now/40)%2?1:-1)*1.6:0
+  if(!comfort.dim&&(now<o.hit||o.dot))glow(x,y-25,54,o.dot?(o.dot.poison?'#a728eb82':'#ff6736ba'):'#ffe4a2dc')
+  const hitShake=!comfort.motion.matches&&now<o.hit?(Math.round(now/40)%2?1:-1)*1.6:0
   drawFoePose(img,x+hitShake,y,h,x>p.x,a)
   const top=y-h*a.sy-a.lift
   FX.status(o,x,top-4,h*.8,y-a.lift-h*.5,tileUnit,now)

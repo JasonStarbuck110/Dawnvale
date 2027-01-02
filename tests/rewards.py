@@ -37,17 +37,18 @@ with sync_playwright() as pw:
         const box=b=>b.getBoundingClientRect()
         for(const row of rows){
           const a=[...row.children].map(box)
-          const stacked=a.length===3
+          const stacked=a.length===3&&row.firstElementChild.classList.contains('gold')
           if(stacked)check(a[0].bottom<a[1].top&&a[0].width>a[1].width,'primary row')
-          for(let i=stacked?2:1;i<a.length;i++){
+          for(let i=stacked?2:1;i<a.length;i+=2){
             check(a[i].top===a[i-1].top&&a[i].left>=a[i-1].right+10,'wrapping or overlap')
+            if(i>=3)check(a[i-1].top>=a[i-3].bottom+10,'secondary rows overlap')
           }
         }
         if(rows.length>1)check(box(rows[0]).bottom<box(rows[1]).top,'secondary row')
         for(const text of panel.querySelectorAll('p,small'))
           check(box(text).bottom<=box(rows[0]).top,'text next to controls')
       }
-      layout('Fight|Retreat|Sound|Title screen')
+      layout('Fight|Retreat|Saves|Display|Sound|Title screen')
     }""")
     page.get_by_role('button', name='Fight', exact=True).press('Enter')
     assert js('overlay.hidden')
@@ -64,11 +65,11 @@ with sync_playwright() as pw:
             if len(sys.argv)>1 and width in [1534, 1102, 320, 390, 568]:
                 page.screenshot(path=Path(sys.argv[1])/f'{name}-{width}.png')
 
-    check_viewports('Gather loot|North exit|Grotto|Sound|Title screen', 'keeper')
+    check_viewports('Gather loot|North exit|Grotto|Saves|Display|Sound|Title screen', 'keeper')
     page.get_by_role('button', name='Gather loot').tap()
     assert js('overlay.hidden')
     js('groundLoot().length=0;keeperMenu()')
-    check_viewports('North exit|Grotto|Sound|Title screen', 'empty')
+    check_viewports('North exit|Grotto|Saves|Display|Sound|Title screen', 'empty')
     page.get_by_role('button', name='North exit').tap()
     assert js('!delve&&dist(p,tunnelEnd(grottos[0]))<1')
     js("""()=>{

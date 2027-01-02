@@ -3251,10 +3251,10 @@ function update(now,dt){
   if(!overlay.hidden)return
   const peaceful=i>=0||nearestGate()||campNear(p,260)>=0
   for(let e of enemies){
-    if(e.h<=0){if(e.miniboss==null&&now>e.dead){e.h=e.max;e.x=e.X;e.y=e.Y;e.stun=e.slow=0}continue}
+    if(e.h<=0){if(e.miniboss==null&&now>e.dead){e.h=e.max;e.x=e.X;e.y=e.Y;e.stun=e.slow=e.shock=e.vuln=0}continue}
     if(e.dot||e.stun||e.slow)tickStatus(e,dt,now)
     if(!e.h||recoilStep(e,dt)||e.stun>0)continue
-    if(Math.abs(e.x-p.x)>750||Math.abs(e.y-p.y)>750){e.x=e.X;e.y=e.Y;e.nav=null;continue}
+    if(Math.abs(e.x-p.x)>750||Math.abs(e.y-p.y)>750){e.warn=null;e.x=e.X;e.y=e.Y;e.nav=null;continue}
     let r=dist(p,e)
     const leash=Math.hypot(e.x-e.X,e.y-e.Y)
     if(e.family!=null&&e.warn&&(r>=286||peaceful||leash>=425))e.warn=null
@@ -3592,6 +3592,17 @@ function drawScene(now){
   drawGates(now);drawCampSigns(now);caveLights(now);relief.sealsAt()
   anchor(p);weather(now,X,Y)
   almanac.sky(now)
+  // Preserve the danger edge through night tint, shadows and weather.
+  if(comfort.contrast&&items.some(o=>o.warn)){
+    // Keep outlines off the hero's face and body, leaving the feet visible.
+    ctx.save()
+    ctx.resetTransform();ctx.beginPath();ctx.rect(0,0,canvas.width,canvas.height)
+    anchor(p)
+    ctx.rect(p.x-8*tileUnit,p.y-23*tileUnit,16*tileUnit,20*tileUnit)
+    ctx.clip('evenodd')
+    for(const o of items)if(o.family!=null&&o.warn){anchor(o);wilds.draw(o,true)}
+    ctx.restore()
+  }
   neighborhood.greet(now)
   for(let o of showTown){
     let {x,y,npc:i}=o
@@ -3808,7 +3819,7 @@ function pause(){
   </fieldset>`
   const village=inside?-1:currentDistrict(p)
   const guide=village<0||village===3?'':'<p><button class="gold" onclick="townMap('+village+')">Town map</button></p>'
-  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>' +'<button onclick="almanac.open()">Calendar</button><button onclick="homestead.journal()">Life on the road</button><button onclick="wilds.guide()">Field guide</button><button onclick="heirlooms.open()">Artificer</button>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Save paused. Check other tabs or storage space. Export your hero from Saves.':'Progress saves automatically in this browser.')+'</small><p><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button><button onclick="sound.open()">Sound</button><button onclick="saveBook.leave()">Title screen</button></p>')
+  show('Dawnvale',fieldNotes()+'<div class="view-options">'+camera+gameCursor.controls()+'</div>' +'<button onclick="almanac.open()">Calendar</button><button onclick="homestead.journal()">Life on the road</button><button onclick="wilds.guide()">Field guide</button><button onclick="heirlooms.open()">Artificer</button>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Save paused. Check other tabs or storage space. Export your hero from Saves.':'Progress saves automatically in this browser.')+'</small><p><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button><button onclick="sound.open()">Sound</button><button onclick="saveBook.leave()">Title screen</button></p>')
 }
 function wallet(){
   return '<div class="wallet">'+pic('coin')+'<b>'+p.gold+' gold</b>　'+pic('potion')+p.pots+'/'+POTION_CAP+' potions</div>'
@@ -9310,11 +9321,7 @@ function drawDelve(now){
   drawBraziers(now)
   if(room.tag==='X')drawSpikeLane(ctx,room.traps,delve.clock)
   for(const fx of events)if(fx.type==='warning'&&fx.e.h>0){
-    ellipse(fx.x,fx.y,fx.r,fx.r,'#ff234662')
-    ctx.lineWidth=2;ctx.strokeStyle='#ff6a63'
-    ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,TAU);ctx.stroke()
-    ctx.strokeStyle='#ffe8b2';ctx.lineWidth=1
-    ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r*fx.t/fx.max,0,TAU);ctx.stroke()
+    dangerZones.paint(dangerZones.circle(fx,fx.r),1-fx.t/fx.max,'#ff2346')
   }
   if(aim&&!aim.foe&&aim.path.length){
     const end=aim.path.at(-1)
@@ -11300,23 +11307,26 @@ update=function(now,dt){
   if(!p||delve||inside||!overlay.hidden)return;
   for(const e of enemies){
     if(e.miniboss==null||e.h<=0)continue;
-    if(e.warning&&now>=e.warning.until){
-      if(dist(e.warning,p)<88&&dist(e,p)<500&&terrainClear(e,p)){
+    // Menus and hidden tabs must not consume the time left to dodge.
+    e.castWait=Math.max(0,(e.castWait||0)-dt)
+    if(e.warning&&dist(e,p)>=500)e.warning=null
+    if(e.warning)e.warning.remaining-=dt
+    if(e.warning?.remaining<=0){
+      if(dangerZones.contains(e.warning,p)&&terrainClear(e,p)){
         p.hp=Math.max(0,p.hp-hurtAmount(18+e.level*2.8,attackElement(e)));hurt=now+210;
         if(!p.hp){e.warning=null;return beginDefeat(now)}
       }
       e.warning=null;
     }
-    if(!e.warning&&now>=(e.castNext||0)&&dist(e,p)<345&&terrainClear(e,p)&&nearbyTown()<0&&!nearestGate()&&campNear(p,260)<0){
-      e.warning={x:p.x,y:p.y,until:now+1100};e.castNext=now+5200;note(e.name+' · Dodge the marked ground!');
+    if(!e.warning&&!e.castWait&&!(e.stun>0)&&dist(e,p)<345&&terrainClear(e,p)&&nearbyTown()<0&&!nearestGate()&&campNear(p,260)<0){
+      e.warning={...dangerZones.circle(p,88),remaining:1.1};e.castWait=5.2;note(e.name+' · Dodge the marked ground!');
     }
   }
 };
 drawGates=function(now){expeditionDrawGates(now);
   for(const e of enemies){if(e.miniboss==null||e.h<=0||!e.warning||dist(p,e.warning)>750)continue;
-    const w=e.warning;anchor(w);ellipse(w.x,w.y,88,88,'#ff284970');ctx.lineWidth=3;ctx.strokeStyle='#ff9d9a';
-    ctx.beginPath();ctx.ellipse(w.x,w.y,88,88,0,0,TAU);ctx.stroke();
-    const remaining=clamp((w.until-now)/1100,0,1);ctx.strokeStyle='#fff0bc';ctx.beginPath();ctx.ellipse(w.x,w.y,Math.max(1,88*remaining),Math.max(1,88*remaining),0,0,TAU);ctx.stroke();
+    const w=e.warning;anchor(w)
+    dangerZones.paint(w,1-w.remaining/1.1,'#ff2849',tileUnit)
   }
 };
 
@@ -11341,7 +11351,30 @@ function stopAttack(){
   hit.classList.remove('held')
   stopTargetAttack()
 }
+// Browsers can omit click for the second finger while the stick is held.
+// Cast on a matching touch release. Leave mouse and keyboard clicks intact.
+const slotTouches=new Map()
+$('hotbar').addEventListener('touchstart',event=>{
+  if(hud.inert)return
+  const slot=event.target.closest('.hot-slot')
+  if(!slot)return
+  for(const touch of event.changedTouches)slotTouches.set(touch.identifier,slot.id)
+},{passive:true})
+function releaseSlot(event){
+  for(const touch of event.changedTouches){
+    const id=slotTouches.get(touch.identifier)
+    if(!id)continue
+    slotTouches.delete(touch.identifier)
+    if(event.type==='touchcancel')continue
+    if(event.cancelable)event.preventDefault()
+    if(!hud.inert&&document.elementFromPoint(touch.clientX,touch.clientY)?.closest('.hot-slot')?.id===id)
+      useHotSlot(Number(id.slice(3)))
+  }
+}
+window.addEventListener('touchend',releaseSlot,{capture:true,passive:false})
+window.addEventListener('touchcancel',releaseSlot,true)
 function resetTouch(keepStick=false){
+  slotTouches.clear()
   if(delve)delve.aim=null
   if(inside)inside.target=null
   if(!keepStick)stopStick()
@@ -11349,7 +11382,7 @@ function resetTouch(keepStick=false){
   for(let k in keys)keys[k]=0
 }
 stick.onpointerdown=e=>{
-  if(joystick!==null||e.button!==0)return
+  if(joystick!==null||e.button!==0||hud.inert)return
   e.preventDefault()
   // Keep the neutral point fixed until this finger lifts, even if browser
   // chrome moves the HUD. Only the on-screen knob has a travel limit.
@@ -11415,6 +11448,9 @@ window.onkeydown=e=>{
   if(k==='escape'){if(!e.repeat){overlay.hidden?pause():resume()}return}
   if(!overlay.hidden)return
   if(k===' ')e.preventDefault()
+  // A key that was already down when a menu opened can keep repeating
+  // after resume. Only a fresh press can re-arm a released control.
+  if(e.repeat&&!keys[k])return
   keys[k]=1
   if(!e.repeat){
     if(/^[1-5]$/.test(k)){e.preventDefault();useHotSlot(Number(k)-1);return}

@@ -18,3 +18,18 @@ body.still :is(#hud,#panel,#cover) *{animation:none!important;transition:none!im
   #cover .save-tools button{font-size:15px}
 }
 #panel details summary{line-height:1.4;color:#ffdf92;padding:12px;cursor:pointer;background:#141c30}
+#panel .foe-notes{margin:10px 0;color:#f6f2e7;text-align:left;line-height:1.4;font-size:16px;overflow-wrap:anywhere}
+#panel .foe-notes summary{min-height:44px;text-align:center;border:1px solid #a48a6b}
+.foe-notes article{margin:8px 0;padding:12px;background:#171a32;border:2px solid #565371}
+.foe-notes header{display:flex;align-items:center;gap:12px;color:#c6dbe8;margin-bottom:8px}
+.foe-notes header img{width:48px;height:48px;object-fit:contain;image-rendering:pixelated;flex:none}
+.foe-notes header b{color:#ffdf92;font:20px var(--pixel)}
+.foe-notes .weak{color:#a1ffce}
+.foe-notes .resist{color:#ffb8b2}
+.foe-notes .loadout{margin-top:6px;border-top:1px solid #565371;padding-top:6px;color:#bce4ff}
+.foe-notes .timers,.foe-notes .tell{margin-top:8px;color:#ffe4a2}
+.foe-notes .tactic br:first-child{display:none}
+.foe-notes .tactic{margin-top:8px}
+.foe-notes .note-key{color:#c6dbe8;margin:10px 0}
+body.readable #panel .foe-notes,body.readable #panel .foe-notes header b{font-family:system-ui,sans-serif}
+body.contrast .foe-notes article{background:#090e1d;border-color:#ffe9af}

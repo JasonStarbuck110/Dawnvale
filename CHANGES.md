@@ -1,3 +1,9 @@
+# Reading a fight
+
+- Pause and open **Enemy strengths and effects** for nearby enemies, dungeon rooms and grotto keepers. Check incoming damage types, your ward, a matching hotbar skill and the time left to dodge.
+- Added outlined attack zones and clearer nighttime warnings with High contrast. Field hit effects respect reduced flashes and motion.
+- Fixed casting while steering, repeated keys after a menu, guardian warnings expiring during pause and effects carrying over to a respawned enemy.
+
 # Little things on the road
 
 - Eight towns now have illustrated treasure trails. Look for a torn satchel by Briarbrook’s east road or follow the blue floats around Mossport’s shore. Tap a clue or use **Examine** to start a page under **Calendar → Field notes**.

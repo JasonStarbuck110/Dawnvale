@@ -7,30 +7,44 @@ const dangerZones=(()=>{
     const dx=z.u-z.x,dy=z.v-z.y,t=clamp(((o.x-z.x)*dx+(o.y-z.y)*dy)/(dx*dx+dy*dy||1),0,1)
     return Math.hypot(o.x-z.x-t*dx,o.y-z.y-t*dy)<=z.r
   }
-  function paint(z,t,col,scale=1){
+  function paint(z,t,col,scale=1,outlineOnly=false){
+    const high=comfort.contrast,progress=clamp(t,0,1)
     ctx.save()
-    ctx.lineWidth=scale*1.5;ctx.lineCap='round'
-    function path(k){
-      ctx.beginPath()
-      if(z.u!=null){
-        ctx.moveTo(z.x,z.y);ctx.lineTo(z.u,z.v)
-        ctx.lineWidth=2*z.r*k
-      }else{
-        ctx.arc(z.x,z.y,z.inner+(z.r-z.inner)*k,0,Math.PI*2)
-        if(z.inner){ctx.moveTo(z.x+z.inner,z.y);ctx.arc(z.x,z.y,z.inner,0,Math.PI*2,true)}
+    ctx.lineCap='round'
+    const stroke=(color,width)=>{
+      ctx.strokeStyle=color;ctx.lineWidth=width*scale;ctx.stroke()
+    }
+    // Keep the actual danger boundary fixed. The thin inner stroke shows
+    // time to impact even when the ground matches the attack color.
+    ctx.beginPath()
+    if(z.u!=null){
+      const angle=Math.atan2(z.v-z.y,z.u-z.x)
+      ctx.arc(z.x,z.y,z.r,angle+Math.PI/2,angle+Math.PI*1.5)
+      ctx.arc(z.u,z.v,z.r,angle-Math.PI/2,angle+Math.PI/2)
+      ctx.closePath()
+    }else{
+      ctx.arc(z.x,z.y,z.r,0,Math.PI*2)
+      if(z.inner){
+        ctx.moveTo(z.x+z.inner,z.y)
+        ctx.arc(z.x,z.y,z.inner,0,Math.PI*2,true)
       }
     }
-    path(1);ctx.strokeStyle='#ff505f';ctx.fillStyle=col;ctx.globalAlpha=.38
-    if(z.u!=null){ctx.strokeStyle=col;ctx.stroke()}
-    else{ctx.fill();ctx.globalAlpha=.95;ctx.stroke()}
-    path(clamp(t,.01,1));ctx.strokeStyle='#fff7c8';ctx.globalAlpha=.85
-    if(z.u!=null){
-      ctx.lineWidth=scale*2;ctx.stroke()
-      ctx.beginPath();ctx.moveTo(z.x,z.y)
-      ctx.lineTo(z.x+(z.u-z.x)*t,z.y+(z.v-z.y)*t)
-      ctx.lineWidth=scale*4;ctx.strokeStyle='#ff5a46'
+    if(!outlineOnly){
+      ctx.globalAlpha=high?.55:.38;ctx.fillStyle=col;ctx.fill()
     }
-    ctx.stroke();ctx.restore()
+    ctx.globalAlpha=high?1:.88
+    stroke('#32142e',high?3:2)
+    stroke(high?'#fffa92':'#ff8170',high?1.6:.92)
+    ctx.beginPath()
+    if(z.u!=null){
+      ctx.moveTo(z.x,z.y)
+      ctx.lineTo(z.x+(z.u-z.x)*progress,z.y+(z.v-z.y)*progress)
+    }else{
+      ctx.arc(z.x,z.y,z.inner+(z.r-z.inner)*progress,0,Math.PI*2)
+    }
+    stroke('#401835',high?3:2)
+    stroke('#fffbd8',high?1.5:1)
+    ctx.restore()
   }
   return {lane,circle,contains,paint}
 })()
@@ -41,7 +55,16 @@ const wilds=(()=>{
   const materials=['Wake fin','Fired scale','Hooked burr','Split flint','Charged quill','Mirror dust','Cold wick']
   const names=[['Reed skater','Undertow skater'],['Coal newt','Kilnback'],['Burrling','Bramble shepherd'],['Flint ram','Fault ram'],['Spark kite','Forktail'],['Mirror moth','Dawnwing'],['Wick thief','Hollow wick']]
   const habitats=['Mossport','Emberleaf','Sunmill','Crystal Mine','Skyfall Spire','Rosehaven','Whisper Crypt']
-  const advice=['Sidestep the wake. Watch for a return rush.','Leave the hot track and avoid the vent.','Interrupt the seeds or move before they take root.','Step aside and strike after the charge.','Avoid both marks and the lightning between them.','Get behind the fan before it turns.','Leave the shadow pool and watch the second wick.']
+  const responses=[
+    ['Step sideways out of the wake.','Step across the wake, then dodge the return rush.'],
+    ['Move off the burning line.','Leave the line and the vent around the newt.'],
+    ['Step out of the seed circle before it roots you.','Move clear of both seed circles or stun the shepherd.'],
+    ['Sidestep the charge, then strike.','Avoid the charge and the crossing ridge.'],
+    ['Move outside both lightning circles.','Move outside both circles and the line between them.'],
+    ['Move behind the fan of rays.','Get behind the fan, then move again when it turns.'],
+    ['Leave the shadow pool before the wick jumps.','Leave the first shadow and watch where the second lands.']
+  ]
+  const advice=e=>responses[e.family][e.elite&&!e.warn?.second?1:0]
   const cache=[]
   function sprite(e){
     const i=e.family,k=2*i+Number(e.elite)
@@ -120,13 +143,16 @@ const wilds=(()=>{
     if(e.elite&&!w.second&&[0,5,6].includes(i))e.warn={zones:aim(e),time:0,delay:.77,second:true}
     else{e.warn=null;e.next=now+1300;e.vuln=1}
   }
-  function draw(e){if(e.warn)for(const z of e.warn.zones)paint(z,e.warn.time/e.warn.delay,colors[e.family],tileUnit)}
+  function draw(e,outlineOnly=false){
+    if(!e.warn)return
+    for(const z of e.warn.zones)paint(z,e.warn.time/e.warn.delay,colors[e.family],tileUnit,outlineOnly)
+  }
   function guide(){
     const rows=names.map(([a,b],i)=>{
       const seen=n=>(p.sightings||0)&(1<<(i*2+n))
-      return '<article>'+spriteTag(sprite({family:i,elite:!!seen(1)}))+'<b>'+a+' · '+habitats[i]+'</b><small>'+elementName(elements[i])+' · '+materials[i]+' × '+(p.essence?.[i]||0)+'<br>'+(seen(0)||seen(1)?advice[i]+' Weak to '+affinity.table[elements[i]].weak+'.':'Look for tracks outside the settlement or entrance.')+'<br>Rare · '+(seen(1)?b:'Unknown')+'</small></article>'
+      return '<article>'+spriteTag(sprite({family:i,elite:!!seen(1)}))+'<b>'+a+' · '+habitats[i]+'</b><small>'+elementName(elements[i])+' · '+materials[i]+' × '+(p.essence?.[i]||0)+'<br>'+(seen(0)||seen(1)?responses[i][0]+' Weak to '+elementName(affinity.table[elements[i]].weak)+' · Resists '+elementName(elements[i])+'.':'Look for tracks outside the settlement or entrance.')+'<br>Rare · '+(seen(1)?b+'<br>'+responses[i][1]:'Unknown')+'</small></article>'
     }).join('')
     show('Field guide','<button onclick="heirlooms.open()">Artificer</button><button onclick="resume()">Done</button><div class="journey">'+rows+'</div>')
   }
-  return {spawn,sprite,tick,draw,colors,elements,materials,habitats,guide}
+  return {spawn,sprite,tick,draw,colors,elements,materials,habitats,guide,advice}
 })()

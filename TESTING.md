@@ -1,3 +1,7 @@
+# Combat and controls
+
+Run `python3 tools/build.py`, then `python3 tests/combat_notes.py`, `python3 tests/stick.py` and `python3 tests/rewards.py`. See the [coverage and screenshots](docs/combat-readability/README.md).
+
 # After Nightspire
 
 Build with `python3 tools/build.py` and run `python3 tests/after_nightspire.py`. An optional output directory saves the journal and gate captures. Use `python3 tests/castle_rematch.py` for all three rematch saves. Its optional argument is an MP4 file path. See [postgame coverage](docs/after-nightspire.md#verification).

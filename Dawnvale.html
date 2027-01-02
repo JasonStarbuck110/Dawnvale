@@ -1357,6 +1357,21 @@ body.still :is(#hud,#panel,#cover) *{animation:none!important;transition:none!im
   #cover .save-tools button{font-size:15px}
 }
 #panel details summary{line-height:1.4;color:#ffdf92;padding:12px;cursor:pointer;background:#141c30}
+#panel .foe-notes{margin:10px 0;color:#f6f2e7;text-align:left;line-height:1.4;font-size:16px;overflow-wrap:anywhere}
+#panel .foe-notes summary{min-height:44px;text-align:center;border:1px solid #a48a6b}
+.foe-notes article{margin:8px 0;padding:12px;background:#171a32;border:2px solid #565371}
+.foe-notes header{display:flex;align-items:center;gap:12px;color:#c6dbe8;margin-bottom:8px}
+.foe-notes header img{width:48px;height:48px;object-fit:contain;image-rendering:pixelated;flex:none}
+.foe-notes header b{color:#ffdf92;font:20px var(--pixel)}
+.foe-notes .weak{color:#a1ffce}
+.foe-notes .resist{color:#ffb8b2}
+.foe-notes .loadout{margin-top:6px;border-top:1px solid #565371;padding-top:6px;color:#bce4ff}
+.foe-notes .timers,.foe-notes .tell{margin-top:8px;color:#ffe4a2}
+.foe-notes .tactic br:first-child{display:none}
+.foe-notes .tactic{margin-top:8px}
+.foe-notes .note-key{color:#c6dbe8;margin:10px 0}
+body.readable #panel .foe-notes,body.readable #panel .foe-notes header b{font-family:system-ui,sans-serif}
+body.contrast .foe-notes article{background:#090e1d;border-color:#ffe9af}
 #titleScene{pointer-events:none;image-rendering:pixelated}
 #playMusic{position:absolute;left:var(--l);top:var(--t);display:flex;align-items:center;gap:8px;height:46px;padding:6px 12px;font-size:18px}
 #playMusic svg{width:21px;height:21px;color:var(--gold);shape-rendering:crispEdges}
@@ -3468,10 +3483,10 @@ function update(now,dt){
   if(!overlay.hidden)return
   const peaceful=i>=0||nearestGate()||campNear(p,260)>=0
   for(let e of enemies){
-    if(e.h<=0){if(e.miniboss==null&&now>e.dead){e.h=e.max;e.x=e.X;e.y=e.Y;e.stun=e.slow=0}continue}
+    if(e.h<=0){if(e.miniboss==null&&now>e.dead){e.h=e.max;e.x=e.X;e.y=e.Y;e.stun=e.slow=e.shock=e.vuln=0}continue}
     if(e.dot||e.stun||e.slow||e.vuln||e.shock)tickStatus(e,dt,now)
     if(!e.h||recoilStep(e,dt)||e.stun>0)continue
-    if(Math.abs(e.x-p.x)>750||Math.abs(e.y-p.y)>750){e.x=e.X;e.y=e.Y;e.nav=null;continue}
+    if(Math.abs(e.x-p.x)>750||Math.abs(e.y-p.y)>750){e.warn=null;e.x=e.X;e.y=e.Y;e.nav=null;continue}
     let r=dist(p,e)
     const leash=Math.hypot(e.x-e.X,e.y-e.Y)
     if(e.family!=null&&e.warn&&(r>=286||peaceful||leash>=425))e.warn=null
@@ -3811,6 +3826,17 @@ function drawScene(now){
   drawGates(now);drawCampSigns(now);caveLights(now);relief.sealsAt()
   anchor(p);weather(now,X,Y)
   almanac.sky(now)
+  // Preserve the danger edge through night tint, shadows and weather.
+  if(comfort.contrast&&items.some(o=>o.warn)){
+    // Keep outlines off the hero's face and body, leaving the feet visible.
+    ctx.save()
+    ctx.resetTransform();ctx.beginPath();ctx.rect(0,0,canvas.width,canvas.height)
+    anchor(p)
+    ctx.rect(p.x-8*tileUnit,p.y-23*tileUnit,16*tileUnit,20*tileUnit)
+    ctx.clip('evenodd')
+    for(const o of items)if(o.family!=null&&o.warn){anchor(o);wilds.draw(o,true)}
+    ctx.restore()
+  }
   neighborhood.greet(now)
   for(let o of showTown){
     let {x,y,npc:i}=o
@@ -4027,7 +4053,7 @@ function pause(){
   </fieldset>`
   const village=inside?-1:currentDistrict(p)
   const guide=village<0||village===3?'':'<p><button class="gold" onclick="townMap('+village+')">Town map</button></p>'
-  show('Dawnvale','<div class="view-options">'+camera+gameCursor.controls()+'</div>' +'<button onclick="almanac.open()">Calendar</button><button onclick="homestead.journal()">Life on the road</button><button onclick="wilds.guide()">Field guide</button><button onclick="heirlooms.open()">Artificer</button>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Save paused. Check other tabs or storage space. Export your hero from Saves.':'Progress saves automatically in this browser.')+'</small><p><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button><button onclick="sound.open()">Sound</button><button onclick="saveBook.leave()">Title screen</button></p>')
+  show('Dawnvale',fieldNotes()+'<div class="view-options">'+camera+gameCursor.controls()+'</div>' +'<button onclick="almanac.open()">Calendar</button><button onclick="homestead.journal()">Life on the road</button><button onclick="wilds.guide()">Field guide</button><button onclick="heirlooms.open()">Artificer</button>'+guide+stories.menu()+'<p><button onclick="dungeonAtlas()">Dungeons</button><button onclick="inventory()">Inventory</button><button onclick="tutorialStart()">Tutorial</button></p>'+'<p>'+controls()+'</p><p>Use a wooden signpost for a town map. Tap a door or press E on the step to enter. Follow the gold arrow to your quest. Swim while you have breath or use Boat to cross. Hold toward a pit or off the front of a cliff to fall and lose HP. Tap routes use stairs.</p><small>'+(saveFailed?'Save paused. Check other tabs or storage space. Export your hero from Saves.':'Progress saves automatically in this browser.')+'</small><p><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button><button onclick="sound.open()">Sound</button><button onclick="saveBook.leave()">Title screen</button></p>')
 }
 function wallet(){
   return '<div class="wallet">'+pic('coin')+'<b>'+p.gold+' gold</b>　'+pic('potion')+p.pots+'/'+POTION_CAP+' potions</div>'
@@ -4152,7 +4178,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='f16201dec792881a'
+  const build='18425d57ad357fdf'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -9537,11 +9563,7 @@ function drawDelve(now){
   drawBraziers(now)
   if(room.tag==='X')drawSpikeLane(ctx,room.traps,delve.clock)
   for(const fx of events)if(fx.type==='warning'&&fx.e.h>0){
-    ellipse(fx.x,fx.y,fx.r,fx.r,'#ff234662')
-    ctx.lineWidth=2;ctx.strokeStyle='#ff6a63'
-    ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r,0,TAU);ctx.stroke()
-    ctx.strokeStyle='#ffe8b2';ctx.lineWidth=1
-    ctx.beginPath();ctx.arc(fx.x,fx.y,fx.r*fx.t/fx.max,0,TAU);ctx.stroke()
+    dangerZones.paint(dangerZones.circle(fx,fx.r),1-fx.t/fx.max,'#ff2346')
   }
   if(aim&&!aim.foe&&aim.path.length){
     const end=aim.path.at(-1)
@@ -11760,23 +11782,26 @@ update=function(now,dt){
   if(!p||delve||inside||!overlay.hidden)return;
   for(const e of enemies){
     if(e.miniboss==null||e.h<=0)continue;
-    if(e.warning&&now>=e.warning.until){
-      if(dist(e.warning,p)<88&&dist(e,p)<500&&terrainClear(e,p)){
+    // Menus and hidden tabs must not consume the time left to dodge.
+    e.castWait=Math.max(0,(e.castWait||0)-dt)
+    if(e.warning&&dist(e,p)>=500)e.warning=null
+    if(e.warning)e.warning.remaining-=dt
+    if(e.warning?.remaining<=0){
+      if(dangerZones.contains(e.warning,p)&&terrainClear(e,p)){
         p.hp=Math.max(0,p.hp-hurtAmount(18+e.level*2.8,attackElement(e)));hurt=now+210;
         if(!p.hp){e.warning=null;return beginDefeat(now)}
       }
       e.warning=null;
     }
-    if(!e.warning&&now>=(e.castNext||0)&&dist(e,p)<345&&terrainClear(e,p)&&nearbyTown()<0&&!nearestGate()&&campNear(p,260)<0){
-      e.warning={x:p.x,y:p.y,until:now+1100};e.castNext=now+5200;note(e.name+' · Dodge the marked ground!');
+    if(!e.warning&&!e.castWait&&!(e.stun>0)&&dist(e,p)<345&&terrainClear(e,p)&&nearbyTown()<0&&!nearestGate()&&campNear(p,260)<0){
+      e.warning={...dangerZones.circle(p,88),remaining:1.1};e.castWait=5.2;note(e.name+' · Dodge the marked ground!');
     }
   }
 };
 drawGates=function(now){expeditionDrawGates(now);
   for(const e of enemies){if(e.miniboss==null||e.h<=0||!e.warning||dist(p,e.warning)>750)continue;
-    const w=e.warning;anchor(w);ellipse(w.x,w.y,88,88,'#ff284970');ctx.lineWidth=3;ctx.strokeStyle='#ff9d9a';
-    ctx.beginPath();ctx.ellipse(w.x,w.y,88,88,0,0,TAU);ctx.stroke();
-    const remaining=clamp((w.until-now)/1100,0,1);ctx.strokeStyle='#fff0bc';ctx.beginPath();ctx.ellipse(w.x,w.y,Math.max(1,88*remaining),Math.max(1,88*remaining),0,0,TAU);ctx.stroke();
+    const w=e.warning;anchor(w)
+    dangerZones.paint(w,1-w.remaining/1.1,'#ff2849',tileUnit)
   }
 };
 
@@ -12061,26 +12086,63 @@ const comfort=(()=>{
     try{localStorage.setItem('dawnvale.display',bits)}catch{}
     apply();open();panel.querySelectorAll('.display')[i].focus()
   }
-  return {open,toggle,motion,get dim(){return !!(bits&8)||motion.matches},paint(t){
+  return {open,toggle,motion,get contrast(){return !!(bits&2)},get dim(){return !!(bits&8)||motion.matches},paint(t){
     if(bits&16&&t>=last&&t-last<32)return false
     last=t;return true
   }}
 })()
 
-// Pause freezes the combat clock. The notes use live timers and take no screen space during a fight.
+// These are snapshots of the paused encounter. Read the same rules as combat
+// without calling elementFactor, which would unlock matchup discoveries.
 function fieldNotes(){
-  const {room,d}=delve
-  const rows=living(room).map(e=>{
+  if(inside||delve?.run.done)return ''
+  const group=delve?living(delve.room):enemies.filter(e=>e.h>0&&dist(p,e)<410)
+  if(!group.length)return ''
+  const origin=delve?delve.run:p
+  group.sort((a,b)=>dist(origin,a)-dist(origin,b))
+  const skills=abilityList(),basic=basicElement()
+  const percent=m=>m===1?'':(m>1?' +':' −')+Math.round(Math.abs(m-1)*100)+'%'
+  const seconds=t=>Math.max(.1,t).toFixed(1)+'s'
+  function warningFor(e){
+    if(e.warning)return 'Ground strike · '+seconds(e.warning.remaining)+'<br>Leave the marked circle.'
+    if(e.warn)return (e.warn.second?'Follow-up':'Wind-up')+' · '+seconds(e.warn.delay-e.warn.time)+'<br>'+wilds.advice(e)
+    if(!delve)return ''
+    const {signature,lockOn,events}=delve
+    if(signature?.e===e)return trials.hint(delve)+' · '+seconds(signature.delay-signature.time)
+    if(e.role===3&&lockOn?.aimed)return trials.hint(delve)+' · '+seconds(1.1-lockOn.time)
+    const impact=events.reduce((next,fx)=>fx.e===e&&fx.type==='warning'&&fx.t>0?Math.min(next,fx.t):next,Infinity)
+    return Number.isFinite(impact)?'Ground strike · '+seconds(impact)+'<br>Leave the marked ground.':''
+  }
+  function card(e){
     const type=foeAffinity(e),rule=affinity.table[type]||affinity.table.neutral
+    const incoming=attackElement(e),boss=foeIsBoss(e)
+    const amount=element=>percent(affinity.multiplier(type,element,boss))
+    const name=delve?delve.d.foes[e.role]:e.name||({icegolem:'Ice golem',frostwolf:'Frost wolf',direwolf:'Dire wolf'})[e.kind]||elementName(e.kind)
+    const portrait=delve?spriteTag(foeSprite(delve.d,e.role)):e.family!=null? spriteTag(wilds.sprite(e)):pic(e.kind)
+    const match=!rule.weak?-1:p.hotbar.findIndex(key=>{
+      const a=skills[key]
+      return a?.open&&!['guard','heal','dodge','potion'].includes(a.type)&&affinity.normalize(a.el)===rule.weak
+    })
     const timers=[]
-    const add=(label,t)=>{if(t>0)timers.push(label+' '+t.toFixed(1)+'s')}
+    const add=(label,t)=>{if(t>0)timers.push(label+' '+seconds(t))}
     add('Stunned',e.stun);add('Slowed',e.slow);add('Shocked',e.shock);add('Exposed',e.vuln)
     if(e.dot)add(e.dot.poison?'Poison':'Burn',e.dot.wait+(e.dot.ticks-1)*.72)
-    return '<p><b>'+d.foes[e.role]+'</b> · '+elementName(type)+' · Deals '+elementName(attackElement(e)||'neutral')+
-      (rule.weak?'<br>▲ Weak to '+elementName(rule.weak)+' · ▼ Resists '+elementName(rule.resist):'')+
-      (timers.length?'<br>'+timers.join(' · '):'')+(e.role===3?trials.guide(delve):'')+'</p>'
-  })
-  return rows.length?'<details><summary>Enemy strengths and effects</summary>'+rows.join('')+'</details>':''
+    const effects=timers.length?'<div class="timers">'+timers.join(' · ')+'</div>':''
+    const tell=warningFor(e)
+    const warning=tell?'<div class="tell">'+tell+'</div>':''
+    const extra=delve&&e.role===3?trials.guide(delve):''
+    return '<article><header>'+portrait+'<div><b>'+name+'</b><br>'+elementName(type)+' · '+e.h+' / '+e.max+' HP</div></header>'+
+      (rule.weak?'<div class="weak">▲ Weak to '+elementName(rule.weak)+amount(rule.weak)+'</div>'+
+       '<div class="resist">▼ Resists '+elementName(rule.resist)+amount(rule.resist)+'</div>':'<div>No elemental weakness or resistance</div>')+
+      '<div>Deals '+elementName(incoming)+(wardFactor(incoming)!==1?' · Ward'+percent(wardFactor(incoming)):'')+'</div>'+
+      '<div class="loadout">Your basic · '+elementName(basic)+amount(basic)+
+      (match>=0?'<br>Slot '+(match+1)+' · '+skills[p.hotbar[match]].name+amount(rule.weak):'')+'</div>'+
+      effects+warning+(extra?'<div class="tactic">'+extra+'</div>':'')+'</article>'
+  }
+  const marked=group.some(e=>e.vuln>0||e.shock>0)
+  return '<details class="foe-notes"><summary>Enemy strengths and effects · '+group.length+'</summary>'+
+    group.map(card).join('')+'<div class="note-key">Percentages show elemental changes before defense.'+
+    (marked?' Shocked or Exposed adds 25% to skill hits. The two bonuses do not stack.':'')+'</div></details>'
 }
 
 // Optional activities use the same world clock and save slot as the hero.
@@ -14101,8 +14163,8 @@ function drawFoe(o,now){
   if(since>=0&&since<240){const k=Math.sin(since/240*Math.PI);a.lean+=4*k;a.sx*=1+.1*k}
   if(o.kind==='treant')a.lean=(a.lean||0)+Math.sin(now/900+seed)*1.5
   groundShadow(x,y,h*.44*(1-Math.min(.4,a.lift/90)))
-  if(now<o.hit||o.dot)glow(x,y-25,54,o.dot?(o.dot.poison?'#a728eb82':'#ff6736ba'):'#ffe4a2dc')
-  const hitShake=now<o.hit?(Math.round(now/40)%2?1:-1)*1.6:0
+  if(!comfort.dim&&(now<o.hit||o.dot))glow(x,y-25,54,o.dot?(o.dot.poison?'#a728eb82':'#ff6736ba'):'#ffe4a2dc')
+  const hitShake=!comfort.motion.matches&&now<o.hit?(Math.round(now/40)%2?1:-1)*1.6:0
   drawFoePose(img,x+hitShake,y,h,x>p.x,a)
   const top=y-h*a.sy-a.lift
   FX.status(o,x,top-4,h*.8,y-a.lift-h*.5,tileUnit,now)
@@ -16222,7 +16284,7 @@ function keeperMenu(){
     (loot?'<button class="gold" onclick="resume()">Gather loot</button>':'')+
       '<button onclick="finishKeeper(true)">North exit</button><button onclick="finishKeeper(false)">Grotto</button>':
     '<button class="gold" onclick="resume()">Fight</button><button onclick="finishKeeper(false)">Retreat</button>'
-  show(run.done?'Tunnel unlocked':d.name,body+'<div class="reward-actions">'+actions+'</div>'+
+  show(run.done?'Tunnel unlocked':d.name,body+fieldNotes()+'<div class="reward-actions">'+actions+'</div>'+
     '<div class="reward-actions secondary"><button onclick="saveBook.open()">Saves</button><button onclick="comfort.open()">Display</button><button onclick="sound.open()">Sound</button><button onclick="saveBook.leave()">Title screen</button></div>','')
 }
 function finishKeeper(north){
@@ -22034,30 +22096,44 @@ const dangerZones=(()=>{
     const dx=z.u-z.x,dy=z.v-z.y,t=clamp(((o.x-z.x)*dx+(o.y-z.y)*dy)/(dx*dx+dy*dy||1),0,1)
     return Math.hypot(o.x-z.x-t*dx,o.y-z.y-t*dy)<=z.r
   }
-  function paint(z,t,col,scale=1){
+  function paint(z,t,col,scale=1,outlineOnly=false){
+    const high=comfort.contrast,progress=clamp(t,0,1)
     ctx.save()
-    ctx.lineWidth=scale*1.5;ctx.lineCap='round'
-    function path(k){
-      ctx.beginPath()
-      if(z.u!=null){
-        ctx.moveTo(z.x,z.y);ctx.lineTo(z.u,z.v)
-        ctx.lineWidth=2*z.r*k
-      }else{
-        ctx.arc(z.x,z.y,z.inner+(z.r-z.inner)*k,0,Math.PI*2)
-        if(z.inner){ctx.moveTo(z.x+z.inner,z.y);ctx.arc(z.x,z.y,z.inner,0,Math.PI*2,true)}
+    ctx.lineCap='round'
+    const stroke=(color,width)=>{
+      ctx.strokeStyle=color;ctx.lineWidth=width*scale;ctx.stroke()
+    }
+    // Keep the actual danger boundary fixed. The thin inner stroke shows
+    // time to impact even when the ground matches the attack color.
+    ctx.beginPath()
+    if(z.u!=null){
+      const angle=Math.atan2(z.v-z.y,z.u-z.x)
+      ctx.arc(z.x,z.y,z.r,angle+Math.PI/2,angle+Math.PI*1.5)
+      ctx.arc(z.u,z.v,z.r,angle-Math.PI/2,angle+Math.PI/2)
+      ctx.closePath()
+    }else{
+      ctx.arc(z.x,z.y,z.r,0,Math.PI*2)
+      if(z.inner){
+        ctx.moveTo(z.x+z.inner,z.y)
+        ctx.arc(z.x,z.y,z.inner,0,Math.PI*2,true)
       }
     }
-    path(1);ctx.strokeStyle='#ff505f';ctx.fillStyle=col;ctx.globalAlpha=.38
-    if(z.u!=null){ctx.strokeStyle=col;ctx.stroke()}
-    else{ctx.fill();ctx.globalAlpha=.95;ctx.stroke()}
-    path(clamp(t,.01,1));ctx.strokeStyle='#fff7c8';ctx.globalAlpha=.85
-    if(z.u!=null){
-      ctx.lineWidth=scale*2;ctx.stroke()
-      ctx.beginPath();ctx.moveTo(z.x,z.y)
-      ctx.lineTo(z.x+(z.u-z.x)*t,z.y+(z.v-z.y)*t)
-      ctx.lineWidth=scale*4;ctx.strokeStyle='#ff5a46'
+    if(!outlineOnly){
+      ctx.globalAlpha=high?.55:.38;ctx.fillStyle=col;ctx.fill()
     }
-    ctx.stroke();ctx.restore()
+    ctx.globalAlpha=high?1:.88
+    stroke('#32142e',high?3:2)
+    stroke(high?'#fffa92':'#ff8170',high?1.6:.92)
+    ctx.beginPath()
+    if(z.u!=null){
+      ctx.moveTo(z.x,z.y)
+      ctx.lineTo(z.x+(z.u-z.x)*progress,z.y+(z.v-z.y)*progress)
+    }else{
+      ctx.arc(z.x,z.y,z.inner+(z.r-z.inner)*progress,0,Math.PI*2)
+    }
+    stroke('#401835',high?3:2)
+    stroke('#fffbd8',high?1.5:1)
+    ctx.restore()
   }
   return {lane,circle,contains,paint}
 })()
@@ -22068,7 +22144,16 @@ const wilds=(()=>{
   const materials=['Wake fin','Fired scale','Hooked burr','Split flint','Charged quill','Mirror dust','Cold wick']
   const names=[['Reed skater','Undertow skater'],['Coal newt','Kilnback'],['Burrling','Bramble shepherd'],['Flint ram','Fault ram'],['Spark kite','Forktail'],['Mirror moth','Dawnwing'],['Wick thief','Hollow wick']]
   const habitats=['Mossport','Emberleaf','Sunmill','Crystal Mine','Skyfall Spire','Rosehaven','Whisper Crypt']
-  const advice=['Sidestep the wake. Watch for a return rush.','Leave the hot track and avoid the vent.','Interrupt the seeds or move before they take root.','Step aside and strike after the charge.','Avoid both marks and the lightning between them.','Get behind the fan before it turns.','Leave the shadow pool and watch the second wick.']
+  const responses=[
+    ['Step sideways out of the wake.','Step across the wake, then dodge the return rush.'],
+    ['Move off the burning line.','Leave the line and the vent around the newt.'],
+    ['Step out of the seed circle before it roots you.','Move clear of both seed circles or stun the shepherd.'],
+    ['Sidestep the charge, then strike.','Avoid the charge and the crossing ridge.'],
+    ['Move outside both lightning circles.','Move outside both circles and the line between them.'],
+    ['Move behind the fan of rays.','Get behind the fan, then move again when it turns.'],
+    ['Leave the shadow pool before the wick jumps.','Leave the first shadow and watch where the second lands.']
+  ]
+  const advice=e=>responses[e.family][e.elite&&!e.warn?.second?1:0]
   const cache=[]
   function sprite(e){
     const i=e.family,k=2*i+Number(e.elite)
@@ -22147,15 +22232,18 @@ const wilds=(()=>{
     if(e.elite&&!w.second&&[0,5,6].includes(i))e.warn={zones:aim(e),time:0,delay:.77,second:true}
     else{e.warn=null;e.next=now+1300;e.vuln=1}
   }
-  function draw(e){if(e.warn)for(const z of e.warn.zones)paint(z,e.warn.time/e.warn.delay,colors[e.family],tileUnit)}
+  function draw(e,outlineOnly=false){
+    if(!e.warn)return
+    for(const z of e.warn.zones)paint(z,e.warn.time/e.warn.delay,colors[e.family],tileUnit,outlineOnly)
+  }
   function guide(){
     const rows=names.map(([a,b],i)=>{
       const seen=n=>(p.sightings||0)&(1<<(i*2+n))
-      return '<article>'+spriteTag(sprite({family:i,elite:!!seen(1)}))+'<b>'+a+' · '+habitats[i]+'</b><small>'+elementName(elements[i])+' · '+materials[i]+' × '+(p.essence?.[i]||0)+'<br>'+(seen(0)||seen(1)?advice[i]+' Weak to '+affinity.table[elements[i]].weak+'.':'Look for tracks outside the settlement or entrance.')+'<br>Rare · '+(seen(1)?b:'Unknown')+'</small></article>'
+      return '<article>'+spriteTag(sprite({family:i,elite:!!seen(1)}))+'<b>'+a+' · '+habitats[i]+'</b><small>'+elementName(elements[i])+' · '+materials[i]+' × '+(p.essence?.[i]||0)+'<br>'+(seen(0)||seen(1)?responses[i][0]+' Weak to '+elementName(affinity.table[elements[i]].weak)+' · Resists '+elementName(elements[i])+'.':'Look for tracks outside the settlement or entrance.')+'<br>Rare · '+(seen(1)?b+'<br>'+responses[i][1]:'Unknown')+'</small></article>'
     }).join('')
     show('Field guide','<button onclick="heirlooms.open()">Artificer</button><button onclick="resume()">Done</button><div class="journey">'+rows+'</div>')
   }
-  return {spawn,sprite,tick,draw,colors,elements,materials,habitats,guide}
+  return {spawn,sprite,tick,draw,colors,elements,materials,habitats,guide,advice}
 })()
 
 // Numeric indexes are for transient UI only. Saves and floor loot use stable item ids.
@@ -24572,7 +24660,30 @@ function stopAttack(){
   hit.classList.remove('held')
   stopTargetAttack()
 }
+// Browsers can omit click for the second finger while the stick is held.
+// Cast on a matching touch release. Leave mouse and keyboard clicks intact.
+const slotTouches=new Map()
+$('hotbar').addEventListener('touchstart',event=>{
+  if(hud.inert)return
+  const slot=event.target.closest('.hot-slot')
+  if(!slot)return
+  for(const touch of event.changedTouches)slotTouches.set(touch.identifier,slot.id)
+},{passive:true})
+function releaseSlot(event){
+  for(const touch of event.changedTouches){
+    const id=slotTouches.get(touch.identifier)
+    if(!id)continue
+    slotTouches.delete(touch.identifier)
+    if(event.type==='touchcancel')continue
+    if(event.cancelable)event.preventDefault()
+    if(!hud.inert&&document.elementFromPoint(touch.clientX,touch.clientY)?.closest('.hot-slot')?.id===id)
+      useHotSlot(Number(id.slice(3)))
+  }
+}
+window.addEventListener('touchend',releaseSlot,{capture:true,passive:false})
+window.addEventListener('touchcancel',releaseSlot,true)
 function resetTouch(keepStick=false){
+  slotTouches.clear()
   if(delve)delve.aim=null
   if(inside)inside.target=null
   if(!keepStick)stopStick()
@@ -24580,7 +24691,7 @@ function resetTouch(keepStick=false){
   for(let k in keys)keys[k]=0
 }
 stick.onpointerdown=e=>{
-  if(joystick!==null||e.button!==0)return
+  if(joystick!==null||e.button!==0||hud.inert)return
   e.preventDefault()
   // Keep the neutral point fixed until this finger lifts, even if browser
   // chrome moves the HUD. Only the on-screen knob has a travel limit.
@@ -24646,6 +24757,9 @@ window.onkeydown=e=>{
   if(k==='escape'){if(!e.repeat){overlay.hidden?pause():resume()}return}
   if(!overlay.hidden)return
   if(k===' ')e.preventDefault()
+  // A key that was already down when a menu opened can keep repeating
+  // after resume. Only a fresh press can re-arm a released control.
+  if(e.repeat&&!keys[k])return
   keys[k]=1
   if(!e.repeat){
     if(/^[1-5]$/.test(k)){e.preventDefault();useHotSlot(Number(k)-1);return}

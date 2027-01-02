@@ -275,24 +275,61 @@ const comfort=(()=>{
     try{localStorage.setItem('dawnvale.display',bits)}catch{}
     apply();open();panel.querySelectorAll('.display')[i].focus()
   }
-  return {open,toggle,motion,get dim(){return !!(bits&8)||motion.matches},paint(t){
+  return {open,toggle,motion,get contrast(){return !!(bits&2)},get dim(){return !!(bits&8)||motion.matches},paint(t){
     if(bits&16&&t>=last&&t-last<32)return false
     last=t;return true
   }}
 })()
 
-// Pause freezes the combat clock. The notes use live timers and take no screen space during a fight.
+// These are snapshots of the paused encounter. Read the same rules as combat
+// without calling elementFactor, which would unlock matchup discoveries.
 function fieldNotes(){
-  const {room,d}=delve
-  const rows=living(room).map(e=>{
+  if(inside||delve?.run.done)return ''
+  const group=delve?living(delve.room):enemies.filter(e=>e.h>0&&dist(p,e)<410)
+  if(!group.length)return ''
+  const origin=delve?delve.run:p
+  group.sort((a,b)=>dist(origin,a)-dist(origin,b))
+  const skills=abilityList(),basic=basicElement()
+  const percent=m=>m===1?'':(m>1?' +':' −')+Math.round(Math.abs(m-1)*100)+'%'
+  const seconds=t=>Math.max(.1,t).toFixed(1)+'s'
+  function warningFor(e){
+    if(e.warning)return 'Ground strike · '+seconds(e.warning.remaining)+'<br>Leave the marked circle.'
+    if(e.warn)return (e.warn.second?'Follow-up':'Wind-up')+' · '+seconds(e.warn.delay-e.warn.time)+'<br>'+wilds.advice(e)
+    if(!delve)return ''
+    const {signature,lockOn,events}=delve
+    if(signature?.e===e)return trials.hint(delve)+' · '+seconds(signature.delay-signature.time)
+    if(e.role===3&&lockOn?.aimed)return trials.hint(delve)+' · '+seconds(1.1-lockOn.time)
+    const impact=events.reduce((next,fx)=>fx.e===e&&fx.type==='warning'&&fx.t>0?Math.min(next,fx.t):next,Infinity)
+    return Number.isFinite(impact)?'Ground strike · '+seconds(impact)+'<br>Leave the marked ground.':''
+  }
+  function card(e){
     const type=foeAffinity(e),rule=affinity.table[type]||affinity.table.neutral
+    const incoming=attackElement(e),boss=foeIsBoss(e)
+    const amount=element=>percent(affinity.multiplier(type,element,boss))
+    const name=delve?delve.d.foes[e.role]:e.name||({icegolem:'Ice golem',frostwolf:'Frost wolf',direwolf:'Dire wolf'})[e.kind]||elementName(e.kind)
+    const portrait=delve?spriteTag(foeSprite(delve.d,e.role)):e.family!=null? spriteTag(wilds.sprite(e)):pic(e.kind)
+    const match=!rule.weak?-1:p.hotbar.findIndex(key=>{
+      const a=skills[key]
+      return a?.open&&!['guard','heal','dodge','potion'].includes(a.type)&&affinity.normalize(a.el)===rule.weak
+    })
     const timers=[]
-    const add=(label,t)=>{if(t>0)timers.push(label+' '+t.toFixed(1)+'s')}
+    const add=(label,t)=>{if(t>0)timers.push(label+' '+seconds(t))}
     add('Stunned',e.stun);add('Slowed',e.slow);add('Shocked',e.shock);add('Exposed',e.vuln)
     if(e.dot)add(e.dot.poison?'Poison':'Burn',e.dot.wait+(e.dot.ticks-1)*.72)
-    return '<p><b>'+d.foes[e.role]+'</b> · '+elementName(type)+' · Deals '+elementName(attackElement(e)||'neutral')+
-      (rule.weak?'<br>▲ Weak to '+elementName(rule.weak)+' · ▼ Resists '+elementName(rule.resist):'')+
-      (timers.length?'<br>'+timers.join(' · '):'')+(e.role===3?trials.guide(delve):'')+'</p>'
-  })
-  return rows.length?'<details><summary>Enemy strengths and effects</summary>'+rows.join('')+'</details>':''
+    const effects=timers.length?'<div class="timers">'+timers.join(' · ')+'</div>':''
+    const tell=warningFor(e)
+    const warning=tell?'<div class="tell">'+tell+'</div>':''
+    const extra=delve&&e.role===3?trials.guide(delve):''
+    return '<article><header>'+portrait+'<div><b>'+name+'</b><br>'+elementName(type)+' · '+e.h+' / '+e.max+' HP</div></header>'+
+      (rule.weak?'<div class="weak">▲ Weak to '+elementName(rule.weak)+amount(rule.weak)+'</div>'+
+       '<div class="resist">▼ Resists '+elementName(rule.resist)+amount(rule.resist)+'</div>':'<div>No elemental weakness or resistance</div>')+
+      '<div>Deals '+elementName(incoming)+(wardFactor(incoming)!==1?' · Ward'+percent(wardFactor(incoming)):'')+'</div>'+
+      '<div class="loadout">Your basic · '+elementName(basic)+amount(basic)+
+      (match>=0?'<br>Slot '+(match+1)+' · '+skills[p.hotbar[match]].name+amount(rule.weak):'')+'</div>'+
+      effects+warning+(extra?'<div class="tactic">'+extra+'</div>':'')+'</article>'
+  }
+  const marked=group.some(e=>e.vuln>0||e.shock>0)
+  return '<details class="foe-notes"><summary>Enemy strengths and effects · '+group.length+'</summary>'+
+    group.map(card).join('')+'<div class="note-key">Percentages show elemental changes before defense.'+
+    (marked?' Shocked or Exposed adds 25% to skill hits. The two bonuses do not stack.':'')+'</div></details>'
 }

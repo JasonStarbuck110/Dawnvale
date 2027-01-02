@@ -135,6 +135,51 @@ with sync_playwright() as pw:
     touch('End')
     print('Held attack, off-button release, cancellation, unrelated pointer and blur passed',flush=True)
 
+    # A held movement or attack key may repeat after a menu or focus change.
+    for key in ('Space','d'):
+        page.keyboard.down(key)
+        page.keyboard.press('Escape')
+        assert js('!overlay.hidden')
+        page.keyboard.press('Escape')
+        page.keyboard.down(key)
+        assert js("!keys[' ']&&!keys.d&&noRepeat()"),'auto-repeat after pause'
+        page.keyboard.up(key)
+        page.keyboard.down(key)
+        assert js("!!(keys[' ']||keys.d)"),'fresh press after pause'
+        page.keyboard.up(key)
+    for event in ('orientationchange','pagehide'):
+        touch('Start',move)
+        touch('Start',move,attack)
+        assert js('finger!==null&&jx>.98'),event
+        js("event=>window.dispatchEvent(new Event(event))",event)
+        assert js('noRepeat()&&released()'),event
+        touch('End')
+    # A second finger casts a skill without stealing steering.
+    js('''()=>{
+      window.casts=0
+      const cast=useHotSlot
+      useHotSlot=i=>{casts++;return cast(i)}
+    }''')
+    touch('Start',move)
+    slot=js("()=>{const r=$('hot0').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
+    js('abilityReady.dodge=0')
+    touch('Start',move,slot)
+    screen.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[{'x':round(slot[0]),'y':round(slot[1]),'id':2}]})
+    assert js('jx>.98&&joystick!==null'),'steering survives skill release'
+    touch('End')
+    assert js('released()&&abilityReady.dodge>0&&casts===1'),'dodge cast during movement'
+    touch('Start',slot)
+    touch('Cancel')
+    touch('Start',slot)
+    touch('Move',(190,420))
+    touch('End')
+    assert js('casts===1'),'cancel or release outside slot'
+    page.locator('#hot0').tap()
+    assert js('casts===2'),'single tap casts once'
+    page.locator('#hot0').press('Enter')
+    assert js('casts===3'),'keyboard activation'
+    print('Key repeat, rotation, page hide and steering during Dodge passed',flush=True)
+
     js("""()=>{
       p.run=generateRun(dungeons[0]);prepareRoom();resume()
       const e=newFoe(delve.d,0,163,120)
