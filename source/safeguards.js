@@ -104,7 +104,7 @@ const saveBook=(()=>{
       for(const row of run.recent)check(Array.isArray(row.drops))
       for(const r of run.rooms){
         ground(r.ground)
-        check(['S','B','T','H','R','A','X','b'].includes(r.tag))
+        check(['S','B','T','H','R','A','X','b','M'].includes(r.tag))
         check(Array.isArray(r.foes)&&Array.isArray(r.blocks)&&obj(r.exits))
         for(const [dir,to] of Object.entries(r.exits))check(['N','E','W','S'].includes(dir)&&int(to,0,run.rooms.length-1))
         for(const f of r.foes){
