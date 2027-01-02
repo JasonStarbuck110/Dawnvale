@@ -59,7 +59,8 @@ const almanac=(()=>{
   }
   function hud(){
     const el=$('dateHud')
-    el.hidden=!!delve||!!inside
+    const hide=!!delve||!!inside
+    if(el.hidden!==hide)el.hidden=hide
     if(!el.hidden)$text('dateHud',stamp()+(fair()?' · '+today().fair:''))
   }
   function tick(dt){

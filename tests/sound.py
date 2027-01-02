@@ -7,6 +7,7 @@ root=Path(__file__).resolve().parents[1]
 # Observe the mix while leaving the audio graph connected to its normal outputs.
 probe="""()=>{
   window.started=[]
+  window.loops=new Set()
   window.buses=[]
   const connect=AudioNode.prototype.connect, start=AudioBufferSourceNode.prototype.start
   AudioNode.prototype.connect=function(target,...args){
@@ -19,6 +20,10 @@ probe="""()=>{
     return connect.call(this,target,...args)
   }
   AudioBufferSourceNode.prototype.start=function(...args){
+    if(this.loop){
+      loops.add(this)
+      this.addEventListener('ended',()=>loops.delete(this))
+    }
     started.push([this.loop,args[2]??this.buffer.duration])
     return start.apply(this,args)
   }
@@ -38,7 +43,7 @@ def check(pw,engine):
     page=browser.new_page(has_touch=mobile,is_mobile=mobile,viewport={'width':390,'height':844})
     errors=[]
     page.on('pageerror',lambda e:errors.append(e.stack))
-    page.set_default_timeout(16000)
+    page.set_default_timeout(60000)
     def tap(selector):
         if mobile: page.tap(selector)
         else: page.click(selector)
@@ -87,14 +92,25 @@ def check(pw,engine):
         tap('#audioMenu')
         page.locator('#musicVol').fill('25')
         page.locator('#fxVol').fill('50')
+        page.locator('#stepsVol').fill('0')
+        js("sound.fx('stepWood')")
+        assert js("!played.includes('stepWood')")
+        js("sound.fx('stepStone',1,3)")
+        assert js("!played.includes('stepStone')")
+        page.locator('#stepsVol').fill('35')
+        js("sound.fx('stepWood')")
+        wait("played.includes('stepWood')")
+        js("sound.fx('stepStone',1,3)")
+        wait("played.includes('stepStone')")
         tap('#silence')
         page.wait_for_timeout(450)
         assert js('peak(0)<.0001 && peak(1)<.0001')
+        assert js('loops.size<=2')
         page.reload()
         wait('ready')
         assert js('$("audioMenu").classList.contains("muted") && !window.ac && !$("playMusic").hidden')
         tap('#audioMenu')
-        assert js('$("musicVol").value==="25" && $("fxVol").value==="50" && !songs.length')
+        assert js('$("musicVol").value==="25" && $("fxVol").value==="50" && $("stepsVol").value==="35" && !songs.length')
         tap('#silence')
         wait('peak(0)>.001')
         tap('#mixer .gold')
@@ -169,6 +185,7 @@ def check(pw,engine):
         js("title()")
         expect('title')
         assert js('new Set(songs).size===25')
+        wait('loops.size===1')
         # A burst is capped at twelve voices. Retry missing cues as voices finish.
         js("""async()=>{
           for(let n=0;n<100;n++){

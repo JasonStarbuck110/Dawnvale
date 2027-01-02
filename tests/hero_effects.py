@@ -72,7 +72,7 @@ with sync_playwright() as pw:
       check(!downed&&readSave().hp===stats()[1]&&nearbyTown()===p.home,'page exit')
       check(p.xp===0&&p.l===1&&readSave().xp===0,'one XP on page exit')
       field(2)
-      Object.assign(enemies[0],{miniboss:0,next:Infinity,warning:{x:p.x,y:p.y,until:0}})
+      Object.assign(enemies[0],{miniboss:0,next:Infinity,warning:{...dangerZones.circle(p,88),remaining:0}})
       update(performance.now(),0)
       check(downed&&p.hp===0,'guardian')
       finishDefeat()

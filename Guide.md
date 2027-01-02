@@ -134,9 +134,11 @@ Choose **Inspect** at a blocked entrance to see who can help. **Track errand** p
 
 **First Light** starts on the title screen when your browser allows autoplay. If you see **Play music**, select it to listen before starting the game. Saved mute and zero music volume keep the title quiet until you choose **Unmute** or **Play music**.
 
-The speaker in the upper right opens separate **Music** and **Effects** controls. During play choose **Menu → Sound**, including inside dungeons. **Mute all** keeps your slider positions for later. The settings apply to every character in this browser. Switching away from the tab suspends sound.
+The speaker in the upper right opens **Music**, **Effects** and **Footsteps** controls. During play choose **Menu → Sound**, including inside dungeons. **Mute all** keeps your slider positions for later. The settings apply to every character in this browser. Switching away from the tab suspends sound.
 
-**Effects** controls attacks, enemy defeats, footsteps and interface sounds. Footsteps change as you cross grass, dirt, stone, wood, snow and water. You can hear the difference between casting Meteor and the moment it lands. Bosses have a heavier impact when they fall.
+**Effects** controls attacks, enemy defeats, footsteps and interface sounds. Set **Footsteps** to zero to silence walking while keeping combat and menu cues. At 100%, footsteps play at their usual volume within the Effects mix. Footsteps change as you cross grass, dirt, stone, wood, snow and water. You can hear the difference between casting Meteor and the moment it lands. Bosses have a heavier impact when they fall.
+
+Under **Display**, **Reduce motion** also removes drifting weather and hero bobbing, including on boats and in water. You can still see steps, strikes and danger zones. The **30 FPS** option limits rendering during play while movement and combat keep updating.
 
 Use the arrows in **Sound** to preview the next or previous theme. Tap the song name to choose from [all 25 themes](#soundtrack). Closing the panel restores the music for your location. Homes and shops share their town’s music. Short river crossings keep the surrounding theme.
 

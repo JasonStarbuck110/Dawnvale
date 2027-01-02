@@ -1388,8 +1388,15 @@ body.contrast .foe-notes article{background:#090e1d;border-color:#ffe9af}
 #mixer output{float:right;color:var(--gold)}
 #mixer input{display:block;width:100%;height:36px;accent-color:#ffce5b;touch-action:none;margin:0 0 4px;cursor:var(--cursor-pointer,pointer)}
 #mixer div{display:flex;gap:12px;margin-top:10px}
-#mixer button{flex:1;padding:6px}
-@media(max-height:370px){#mixer{padding:8px 18px}#mixer input{height:26px}}
+#mixer button{flex:1;padding:6px;min-height:44px}
+#mixer #mixLevels{display:grid;gap:4px}
+#mixLevels label{min-width:0}
+body.readable #mixer{font:16px/1.25 system-ui,sans-serif;text-shadow:none}
+body.readable #mixer :is(button,#songCard,#mixLevels){font-family:inherit;font-size:16px}
+body.contrast #mixer input{accent-color:#ffe787}
+#mixLevels input{height:44px;margin:0}
+#mixLevels input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+@media(max-height:530px){#mixer{padding:8px 14px}}
 #mixer #jukebox{align-items:center;gap:8px;margin:10px 0 16px}
 #jukebox button{flex:0 0 44px;color:var(--gold);font:17px sans-serif}
 #songCard{position:relative;flex:1;text-align:center;background:#0d1c35;box-shadow:inset 0 0 0 2px #537397;padding:7px 3px;font-size:19px;line-height:1.15}
@@ -1400,8 +1407,8 @@ body.contrast .foe-notes article{background:#090e1d;border-color:#ffe9af}
 @media(max-width:380px){#mixer{padding:12px}#songCard{font-size:16px}}
 @media(max-height:430px) and (min-width:480px){
   #mixer{width:min(540px,92vw);padding:12px 16px}
-  #mixer label{display:inline-block;width:47%}
-  #mixer label+label{float:right}
+  #mixer #mixLevels{grid-template-columns:repeat(3,1fr);gap:14px;font-size:18px}
+  #mixer h2{margin-bottom:4px;font-size:22px}
   #mixer #jukebox{margin:4px 0 10px}
 }
 #jukebox button:before{content:"";display:block;margin:auto;width:12px;height:18px;background:currentColor;clip-path:polygon(0 0,25% 0,25% 16%,50% 16%,50% 33%,75% 33%,75% 42%,100% 42%,100% 58%,75% 58%,75% 67%,50% 67%,50% 84%,25% 84%,25% 100%,0 100%)}
@@ -1488,8 +1495,11 @@ body.contrast .foe-notes article{background:#090e1d;border-color:#ffe9af}
     </span>
     <button id="nextSong" aria-label="Next theme"></button>
   </div>
+  <div id="mixLevels">
   <label>Music <output id="musicValue" for="musicVol"></output><input aria-label="Music" id="musicVol" type="range" min="0" max="100" step="5"></label>
   <label>Effects <output id="fxValue" for="fxVol"></output><input aria-label="Effects" id="fxVol" type="range" min="0" max="100" step="5"></label>
+  <label>Footsteps <output id="stepsValue" for="stepsVol"></output><input aria-label="Footsteps" id="stepsVol" type="range" min="0" max="100" step="5"></label>
+  </div>
   <small id="soundStatus" role="status" hidden></small>
   <div><button id="silence">Mute all</button><button autofocus class="gold" onclick="this.closest('dialog').close()">Done</button></div>
 </dialog>
@@ -3607,12 +3617,12 @@ function alertIcon(x,y,now,text='!'){
   }
   ctx.restore()
 }
-function scenery(item,now){
+function scenery(item,now,depthGap){
   let {img,x,y,h,flip}=item
   if(item.camp!=null&&homestead.settled(item.camp))img='village'+item.camp
   const width=h*art[img].width/art[img].height
   const building=['cottage','inn','shopfront','lodge','keep','mill','hut','shrine','palace','wall','tower'].includes(img)
-  const gap=projectedY(x,y)-projectedY(p.x,p.y)
+  const gap=depthGap??(projectedY(x,y)-projectedY(p.x,p.y))
   const occludes=h>60&&gap>-2&&gap<h+10&&Math.abs(p.x-x)<width*.46+9
   if(occludes)ctx.globalAlpha=.28
   if(!item.inTown&&building){
@@ -3650,7 +3660,7 @@ function drawCharacter(o,now){
   const {x,y}=o
   if(o===p){
     const boat=surface(p)==='boat'
-    let bob=boat?Math.sin(now/360)*2:Math.sin(now/430)*1.2
+    let bob=comfort.motion.matches?0:boat?Math.sin(now/360)*2:Math.sin(now/430)*1.2
     if(boat){
       ellipse(x,y+3,63,10,'#e7ffff90');stampImage('boat',x,y+9+bob,61,left)
     }else{
@@ -3738,6 +3748,7 @@ function drawEffects(now){
 // Glints follow the local tangent of each reach. Lake glints bob in place.
 const riverSparkles=[]
 function drawCurrent(now){
+  if(comfort.motion.matches)now=0
   waterways.rapids(now)
   for(const [x,y,phase,a=0,b=0] of riverSparkles){
     if(Math.abs(x-p.x)>W/2+135||y<p.y-groundEnd-50||y>p.y+front+46)continue
@@ -3758,6 +3769,7 @@ function drawCurrent(now){
   }
 }
 function weather(now,X,Y){
+  if(comfort.motion.matches)return
   let r=region(p.x,p.y)
   const snow=r===3,petals=r===5||r===2
   let n=snow?60:petals?35:10
@@ -3788,8 +3800,10 @@ function drawScene(now){
     ctx.strokeStyle='#fffac6';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(target.x,target.y,18+Math.sin(now/120)*3,8,0,0,TAU);ctx.stroke()
   }
   const items=[p,...activeFalls(p,now)],showTown=[]
+  const playerY=projectedY(p.x,p.y),grid=overhead&&gridOrigin()
   const visible=(x,y)=>{
-    const v=projectedY(x,y)-projectedY(p.x,p.y)
+    if(overhead&&Math.abs(x-p.x)>=W*.5+265)return false
+    const v=projectedY(x,y)-playerY
     return v>-groundEnd&&v<front+535&&Math.abs(x-p.x)*perspective(v)<W*.5+265
   }
   nearby(p.x,p.y,(overhead?W*.5:W*1.1)+300,Math.max(groundEnd,front+535)+420,o=>{if(visible(o.x,o.y))items.push(o)})
@@ -3808,9 +3822,12 @@ function drawScene(now){
   townStories.collect(items,visible)
   monuments.collect(items,visible)
   passages.collect(items,visible,now)
-  items.sort((a,b)=>projectedY(a.x,a.y)-projectedY(b.x,b.y))
+  // Sample the terrain once per visible sprite, not once per sort comparison.
+  const lifts=new Map()
+  for(const o of items)lifts.set(o,relief.z(o.x,o.y))
+  items.sort((a,b)=>(a.y-lifts.get(a))-(b.y-lifts.get(b)))
   for(let o of items){
-    anchor(o)
+    anchor(o,lifts.get(o),grid,playerY)
     if(o.packs)drawDrop(o,now)
     else if(o.fall)drawFall(o,now)
     else if(o.fair)almanac.draw(o,now)
@@ -3818,7 +3835,7 @@ function drawScene(now){
     else if(o.storyArt)townStories.draw(o,now)
     else if(o.localArt)neighborhood.draw(o,now)
     else if(o.monument)monuments.draw(o,now)
-    else if(o.img)scenery(o,now)
+    else if(o.img)scenery(o,now,o.y-lifts.get(o)-playerY)
     else if(o.treasure)chestAt(o,now)
     else drawCharacter(o,now)
   }
@@ -3969,16 +3986,16 @@ function drawGround(now){
   ctx.drawImage(land,mid-W*.5,cy+prev,W,front,0,end,canvas.width,canvas.height-end)
   ctx.setTransform(z,0,0,z,0,0)
 }
-function anchor(o){
-  const lift=relief.z(o.x,o.y)
+function anchor(o,lift=relief.z(o.x,o.y),grid,playerY){
   if(overhead){
-    const {dx,dy}=gridOrigin()
+    const {dx,dy}=grid||gridOrigin()
     ctx.setTransform(pixelScale,0,0,pixelScale,dx,dy-Math.round(lift*pixelScale))
     return
   }
-  let v=o.y-lift-projectedY(p.x,p.y),f=perspective(v),z=f*zoom*dpr
+  playerY??=projectedY(p.x,p.y)
+  let v=o.y-lift-playerY,f=perspective(v),z=f*zoom*dpr
   const fade=clamp((groundEnd+v)/(depth*.77),0,1)
-  ctx.setTransform(z,0,0,z,canvas.width*.5-p.x*z,(focusY-(projectedY(p.x,p.y)+lift)*f)*zoom*dpr)
+  ctx.setTransform(z,0,0,z,canvas.width*.5-p.x*z,(focusY-(playerY+lift)*f)*zoom*dpr)
   ctx.globalAlpha=fade
 }
 </script>
@@ -4153,8 +4170,9 @@ function mapLocation(o){
 function refreshHUD(){
   let max=stats()[1],a=interaction()
   almanac.hud()
-  $('leaveRoom').hidden=!inside
-  talk.hidden=!a||a[0]==='Leave'
+  const leave=$('leaveRoom'),hideTalk=!a||a[0]==='Leave'
+  if(leave.hidden!==!inside)leave.hidden=!inside
+  if(talk.hidden!==hideTalk)talk.hidden=hideTalk
   if(talk.getAttribute('aria-label')!==(a?.[0]||'Talk'))talk.setAttribute('aria-label',a?.[0]||'Talk')
   if(a)$text('talk',a[0]==='Chat'?'Chat · '+a[1].name:a[0]==='Talk'?'Talk · '+towns[a[1]][3]:a[0]==='Enter'?'Enter · '+homeNames[a[1].kind]:a[0])
   $text('task',objective())
@@ -4178,7 +4196,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='18425d57ad357fdf'
+  const build='fb37d2f3e727ec58'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -10367,11 +10385,11 @@ const {drawHeroMotion,heroMotionFrame,heroPortrait}=(()=>{
       return
     }
     const face=sideFacing?'Right':backFacing?'Back':''
-    const step=walking&&canWalk?Math.floor(now/92)%4:0
+    const step=walking&&canWalk?foley.walkFrame():0
     const strike=attacking&&strikeUntil>now
     const stage=strike?clamp(Math.floor((300-(strikeUntil-now))/100),0,2):[4,5,3,6][step]
     const frame=heroMotionFrame(face,stage,strike?pathColor():undefined)
-    const bob=!strike&&step&&step!==2?1:0
+    const bob=!comfort.motion.matches&&!strike&&step&&step!==2?1:0
     stampImage(frame,x,y+(H-foot-bob)*h/24,H*h/24,left)
     drawLevelFlash(x,y,h/24,now)
   }
@@ -11444,22 +11462,41 @@ function abilityIcon(key){if(key==='potion')return pic('potion');const [motif,ra
 function shortAbilityName(key){return abilitySpec(key)[2]}
 function weaponFormIcon(form){return weaponArt.icon(p.i,form,p.gear[0])}
 function jobIcon(type){return arsenalSprite(...({hunt:['scroll','gold'],dungeon:['gate','stone'],ruin:['monolith','storm'],boss:['crown','fire']}[type]||['scroll','gold']))}
+function sameSlots(saved,live){
+  return saved.length===live?.length&&saved.every((v,i)=>v===live[i])
+}
 function renderHotbar(now=performance.now()){
   if(!p)return;
-  ensureArsenal();const list=abilityList(),el=$('hotbar');
-  const signature=JSON.stringify([p.hotbar,p.i,p.path,p.l,activeSelected,Object.keys(list).map(k=>list[k].open)]);
-  if(barSignature!==signature){
+  // These are the inputs to abilityList and automatic slot assignment.
+  const bar=barSignature
+  if(!bar||bar.owner!==p||bar.cls!==p.i||bar.path!==p.path||bar.level!==p.l||
+     bar.active!==activeSelected||!sameSlots(bar.skills,p.skills)||
+     !sameSlots(bar.keys,p.hotbar)||!sameSlots(bar.manual,p.barManual)){
+    ensureArsenal()
+    const list=abilityList(),el=$('hotbar')
     el.innerHTML=p.hotbar.map((key,i)=>{
       const a=list[key],selected=activeSelected===i;
       return '<button class="hot-slot'+(selected?' selected':'')+(!a?' empty-slot':'')+'" id="hot'+i+'" onclick="useHotSlot('+i+')" aria-keyshortcuts="'+(i+1)+'" aria-pressed="'+selected+'" aria-label="Slot '+(i+1)+': '+(a?a.name:'Assign ability')+'" title="'+(a?a.name+' · '+a.cd+'s cooldown':'Assign ability')+'"><span class="hot-key">'+(i+1)+'</span>'+abilityIcon(key)+'<span class="hot-timer" id="hotcd'+i+'" hidden></span><span class="hot-name">'+shortAbilityName(key)+'</span></button>'
     }).join('')+'<button id="hotEdit" class="hot-edit" onclick="hotbarPanel()" aria-label="Edit spell hotbar" title="Assign spells">'+arsenalSprite('gear','gold')+'</button>';
-    barSignature=signature;
+    barSignature={owner:p,cls:p.i,path:p.path,level:p.l,active:activeSelected,list,
+      skills:p.skills.slice(),keys:p.hotbar.slice(),manual:p.barManual.slice()}
   }
   for(let i=0;i<5;i++){
     const key=p.hotbar[i],remaining=Math.max(0,(abilityReady[key]||0)-now),v=Math.ceil(remaining/1000),cd=$('hotcd'+i);
-    cd.hidden=v===0;$text('hotcd'+i,v||'');cd.style.setProperty('--cooldown-progress',Math.min(100,remaining/(1000*(list[key]?.cd||1))*100)+'%');$('hot'+i).classList.toggle('cooling',v>0)
+    if(!v&&cd.hidden)continue
+    if(cd.hidden!==!v){
+      cd.hidden=!v
+      $('hot'+i).classList.toggle('cooling',!!v)
+    }
+    $text('hotcd'+i,v||'')
+    const percent=Math.min(100,Math.ceil(remaining/(10*(barSignature.list[key]?.cd||1))))
+    cd.style.setProperty('--cooldown-progress',percent+'%')
   }
-  const potionLeft=Math.max(0,Math.ceil(((abilityReady.potion||0)-now)/1000));pot.classList.toggle('recharging',potionLeft>0);pot.setAttribute('data-cooldown',potionLeft||'');
+  const potionLeft=Math.max(0,Math.ceil(((abilityReady.potion||0)-now)/1000))
+  if(pot.dataset.cooldown!==String(potionLeft||'')){
+    pot.classList.toggle('recharging',potionLeft>0)
+    pot.dataset.cooldown=potionLeft||''
+  }
 }
 function hotbarPanel(slot=-1){
   ensureArsenal();const list=abilityList();
@@ -12087,8 +12124,13 @@ const comfort=(()=>{
     apply();open();panel.querySelectorAll('.display')[i].focus()
   }
   return {open,toggle,motion,get contrast(){return !!(bits&2)},get dim(){return !!(bits&8)||motion.matches},paint(t){
-    if(bits&16&&t>=last&&t-last<32)return false
-    last=t;return true
+    if(!(bits&16)){last=-Infinity;return true}
+    // Keep fractional time on 75/90/144 Hz panels. Drop missed frames after a pause.
+    const period=1000/30,elapsed=t-last
+    if(elapsed<-.01||elapsed>=2*period){last=t;return true}
+    if(elapsed+.01<period)return false
+    last+=period
+    return true
   }}
 })()
 
@@ -14194,11 +14236,15 @@ stampImage=function(name,x,y,h,flip=false){
   const left=Math.round(m.a*x+m.e-width/2),top=Math.round(m.d*y+m.f)-height
   ctx.save()
   ctx.imageSmoothingEnabled=false
-  for(let row=0;row<img.height;row+=2){
-    const end=Math.min(row+2,img.height),dy=Math.round(row*height/img.height)
+  // Neighboring strips often snap to the same pixel. Only combine them
+  // at native height so a scaled tree keeps its original sampling boundaries.
+  const shift=row=>Math.round(lean*(1-row/img.height)**2*scale*1.2)*(flip?-1:1)
+  for(let row=0,end;row<img.height;row=end){
+    const dx=shift(row),dy=Math.round(row*height/img.height)
+    end=Math.min(row+2,img.height)
+    while(height===img.height&&end<img.height&&shift(end)===dx)end=Math.min(end+2,img.height)
     const dh=Math.round(end*height/img.height)-dy
     if(!dh)continue
-    const dx=Math.round(lean*(1-row/img.height)**2*scale*1.2)*(flip?-1:1)
     ctx.setTransform(flip?-1:1,0,0,1,left+dx+(flip?width:0),top+dy)
     ctx.drawImage(img,0,row,img.width,end-row,0,0,width,dh)
   }
@@ -14206,28 +14252,20 @@ stampImage=function(name,x,y,h,flip=false){
 }
 // --- footprints ---------------------------------------------------------------
 const prints=[]
-let lastPrint=null,printSide=1
-function groundKind(x,y){
-  if(overWater(x,y))return 'water'
-  if(typeof onStreet==='function'&&onStreet({x,y}))return null
-  if(region(x,y)===3)return 'snow'
-  if(distanceTo(roads,x,y)<60)return 'dust'
-  return 'grass'
-}
-function trackPrints(now){
-  if(!p||inside||delve)return
-  if(!lastPrint)lastPrint={x:p.x,y:p.y}
-  const d=Math.hypot(p.x-lastPrint.x,p.y-lastPrint.y)
-  if(d>(overWater(p.x,p.y)?26:19)){
-    const a=Math.atan2(p.y-lastPrint.y,p.x-lastPrint.x),kind=groundKind(p.x,p.y)
-    printSide=-printSide
-    if(kind)prints.push({x:p.x-Math.cos(a)*6-Math.sin(a)*5*printSide,y:p.y-Math.sin(a)*6+Math.cos(a)*3*printSide,a,kind,t:now,s:printSide})
-    lastPrint={x:p.x,y:p.y}
-    if(prints.length>46)prints.shift()
-  }
+let trailOwner
+function trackPrint(x,y,now,right,material){
+  // A print belongs to a real step, never a camera change or fast travel.
+  if(material==='Stone'||material==='Wood')return
+  const kind=material==='Splash'?'water':material==='Dirt'?'dust':material.toLowerCase()
+  const a=Math.atan2(p.y-y,p.x-x),side=right?1:-1
+  prints.push({x:p.x-Math.cos(a)*6-Math.sin(a)*5*side,
+    y:p.y-Math.sin(a)*6+Math.cos(a)*3*side,kind,t:now})
+  if(prints.length>46)prints.shift()
 }
 function drawPrints(now){
+  if(trailOwner!==p){prints.length=0;trailOwner=p}
   if(!prints.length||inside||delve)return
+  while(prints.length&&now-prints[0].t>=5200)prints.shift()
   const px=tileUnit
   for(const f of prints){
     const age=(now-f.t)/(f.kind==='water'?1500:f.kind==='snow'?5200:3200)
@@ -14235,7 +14273,7 @@ function drawPrints(now){
     const pt=view({x:f.x,y:f.y}),fade=1-age
     ctx.save();ctx.globalAlpha=Math.min(1,fade*(f.kind==='dust'?.5:1.15))
     if(f.kind==='water'){
-      const r=(4+age*16),sq=overhead?.55:.4
+      const r=comfort.motion.matches?10:4+age*16,sq=overhead?.55:.4
       ctx.strokeStyle='#eafcff';ctx.lineWidth=px*.8
       for(let i=0;i<2;i++){const rr=r*(1-i*.45);if(rr<1)continue;ctx.beginPath();ctx.ellipse(pt.x,pt.y-2,rr*1.3,rr*sq,0,0,7);ctx.stroke()}
     }else{
@@ -14253,7 +14291,7 @@ function drawPrints(now){
 }
 const baseDrawCharacter=drawCharacter
 drawCharacter=function(o,now){
-  if(o===p){trackPrints(now);drawPrints(now)}
+  if(o===p)drawPrints(now)
   baseDrawCharacter(o,now)
 }
 // --- hidden dungeons ------------------------------------------------------------
@@ -15979,7 +16017,7 @@ function travelHero(now,x,y,height,bob){
   }
   if(water){
     const sub=mode==='swim'?height*.40:height*.13
-    const crest=Math.sin(now/145)*2
+    const crest=comfort.motion.matches?0:Math.sin(now/145)*2
     ellipse(x,y,41+crest,9,'#276ab783')
     ctx.save();ctx.beginPath();ctx.rect(x-110,y-156,220,155);ctx.clip()
     drawHeroMotion(x,y+sub+crest,height,now,true,false)
@@ -18217,7 +18255,8 @@ const almanac=(()=>{
   }
   function hud(){
     const el=$('dateHud')
-    el.hidden=!!delve||!!inside
+    const hide=!!delve||!!inside
+    if(el.hidden!==hide)el.hidden=hide
     if(!el.hidden)$text('dateHud',stamp()+(fair()?' · '+today().fair:''))
   }
   function tick(dt){
@@ -24294,10 +24333,13 @@ const sound=(()=>{
   const menu=$('audioMenu'),dialog=$('mixer'),mute=$('silence')
   const play=$('playMusic')
   const storageKey='dawnvale.audio.v1'
-  const prefs={music:45,fx:65,muted:false}
+  const levels=['music','fx','steps']
+  const prefs={music:45,fx:65,steps:100,muted:false}
+  const voices=new Set()
+  let generation=0
   try{
     const saved=JSON.parse(localStorage.getItem(storageKey))
-    for(const key of ['music','fx']){
+    for(const key of levels){
       const v=saved?.[key]
       if(Number.isFinite(v)&&v>=0&&v<=100)prefs[key]=v
     }
@@ -24309,7 +24351,7 @@ const sound=(()=>{
   const byLocation=new Map(tracks.map(id=>[musicCatalog[id].location,id]))
   const list=$('songList'),positions=new Map()
   let candidate,enteredAt,preview
-  let context,music,effects,current,requested,nextCheck=0,failed=false
+  let context,music,effects,footsteps,current,outgoing,requested,nextCheck=0,failed=false
   const decoded=new Map(),lastPlayed=new Map()
   function unavailable(){
     $('soundStatus').textContent='Audio unavailable in this browser.'
@@ -24336,7 +24378,7 @@ const sound=(()=>{
   }
   function refresh(){
     syncPrompt()
-    for(const key of ['music','fx']){
+    for(const key of levels){
       $(key+'Vol').value=prefs[key]
       $(key+'Value').textContent=prefs[key]+'%'
     }
@@ -24346,7 +24388,9 @@ const sound=(()=>{
     // Short PCM cues can be warmed up together. Only the active music
     // is decoded so the library of full-length tracks stays inexpensive.
     if(!prefs.muted&&prefs.fx)load('effects')
+    if(prefs.muted||!prefs.fx)stopEffects()
     const at=context.currentTime
+    footsteps.gain.setTargetAtTime(prefs.steps/100,at,.015)
     music.gain.setTargetAtTime(prefs.muted?0:prefs.music/100,at,.025)
     effects.gain.setTargetAtTime(prefs.muted?0:prefs.fx/100,at,.015)
   }
@@ -24357,15 +24401,16 @@ const sound=(()=>{
   }
   refresh()
   mute.onclick=()=>{prefs.muted=!prefs.muted;saveLevels()}
-  for(const key of ['music','fx']){
+  for(const key of levels){
     const input=$(key+'Vol')
     input.oninput=()=>{
       prefs[key]=Number(input.value)
-      prefs.muted=false
+      if(key!=='steps')prefs.muted=false
       saveLevels()
     }
   }
   $('fxVol').onchange=()=>fx('coin')
+  $('stepsVol').onchange=()=>fx('stepGrass',1,0,.145)
   dialog.onkeydown=e=>e.stopPropagation()
 
   function unlock(){
@@ -24377,6 +24422,8 @@ const sound=(()=>{
         context.onstatechange=syncPrompt
         music=context.createGain()
         effects=context.createGain()
+        footsteps=context.createGain()
+        footsteps.connect(effects)
         music.connect(context.destination)
         effects.connect(context.destination)
         refresh()
@@ -24395,6 +24442,7 @@ const sound=(()=>{
     if(e.target.closest('button')&&(!overlay.hidden||!p||dialog.open)&&!e.target.closest('#silence'))fx('click')
   },true)
   function background(){
+    stopEffects()
     if(context)context.suspend().catch(()=>{})
   }
   window.addEventListener?.('pagehide',background)
@@ -24415,23 +24463,31 @@ const sound=(()=>{
     }
     return decoded.get(name)
   }
-  let voices=0
+  function stopEffects(){
+    // Also discard delayed impacts and cues still waiting for the decoder.
+    generation++
+    lastPlayed.clear()
+    for(const voice of voices)voice.stop()
+    voices.clear()
+  }
   async function fx(name,rate=1,delay=0,volume){
     if(!context||failed||document.hidden||prefs.muted||!prefs.fx||!effectRanges[name])return
-    const time=context.currentTime
+    const step=name.startsWith('step')
+    if(step&&!prefs.steps)return
+    const time=context.currentTime,epoch=generation
     if(time-(lastPlayed.get(name)??-1)<.085)return
     lastPlayed.set(name,time)
     const [offset,duration]=effectRanges[name]
     const clip=await load('effects')
-    if(!clip||document.hidden||context.currentTime-time>.35||voices>=12)return
+    if(!clip||epoch!==generation||document.hidden||context.currentTime-time>.35||voices.size>=12)return
     const source=context.createBufferSource()
     source.buffer=clip
     source.playbackRate.value=rate
     const gain=context.createGain()
     gain.gain.value=volume??({click:.28,hit:.55,fall:.6,bolt:.6,defeat:.9,level:1})[name]??.8
-    source.connect(gain).connect(effects)
-    source.onended=()=>{voices--;source.disconnect();gain.disconnect()}
-    voices++
+    source.connect(gain).connect(step?footsteps:effects)
+    source.onended=()=>{voices.delete(source);source.disconnect();gain.disconnect()}
+    voices.add(source)
     source.start(Math.max(time+delay,context.currentTime),offset,duration)
   }
   function theme(){
@@ -24481,7 +24537,8 @@ const sound=(()=>{
     requested=name
     if(current?.name===name)return
     const buffer=await load(name)
-    if(requested!==name){
+    if(requested!==name||name!==(preview||theme())||prefs.muted||!prefs.music||document.hidden){
+      if(requested===name)requested=current?.name
       decoded.delete(name)
       return
     }
@@ -24489,11 +24546,19 @@ const sound=(()=>{
     const t=context.currentTime,source=context.createBufferSource(),fade=context.createGain()
     if(current){
       // Resume the melody after a shop visit, a short detour or a preview.
+      // Rapid previews need at most one fading track in addition to the new one.
+      if(outgoing)outgoing.stop()
+      outgoing=current.source
       positions.set(current.name,t-current.start)
       current.fade.gain.setTargetAtTime(0,t,.25)
       current.source.stop(t+1.4)
       // Keep effects cached but release old multi-megabyte music buffers.
       decoded.delete(current.name)
+    }
+    source.onended=()=>{
+      if(outgoing===source)outgoing=null
+      source.disconnect()
+      fade.disconnect()
     }
     source.loop=true
     // Some decoders leave MP3 encoder delay and frame padding in the buffer.
@@ -24610,21 +24675,36 @@ const foley=(()=>{
     const zone=region(x,y)
     return zone===3?'Snow':zone===4?'Dirt':'Grass'
   }
-  let area,travelled=0,lastMove=-Infinity,lastStep=-Infinity,right=false
+  let area,travelled=0,lastMove=-Infinity,lastStep=-Infinity,right=false,phase=0
   function step(actor,x,y,now){
     const d=Math.hypot(actor.x-x,actor.y-y)
-    if(d<.001||downed||!overlay.hidden||document.hidden||(!delve&&!inside&&p.voyage?.boat))return
+    if(d<.001||downed||!overlay.hidden||document.hidden||(!delve&&!inside&&p.voyage?.boat)){
+      phase=0;area=null
+      return
+    }
     const here=delve||inside||p
+    // A full walk cycle covers two strides. Start close to the first footfall.
+    const stride=delve?22:inside?15:62
     if(here!==area||now<lastMove||now-lastMove>200){
-      area=here;travelled=0;lastStep=-Infinity
+      if(now<lastMove)lastStep=-Infinity
+      area=here;travelled=stride*.8;phase=0
     }
     lastMove=now
-    // World, dungeon and interior coordinates use different scales.
-    const stride=delve?22:inside?15:62
     travelled+=d
-    if(travelled<(lastStep===-Infinity?stride*.2:stride)||now-lastStep<180)return
-    lastStep=now;travelled=0;right=!right
+    const contact=travelled>=stride
+    if(contact){
+      if(Math.floor(travelled/stride)%2)right=!right
+      travelled%=stride
+    }
+    if(!contact){
+      if(phase&&travelled>=stride*.5)phase=right?2:0
+      return
+    }
+    phase=travelled<stride*.5?(right?1:3):(right?2:0)
     const material=floor()
+    if(!inside&&!delve)trackPrint(x,y,now,right,material)
+    if(now-lastStep<180)return
+    lastStep=now
     const cue=material==='Grass'&&right?'stepGrass2':'step'+material
     sound.fx(cue,right?1.045:.96,0,material==='Splash' ? .23 : .145)
   }
@@ -24636,7 +24716,8 @@ const foley=(()=>{
     if(mark===elementMarks.weak)sound.fx('castSteel',1.55,.04,.17)
     if(mark===elementMarks.resist)sound.fx('castWard',.68,.03,.18)
   }
-  return {attack,cast,pulse,death,step,matchup}
+  function walkFrame(){return area===(delve||inside||p)?phase:0}
+  return {attack,cast,pulse,death,step,walkFrame,matchup}
 })()
 
 </script>

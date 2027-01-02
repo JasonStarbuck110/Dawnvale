@@ -276,8 +276,13 @@ const comfort=(()=>{
     apply();open();panel.querySelectorAll('.display')[i].focus()
   }
   return {open,toggle,motion,get contrast(){return !!(bits&2)},get dim(){return !!(bits&8)||motion.matches},paint(t){
-    if(bits&16&&t>=last&&t-last<32)return false
-    last=t;return true
+    if(!(bits&16)){last=-Infinity;return true}
+    // Keep fractional time on 75/90/144 Hz panels. Drop missed frames after a pause.
+    const period=1000/30,elapsed=t-last
+    if(elapsed<-.01||elapsed>=2*period){last=t;return true}
+    if(elapsed+.01<period)return false
+    last+=period
+    return true
   }}
 })()
 

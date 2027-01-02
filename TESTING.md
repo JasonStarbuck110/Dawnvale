@@ -1,3 +1,7 @@
+# Walking, audio and performance
+
+Run `python3 tools/build.py` followed by `python3 tests/polish.py` and `python3 tests/sound.py`. Run `python3 tests/frame_cost.py` and `python3 tests/travel_cost.py` separately on an idle machine. The [measurement notes](docs/polish/README.md) describe the test scenes, output, comparison build and remaining device checks.
+
 # Combat and controls
 
 Run `python3 tools/build.py`, then `python3 tests/combat_notes.py`, `python3 tests/stick.py` and `python3 tests/rewards.py`. See the [coverage and screenshots](docs/combat-readability/README.md).

@@ -99,7 +99,7 @@ function travelHero(now,x,y,height,bob){
   }
   if(water){
     const sub=mode==='swim'?height*.40:height*.13
-    const crest=Math.sin(now/145)*2
+    const crest=comfort.motion.matches?0:Math.sin(now/145)*2
     ellipse(x,y,41+crest,9,'#276ab783')
     ctx.save();ctx.beginPath();ctx.rect(x-110,y-156,220,155);ctx.clip()
     drawHeroMotion(x,y+sub+crest,height,now,true,false)

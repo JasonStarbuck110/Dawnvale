@@ -81,21 +81,36 @@ const foley=(()=>{
     const zone=region(x,y)
     return zone===3?'Snow':zone===4?'Dirt':'Grass'
   }
-  let area,travelled=0,lastMove=-Infinity,lastStep=-Infinity,right=false
+  let area,travelled=0,lastMove=-Infinity,lastStep=-Infinity,right=false,phase=0
   function step(actor,x,y,now){
     const d=Math.hypot(actor.x-x,actor.y-y)
-    if(d<.001||downed||!overlay.hidden||document.hidden||(!delve&&!inside&&p.voyage?.boat))return
+    if(d<.001||downed||!overlay.hidden||document.hidden||(!delve&&!inside&&p.voyage?.boat)){
+      phase=0;area=null
+      return
+    }
     const here=delve||inside||p
+    // A full walk cycle covers two strides. Start close to the first footfall.
+    const stride=delve?22:inside?15:62
     if(here!==area||now<lastMove||now-lastMove>200){
-      area=here;travelled=0;lastStep=-Infinity
+      if(now<lastMove)lastStep=-Infinity
+      area=here;travelled=stride*.8;phase=0
     }
     lastMove=now
-    // World, dungeon and interior coordinates use different scales.
-    const stride=delve?22:inside?15:62
     travelled+=d
-    if(travelled<(lastStep===-Infinity?stride*.2:stride)||now-lastStep<180)return
-    lastStep=now;travelled=0;right=!right
+    const contact=travelled>=stride
+    if(contact){
+      if(Math.floor(travelled/stride)%2)right=!right
+      travelled%=stride
+    }
+    if(!contact){
+      if(phase&&travelled>=stride*.5)phase=right?2:0
+      return
+    }
+    phase=travelled<stride*.5?(right?1:3):(right?2:0)
     const material=floor()
+    if(!inside&&!delve)trackPrint(x,y,now,right,material)
+    if(now-lastStep<180)return
+    lastStep=now
     const cue=material==='Grass'&&right?'stepGrass2':'step'+material
     sound.fx(cue,right?1.045:.96,0,material==='Splash' ? .23 : .145)
   }
@@ -107,5 +122,6 @@ const foley=(()=>{
     if(mark===elementMarks.weak)sound.fx('castSteel',1.55,.04,.17)
     if(mark===elementMarks.resist)sound.fx('castWard',.68,.03,.18)
   }
-  return {attack,cast,pulse,death,step,matchup}
+  function walkFrame(){return area===(delve||inside||p)?phase:0}
+  return {attack,cast,pulse,death,step,walkFrame,matchup}
 })()

@@ -1,3 +1,10 @@
+# Walking, sound and smoother rendering
+
+- Footprints and step sounds now follow each stride. Pressing into a wall or using fast travel no longer creates extra steps.
+- Adjust **Footsteps** under **Sound** without lowering attack or menu sounds. Switching away or muting clears scheduled impacts.
+- Reduced motion steadies the hero and water and removes drifting weather. The optional 30 FPS limit keeps time on high refresh screens.
+- Improved tree rendering and terrain sorting. Idle skill slots no longer update the page every frame.
+
 # Reading a fight
 
 - Pause and open **Enemy strengths and effects** for nearby enemies, dungeon rooms and grotto keepers. Check incoming damage types, your ward, a matching hotbar skill and the time left to dodge.

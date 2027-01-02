@@ -3,10 +3,13 @@ const sound=(()=>{
   const menu=$('audioMenu'),dialog=$('mixer'),mute=$('silence')
   const play=$('playMusic')
   const storageKey='dawnvale.audio.v1'
-  const prefs={music:45,fx:65,muted:false}
+  const levels=['music','fx','steps']
+  const prefs={music:45,fx:65,steps:100,muted:false}
+  const voices=new Set()
+  let generation=0
   try{
     const saved=JSON.parse(localStorage.getItem(storageKey))
-    for(const key of ['music','fx']){
+    for(const key of levels){
       const v=saved?.[key]
       if(Number.isFinite(v)&&v>=0&&v<=100)prefs[key]=v
     }
@@ -18,7 +21,7 @@ const sound=(()=>{
   const byLocation=new Map(tracks.map(id=>[musicCatalog[id].location,id]))
   const list=$('songList'),positions=new Map()
   let candidate,enteredAt,preview
-  let context,music,effects,current,requested,nextCheck=0,failed=false
+  let context,music,effects,footsteps,current,outgoing,requested,nextCheck=0,failed=false
   const decoded=new Map(),lastPlayed=new Map()
   function unavailable(){
     $('soundStatus').textContent='Audio unavailable in this browser.'
@@ -45,7 +48,7 @@ const sound=(()=>{
   }
   function refresh(){
     syncPrompt()
-    for(const key of ['music','fx']){
+    for(const key of levels){
       $(key+'Vol').value=prefs[key]
       $(key+'Value').textContent=prefs[key]+'%'
     }
@@ -55,7 +58,9 @@ const sound=(()=>{
     // Short PCM cues can be warmed up together. Only the active music
     // is decoded so the library of full-length tracks stays inexpensive.
     if(!prefs.muted&&prefs.fx)load('effects')
+    if(prefs.muted||!prefs.fx)stopEffects()
     const at=context.currentTime
+    footsteps.gain.setTargetAtTime(prefs.steps/100,at,.015)
     music.gain.setTargetAtTime(prefs.muted?0:prefs.music/100,at,.025)
     effects.gain.setTargetAtTime(prefs.muted?0:prefs.fx/100,at,.015)
   }
@@ -66,15 +71,16 @@ const sound=(()=>{
   }
   refresh()
   mute.onclick=()=>{prefs.muted=!prefs.muted;saveLevels()}
-  for(const key of ['music','fx']){
+  for(const key of levels){
     const input=$(key+'Vol')
     input.oninput=()=>{
       prefs[key]=Number(input.value)
-      prefs.muted=false
+      if(key!=='steps')prefs.muted=false
       saveLevels()
     }
   }
   $('fxVol').onchange=()=>fx('coin')
+  $('stepsVol').onchange=()=>fx('stepGrass',1,0,.145)
   dialog.onkeydown=e=>e.stopPropagation()
 
   function unlock(){
@@ -86,6 +92,8 @@ const sound=(()=>{
         context.onstatechange=syncPrompt
         music=context.createGain()
         effects=context.createGain()
+        footsteps=context.createGain()
+        footsteps.connect(effects)
         music.connect(context.destination)
         effects.connect(context.destination)
         refresh()
@@ -104,6 +112,7 @@ const sound=(()=>{
     if(e.target.closest('button')&&(!overlay.hidden||!p||dialog.open)&&!e.target.closest('#silence'))fx('click')
   },true)
   function background(){
+    stopEffects()
     if(context)context.suspend().catch(()=>{})
   }
   window.addEventListener?.('pagehide',background)
@@ -124,23 +133,31 @@ const sound=(()=>{
     }
     return decoded.get(name)
   }
-  let voices=0
+  function stopEffects(){
+    // Also discard delayed impacts and cues still waiting for the decoder.
+    generation++
+    lastPlayed.clear()
+    for(const voice of voices)voice.stop()
+    voices.clear()
+  }
   async function fx(name,rate=1,delay=0,volume){
     if(!context||failed||document.hidden||prefs.muted||!prefs.fx||!effectRanges[name])return
-    const time=context.currentTime
+    const step=name.startsWith('step')
+    if(step&&!prefs.steps)return
+    const time=context.currentTime,epoch=generation
     if(time-(lastPlayed.get(name)??-1)<.085)return
     lastPlayed.set(name,time)
     const [offset,duration]=effectRanges[name]
     const clip=await load('effects')
-    if(!clip||document.hidden||context.currentTime-time>.35||voices>=12)return
+    if(!clip||epoch!==generation||document.hidden||context.currentTime-time>.35||voices.size>=12)return
     const source=context.createBufferSource()
     source.buffer=clip
     source.playbackRate.value=rate
     const gain=context.createGain()
     gain.gain.value=volume??({click:.28,hit:.55,fall:.6,bolt:.6,defeat:.9,level:1})[name]??.8
-    source.connect(gain).connect(effects)
-    source.onended=()=>{voices--;source.disconnect();gain.disconnect()}
-    voices++
+    source.connect(gain).connect(step?footsteps:effects)
+    source.onended=()=>{voices.delete(source);source.disconnect();gain.disconnect()}
+    voices.add(source)
     source.start(Math.max(time+delay,context.currentTime),offset,duration)
   }
   function theme(){
@@ -190,7 +207,8 @@ const sound=(()=>{
     requested=name
     if(current?.name===name)return
     const buffer=await load(name)
-    if(requested!==name){
+    if(requested!==name||name!==(preview||theme())||prefs.muted||!prefs.music||document.hidden){
+      if(requested===name)requested=current?.name
       decoded.delete(name)
       return
     }
@@ -198,11 +216,19 @@ const sound=(()=>{
     const t=context.currentTime,source=context.createBufferSource(),fade=context.createGain()
     if(current){
       // Resume the melody after a shop visit, a short detour or a preview.
+      // Rapid previews need at most one fading track in addition to the new one.
+      if(outgoing)outgoing.stop()
+      outgoing=current.source
       positions.set(current.name,t-current.start)
       current.fade.gain.setTargetAtTime(0,t,.25)
       current.source.stop(t+1.4)
       // Keep effects cached but release old multi-megabyte music buffers.
       decoded.delete(current.name)
+    }
+    source.onended=()=>{
+      if(outgoing===source)outgoing=null
+      source.disconnect()
+      fade.disconnect()
     }
     source.loop=true
     // Some decoders leave MP3 encoder delay and frame padding in the buffer.

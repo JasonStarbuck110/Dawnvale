@@ -15,11 +15,15 @@ stampImage=function(name,x,y,h,flip=false){
   const left=Math.round(m.a*x+m.e-width/2),top=Math.round(m.d*y+m.f)-height
   ctx.save()
   ctx.imageSmoothingEnabled=false
-  for(let row=0;row<img.height;row+=2){
-    const end=Math.min(row+2,img.height),dy=Math.round(row*height/img.height)
+  // Neighboring strips often snap to the same pixel. Only combine them
+  // at native height so a scaled tree keeps its original sampling boundaries.
+  const shift=row=>Math.round(lean*(1-row/img.height)**2*scale*1.2)*(flip?-1:1)
+  for(let row=0,end;row<img.height;row=end){
+    const dx=shift(row),dy=Math.round(row*height/img.height)
+    end=Math.min(row+2,img.height)
+    while(height===img.height&&end<img.height&&shift(end)===dx)end=Math.min(end+2,img.height)
     const dh=Math.round(end*height/img.height)-dy
     if(!dh)continue
-    const dx=Math.round(lean*(1-row/img.height)**2*scale*1.2)*(flip?-1:1)
     ctx.setTransform(flip?-1:1,0,0,1,left+dx+(flip?width:0),top+dy)
     ctx.drawImage(img,0,row,img.width,end-row,0,0,width,dh)
   }
@@ -27,28 +31,20 @@ stampImage=function(name,x,y,h,flip=false){
 }
 // --- footprints ---------------------------------------------------------------
 const prints=[]
-let lastPrint=null,printSide=1
-function groundKind(x,y){
-  if(overWater(x,y))return 'water'
-  if(typeof onStreet==='function'&&onStreet({x,y}))return null
-  if(region(x,y)===3)return 'snow'
-  if(distanceTo(roads,x,y)<60)return 'dust'
-  return 'grass'
-}
-function trackPrints(now){
-  if(!p||inside||delve)return
-  if(!lastPrint)lastPrint={x:p.x,y:p.y}
-  const d=Math.hypot(p.x-lastPrint.x,p.y-lastPrint.y)
-  if(d>(overWater(p.x,p.y)?26:19)){
-    const a=Math.atan2(p.y-lastPrint.y,p.x-lastPrint.x),kind=groundKind(p.x,p.y)
-    printSide=-printSide
-    if(kind)prints.push({x:p.x-Math.cos(a)*6-Math.sin(a)*5*printSide,y:p.y-Math.sin(a)*6+Math.cos(a)*3*printSide,a,kind,t:now,s:printSide})
-    lastPrint={x:p.x,y:p.y}
-    if(prints.length>46)prints.shift()
-  }
+let trailOwner
+function trackPrint(x,y,now,right,material){
+  // A print belongs to a real step, never a camera change or fast travel.
+  if(material==='Stone'||material==='Wood')return
+  const kind=material==='Splash'?'water':material==='Dirt'?'dust':material.toLowerCase()
+  const a=Math.atan2(p.y-y,p.x-x),side=right?1:-1
+  prints.push({x:p.x-Math.cos(a)*6-Math.sin(a)*5*side,
+    y:p.y-Math.sin(a)*6+Math.cos(a)*3*side,kind,t:now})
+  if(prints.length>46)prints.shift()
 }
 function drawPrints(now){
+  if(trailOwner!==p){prints.length=0;trailOwner=p}
   if(!prints.length||inside||delve)return
+  while(prints.length&&now-prints[0].t>=5200)prints.shift()
   const px=tileUnit
   for(const f of prints){
     const age=(now-f.t)/(f.kind==='water'?1500:f.kind==='snow'?5200:3200)
@@ -56,7 +52,7 @@ function drawPrints(now){
     const pt=view({x:f.x,y:f.y}),fade=1-age
     ctx.save();ctx.globalAlpha=Math.min(1,fade*(f.kind==='dust'?.5:1.15))
     if(f.kind==='water'){
-      const r=(4+age*16),sq=overhead?.55:.4
+      const r=comfort.motion.matches?10:4+age*16,sq=overhead?.55:.4
       ctx.strokeStyle='#eafcff';ctx.lineWidth=px*.8
       for(let i=0;i<2;i++){const rr=r*(1-i*.45);if(rr<1)continue;ctx.beginPath();ctx.ellipse(pt.x,pt.y-2,rr*1.3,rr*sq,0,0,7);ctx.stroke()}
     }else{
@@ -74,7 +70,7 @@ function drawPrints(now){
 }
 const baseDrawCharacter=drawCharacter
 drawCharacter=function(o,now){
-  if(o===p){trackPrints(now);drawPrints(now)}
+  if(o===p)drawPrints(now)
   baseDrawCharacter(o,now)
 }
 // --- hidden dungeons ------------------------------------------------------------
