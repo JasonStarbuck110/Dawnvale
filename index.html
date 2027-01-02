@@ -3115,7 +3115,7 @@ function save(){
 }
 function begin(i,plus=null){
   start({...(plus||{}),version:2,land:1,passage:0,path:-1,i,x:towns[0][0],y:towns[0][1]+108,hp:50,gold:8,pots:3,l:1,xp:0,pts:0,sp:0,s:[0,0,0],skills:[0,0,0,0],gear:[0,0],q:0,k:0,visited:[0]})
-  show('A letter at sunrise',pic(heroNames[i],'portrait')+'<p>For thirteen years your world has been the orchards of Briarbrook. This morning, a golden sun appeared on your palm.</p><p>Father is waiting by the well.</p><small>'+controls()+'</small><p><button class="gold" onclick="tutorialStart()">Set out</button></p>','')
+  show('A letter at sunrise',pic(heroNames[i],'portrait')+'<p>For thirteen years your world has been the orchards of Briarbrook. This morning, a golden sun appeared on your palm.</p><p>Father is waiting by the well. He has a letter from your mother.</p><small>'+controls()+'</small><p><button class="gold" onclick="tutorialStart()">Set out</button></p>','')
 }
 function start(data){
   if(!data||!ready)return
@@ -4152,7 +4152,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='61ee35efbd384fcc'
+  const build='a22b50d7858ec7fe'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -16791,7 +16791,7 @@ function questConversation(i){
     if(i===2)speech='The watchfires are out. For the first time in years, we can see the stars over Nightspire. You brought us the dawn. Your father’s waiting in Briarbrook.'
   }else if(p.q===[0,1,3][i]){
     const text=[
-      'Take my letter to Elder Mira in Sunmill. The rains have flooded the south road. Bring me the Iron Hook from the Sluice Hydra in Briarbrook Sewers.',
+      'Take my letter to Elder Mira in Sunmill. She can open the seal and explain your mark. The south road is flooded, and only the Iron Hook from the Sluice Hydra in Briarbrook Sewers can clear the dam. Bring it to me and I will rig it.',
       'The sun has chosen you to face the Demon Lord. '+(p.promises[0]?'Tell Father I recognized the mark. ':'')+'Break the spell on four wild slimes, then return to me here in Sunmill.',
       'Recover the flame from Moonpetal Shrine northwest of here, then report back to open the frozen pass. At level 60 your mark can break the seal at Nightspire. Return to me when the Demon Lord falls.'
     ]
@@ -23850,9 +23850,11 @@ const stories=(()=>{
     letter:{name:'A letter at sunrise',theme:'briarbrook',person:'father',ready:()=>p.q>0,lines:[
       ['Father','There you are. Let me see your hand.'],
       ['You','It doesn’t hurt. It feels like holding a little bit of sunshine.'],
-      ['Father','Your mother drew that sun on this letter. She made me promise to keep it until the day it appeared.','chest'],
-      ['Father','Take it to Elder Mira in Sunmill. The rains have flooded the road to Mossport. A beaver dam is holding back the water.'],
-      ['Father','The sewer crew lost an iron hook to the Sluice Hydra. Bring it home and I’ll tie on a rope so you can open the dam.']
+      ['Father','Your mother drew that sun on this letter. She made me promise to give it to you the day it appeared on your hand.','chest'],
+      ['Father','She sealed it with Elder Mira in Sunmill. Only Mira can open it safely, and she will know what the mark means.'],
+      ['You','Then I’ll go to Sunmill today.'],
+      ['Father','The south road is under water. The rains flooded the valley, and a beaver dam is holding most of it back.'],
+      ['Father','The sewer crew lost an iron hook to the Sluice Hydra. It’s the only tool that can pull that dam apart. Bring it home and I’ll tie on a rope.']
     ]},
     post:{name:'Dry feet',theme:'meadows',place:'Beaver Pond',person:'courier',sky:'valley',prop:'reeds',ready:()=>p.southRoad,lines:[
       ['Kit','Look at my boots! Dry all the way across. I can finally get the post down to Mossport.','stepWood'],

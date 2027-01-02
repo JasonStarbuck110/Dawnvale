@@ -5,9 +5,11 @@ const stories=(()=>{
     letter:{name:'A letter at sunrise',theme:'briarbrook',person:'father',ready:()=>p.q>0,lines:[
       ['Father','There you are. Let me see your hand.'],
       ['You','It doesn’t hurt. It feels like holding a little bit of sunshine.'],
-      ['Father','Your mother drew that sun on this letter. She made me promise to keep it until the day it appeared.','chest'],
-      ['Father','Take it to Elder Mira in Sunmill. The rains have flooded the road to Mossport. A beaver dam is holding back the water.'],
-      ['Father','The sewer crew lost an iron hook to the Sluice Hydra. Bring it home and I’ll tie on a rope so you can open the dam.']
+      ['Father','Your mother drew that sun on this letter. She made me promise to give it to you the day it appeared on your hand.','chest'],
+      ['Father','She sealed it with Elder Mira in Sunmill. Only Mira can open it safely, and she will know what the mark means.'],
+      ['You','Then I’ll go to Sunmill today.'],
+      ['Father','The south road is under water. The rains flooded the valley, and a beaver dam is holding most of it back.'],
+      ['Father','The sewer crew lost an iron hook to the Sluice Hydra. It’s the only tool that can pull that dam apart. Bring it home and I’ll tie on a rope.']
     ]},
     post:{name:'Dry feet',theme:'meadows',place:'Beaver Pond',person:'courier',sky:'valley',prop:'reeds',ready:()=>p.southRoad,lines:[
       ['Kit','Look at my boots! Dry all the way across. I can finally get the post down to Mossport.','stepWood'],
