@@ -37,3 +37,7 @@ Potion 8 gold (three for 22), cap 24. Meals 3 to 8 gold, shared cooldown, limit 
 ## Effect on the relic plan
 
 The twelve new relics need recipe costs set against this ledger. Flag 1 matters most: new relics must not be buyable outright with everyday materials. Recommend using rare-only ingredients from the new enemy families (roadmap 03) and giving each a fallback exchange route.
+
+## Secret merchant (2027-01-01)
+
+A hidden room (20% of runs, not Echo or grotto runs) sells rank 1 to 3 relics for gold plus rare material. Price is (18 + 3 × level) gold times 1, 2.5 or 5, plus 1, 2 or 4 rare. Rank odds 55% / 35% / 10%. Flag 5 (tier 3 to 12 gear is not sold) is still open.

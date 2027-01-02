@@ -4139,7 +4139,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='e4cb201bc8358643'
+  const build='71a7d5f07d8de9c1'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -8521,6 +8521,13 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
         else if(width===3)r(x+1,y-1,1,3,white)
       }
     }
+    if(room.kind==='merchant'){
+      // Hooded figure behind a small table of wares
+      const bob=Math.round(Math.sin(now/700))
+      r(150,96+bob,20,26,'#3b2a5e');r(152,92+bob,16,8,'#54407f');r(156,98+bob,8,5,'#120d1f');r(157,99+bob,2,2,'#ffd86b');r(161,99+bob,2,2,'#ffd86b')
+      r(136,124,48,8,'#6b4a2f');r(136,124,48,2,'#8a6240');r(142,120,6,4,'#ff7371');r(154,119,6,5,'#79e0ff');r(166,120,8,4,'#ffe073')
+      for(const x of [112,208]){const n=Math.round(2+Math.sin(now/400+x)*1.5);r(x-n,100,2*n+1,1,'#c9a0ff');r(x,100-n,1,2*n+1,'#c9a0ff')}
+    }
     if(room.kind==='treasure'){
       for(const x of [103,217])for(const y of [88,156]){
         const n=Math.round(2.4*Math.sin(now/460+x+y))
@@ -8534,7 +8541,7 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
 </script>
 <script>// One record per dungeon. Gold and potions stay in the existing wallet.
 // Each source is evaluated from the same table shown in the drop guide.
-const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName,relicPlan}=(()=>{
+const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName,relicPlan,catalog:relicCatalog,bonus:relicBonus,effect:relicEffect}=(()=>{
   // Two everyday ingredients, a rare material, a boss material, then the two
   // pieces of equipment, their bonuses [power, health, defense] and art.
   const catalog=[
@@ -8847,7 +8854,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
       relicBag(craft,id,notice,list.scrollTop)
     }
   }
-  return {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName,relicPlan}
+  return {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName,relicPlan,catalog,bonus,effect}
 })()
 </script>
 <script>// Only p.run is serialized. Art, routes, effects and pending input are rebuilt
@@ -8889,6 +8896,7 @@ function generateRun(d,layout=null,fixed=false){
   }
   if(!fixed)varyPassages(rooms,rand)
   furnishRooms(d,rooms,rand)
+  if(!fixed&&!layout)merchant.attach(d,rooms,rand)
   return {id:d.id,seed,rooms,current:rooms.findIndex(r=>r.tag==='S'),x:160,y:170,kills:0,found:0,keys:0,xp:0,done:false,recent:[]}
 }
 function startRun(id,echo=false){
@@ -8984,6 +8992,8 @@ function runInteraction(){
     const i=braziers.findIndex((b,n)=>!(room.lights&(1<<n))&&dist(run,b)<=28)
     if(i>=0)return ['Light brazier','light',i]
   }
+  if(room.kind==='merchant'&&dist(run,centerSpot)<44)return ['Trade','trade']
+  for(const [dir,spot] of Object.entries(doorSpots))if(room.hidden?.[dir]!=null&&!living(room).length&&dist(run,spot)<30)return ['Search wall','search',dir]
   if(!room.used&&dist(run,centerSpot)<36){
     if(room.kind==='treasure')return ['Open chest','chest']
     if(room.kind==='spring')return ['Restore HP','spring']
@@ -8993,7 +9003,7 @@ function runInteraction(){
     if(room.tag==='S'&&dir==='S')return ['Exit dungeon',dir]
     const next=run.rooms[room.exits[dir]]
     if(!next||living(room).length||sealedHall(room))continue
-    return [({B:'Boss door',R:'Keeper',T:'Treasure',H:'Spring',A:'Seal hall'})[next.tag]||'Next room',dir]
+    return [({B:'Boss door',R:'Keeper',T:'Treasure',H:'Spring',A:'Seal hall',M:'Hidden room'})[next.tag]||'Next room',dir]
   }
   if(run.done&&room.tag==='B')return ['Return','return']
   return null
@@ -9007,6 +9017,8 @@ function useRun(){
   if(action[1]==='blink')return dungeonTraits.blink(action[2])
   if(action[1]==='light')return lightBrazier(action[2])
   if(action[1]==='return')return leaveRun()
+  if(action[1]==='trade')return merchant.open()
+  if(action[1]==='search')return merchant.search(action[2])
   if(action[1]==='chest'&&!room.used){
     sound.fx('chest')
     room.used=true;run.found++
@@ -9552,14 +9564,16 @@ function drawPlan(g,x,y,k){
   const pos=r=>[Math.round(x+(r.gx-(cols-1)*.5)*k),Math.round(y+(r.gy-(rows-1)*.5)*k)]
   const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)}
   for(const r of run.rooms){
+    if(r.tag==='M'&&!r.found)continue
     const [u,v]=pos(r)
     if(r.exits.E!=null)box(u,v-1,k,3,'#79637b')
     if(r.exits.S!=null)box(u-1,v,3,k,'#79637b')
   }
   const half=Math.floor(k*.36)
   for(const r of run.rooms){
+    if(r.tag==='M'&&!r.found)continue
     const [u,v]=pos(r),done=r.seen&&r.tag!=='X'&&!sealedHall(r)&&!living(r).length&&(!['H','T'].includes(r.tag)||r.used)
-    const col=done?'#4ea19a':({X:'#ff9764',A:'#f694ff',B:'#ff7371',R:'#ffb42d',S:'#92bcff',T:'#ffe38c',H:'#75ebf2'})[r.tag]||'#706384'
+    const col=done?'#4ea19a':({X:'#ff9764',A:'#f694ff',B:'#ff7371',R:'#ffb42d',S:'#92bcff',T:'#ffe38c',H:'#75ebf2',M:'#c9a0ff'})[r.tag]||'#706384'
     box(u-half,v-half,half*2+1,half*2+1,r===room?'#ffffff':col)
     box(u-half+1,v-half+1,half*2-1,half*2-1,r===room?'#2f839a':'#211e38')
     if(r===room){box(u-2,v-2,5,5,'#69ffff');continue}
@@ -9580,7 +9594,7 @@ function floorMap(){
   const {d,run}=delve
   const {rows:n,cols:w}=planSize(run)
   show(d.name,'<div class="floor-layout"><canvas id="floor-plan" width="'+(w*26)+'" height="'+(n*26)+'"></canvas>'+
-    '<div><b>'+runTask()+'</b><p>'+run.rooms.filter(r=>r.seen).length+' / '+run.rooms.length+' rooms explored</p><p>'+run.keys+'/'+d.sigils+' sigils · '+run.found+'/'+d.chests+' vaults</p>'+
+    '<div><b>'+runTask()+'</b><p>'+run.rooms.filter(r=>r.seen).length+' / '+run.rooms.filter(r=>r.tag!=='M'||r.found).length+' rooms explored</p><p>'+run.keys+'/'+d.sigils+' sigils · '+run.found+'/'+d.chests+' vaults</p>'+
     '<div class="plan-key"><span>You</span><span>Keeper</span><span>Boss</span><span>Vault</span><span>Cleared</span><span>Spikes</span></div>'+
     '<small>Clear the room to open its exits. Collect every keeper’s sigil for the boss door.</small></div></div>'+
     '<p><button class="gold" onclick="resume()">Back</button><button onclick="lootPanel(dungeons['+d.id+'],\'floorMap()\')">Loot table</button><button onclick="exitQuestion()">Leave</button></p>','')
@@ -11840,7 +11854,7 @@ const saveBook=(()=>{
       for(const row of run.recent)check(Array.isArray(row.drops))
       for(const r of run.rooms){
         ground(r.ground)
-        check(['S','B','T','H','R','A','X','b'].includes(r.tag))
+        check(['S','B','T','H','R','A','X','b','M'].includes(r.tag))
         check(Array.isArray(r.foes)&&Array.isArray(r.blocks)&&obj(r.exits))
         for(const [dir,to] of Object.entries(r.exits))check(['N','E','W','S'].includes(dir)&&int(to,0,run.rooms.length-1))
         for(const f of r.foes){
@@ -21555,6 +21569,84 @@ function namedWeaponRows(){
     return '<button class="wide weapon-row'+(on?' equipped':'')+'" '+(!owned&&!can?'disabled':'')+' onclick="equipNamedWeapon(\''+id+'\')">'+weaponArt.icon(p.i,w.art,p.gear[0])+'<span><b>'+w.name+'</b><small>'+w.desc+(owned?'':' \u00B7 '+cost)+'</small><em class="'+(on?'slot-tag':'')+'">'+(on?'Equipped \u00B7 tap to unequip':owned?'Equip':'Forge')+'</em></span></button>'
   }).join('')
 }
+
+// A hidden room that sometimes joins a regular dungeon run. The host room has
+// a cracked wall, and behind it a merchant sells one dungeon's ring or
+// headgear at a chosen rank for gold plus that dungeon's rare material.
+const merchant=(()=>{
+  const chance=.2,grade=['Crude','Sturdy','Strong'],mult=[1,2.5,5],rare=[1,2,4]
+  const free=(rooms,plan,r,dir)=>{
+    const [a,b]=steps[dir],gx=r.gx+a,gy=r.gy+b
+    return gx>=0&&gy>=0&&!rooms.some(o=>o.gx===gx&&o.gy===gy)
+  }
+  // Called after rooms are furnished. Returns the added room or null.
+  function attach(d,rooms,rand,force=false){
+    if(!force&&rand()>=chance)return null
+    const hosts=rooms.filter(r=>r.tag==='b'&&Object.keys(steps).some(k=>r.exits[k]==null&&free(rooms,null,r,k)))
+    if(!hosts.length)return null
+    const host=hosts[Math.floor(rand()*hosts.length)]
+    const dirs=Object.keys(steps).filter(k=>host.exits[k]==null&&free(rooms,null,host,k))
+    const dir=dirs[Math.floor(rand()*dirs.length)]
+    const [a,b]=steps[dir]
+    const room={gx:host.gx+a,gy:host.gy+b,index:rooms.length,kind:'merchant',tag:'M',seed:Math.floor(rand()*1e8),
+      exits:{[opposite[dir]]:host.index},blocks:[],foes:[],seen:false,used:false,found:false,offers:offers(d,rand),bought:[]}
+    rooms.push(room)
+    host.hidden={[dir]:room.index}
+    return room
+  }
+  function offers(d,rand){
+    // Two or three pieces. Strong ones are rare, and a ring and headgear may each appear.
+    const out=[],n=2+(rand()<.4?1:0)
+    for(let i=0;i<n;i++){
+      const roll=rand(),rank=roll<.55?1:roll<.9?2:3,slot=i===0?0:i===1?1:(rand()<.5?0:1)
+      if(out.some(o=>o.slot===slot&&o.rank===rank))continue
+      out.push({slot,rank,gold:Math.round((18+d.level*3)*mult[rank-1]),mat:rare[rank-1]})
+    }
+    return out
+  }
+  const owned=(id,o)=>(p.relics.items[id]?.rank[o.slot]||0)>=o.rank
+  function search(dir){
+    const {room,run}=delve,to=room.hidden?.[dir]
+    if(to==null)return
+    room.exits[dir]=to
+    run.rooms[to].found=true
+    delete room.hidden
+    sound.fx('chest')
+    note('The wall gives way')
+    save()
+  }
+  function open(){
+    const {room,d}=delve
+    const id=d.id
+    const r=p.relics.items[id]??={stock:[0,0,0,0],rank:[0,0],radiant:false}
+    const rows=room.offers.map((o,i)=>{
+      const name=grade[o.rank-1]+' '+relicCatalog[id].names[o.slot]
+      const have=room.bought.includes(i)||owned(id,o)
+      const can=!have&&p.gold>=o.gold&&(r?.stock[2]||0)>=o.mat
+      return '<div class="relic-row"><div><b>'+name+'</b><small>Rank '+o.rank+' · '+relicEffect(relicBonus(id,o.slot,o.rank))+'</small>'+
+        '<small>'+o.gold+' gold + '+o.mat+' '+relicCatalog[id].materials[2]+' ('+(r?.stock[2]||0)+' held)</small></div>'+
+        '<button '+(can?'':'disabled')+' onclick="merchant.buy('+i+')">'+(have?'Owned':'Buy')+'</button></div>'
+    }).join('')
+    show('Hooded merchant','<p>“Rare goods, for those who find the door.”</p><div class="relic-scroll">'+rows+'</div><small>Gold '+p.gold+'</small>')
+  }
+  function buy(i){
+    const {room,d}=delve,o=room?.offers?.[i]
+    if(!o||room.bought.includes(i))return
+    const bag=p.relics
+    const r=bag.items[d.id]??={stock:[0,0,0,0],rank:[0,0],radiant:false}
+    if(owned(d.id,o)||p.gold<o.gold||r.stock[2]<o.mat)return open()
+    p.gold-=o.gold;r.stock[2]-=o.mat
+    r.rank[o.slot]=o.rank
+    bag.latest=d.id
+    room.bought.push(i)
+    applyGear()
+    save()
+    sound.fx('coin')
+    open()
+  }
+  return {attach,offers,search,open,buy,grade}
+})()
+if(typeof module!=='undefined')module.exports=merchant
 
 // Third worn slot: amulets, charms and insignia (roadmap REL-01, REL-04). Live effects and recipes are in heirlooms.js.
 // Stored separately from the 40 legacy rings and headgear so old ids, ranks and drops stay readable.

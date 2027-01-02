@@ -23,7 +23,7 @@ with sync_playwright() as pw:
         Math.random=randomStream(32824)
         for(let seed=0;seed<6;seed++)for(const d of dungeons){
           p.visits[d.id]=seed
-          const run=generateRun(d),rooms=run.rooms
+          const run=generateRun(d),rooms=run.rooms.filter(r=>r.tag!=='M')
           const ok=(v,msg)=>{if(!v)throw Error(d.name+' #'+seed+' '+msg)}
           ok(rooms.length===d.total&&d.total>=12,'room count')
           ok(new Set(rooms.map(r=>r.layout)).size>=7,'too many repeats')
