@@ -53,6 +53,8 @@
 | 2027-01-02 | [59b2928 · combat tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/59b2928008d600128edb38fb3a1531e2cf4c554b47c3728fc342ef1efb1d3136/docs/combat-economy/README.md) | ARM-01, ECO-08 and related checks | Pushed to development with the secret merchant room preserved. World and immersion remain with Claude. |
 | 2027-01-02 | Codex · 59b2928 | WR-11 | Started codex/living-trails. Check optional route continuity, local responses and physical clues in both cameras. |
 | 2027-01-02 | [bf38288 · trail tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/bf38288873dbcc598efc51e336778c56497460cdd35fb60fac6a75a709249a10/docs/living-trails/README.md) | WR-11c, WR-11d | Verified 64 clues, eight treasure routes, field notes, local memories and seven wildlife sightings. Uncoached player observations are still open. |
+| 2027-01-02 | Codex · bf38288 | UX-02, UX-04, UX-05 | Started codex/combat-readability. Check field and keeper inspection, warning visibility, effect expiry and mobile layouts. |
+| 2027-01-02 | [5d65fe1 · encounter and control checks](https://github.com/JasonStarbuck110/Dawnvale/blob/5d65fe13486fb9bf19fb2bf7e592cb902815cb79b0d67cfea0c6a1c7bfeb2959/docs/combat-readability/README.md) | UX-02b, UX-03b, UX-04b, UX-05b | Verified field, keeper and dungeon combat notes. Corrected second-finger casting, pause timing and warning contrast. |
 
 ## Where changes go
 
@@ -67,6 +69,7 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 
 | Date | Task | Owner | State | Build or change | Evidence or next check |
 |---|---|---|---|---|---|
+| 2027-01-02 | UX-02b, UX-03b, UX-04b, UX-05b | Codex | Child tasks verified | [5d65fe1 · encounter and control checks](https://github.com/JasonStarbuck110/Dawnvale/blob/5d65fe13486fb9bf19fb2bf7e592cb902815cb79b0d67cfea0c6a1c7bfeb2959/docs/combat-readability/README.md) | Chromium desktop and emulated touch checks passed. Real devices and other engines remain open. |
 | 2027-01-02 | WR-11c, WR-11d | Codex | Child tasks verified | [bf38288 · trail tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/bf38288873dbcc598efc51e336778c56497460cdd35fb60fac6a75a709249a10/docs/living-trails/README.md) | Browser navigation and save checks passed. WR-11b still needs a first-time player. |
 | 2027-01-02 | ARM-01, ARM-06a, EL-07a, REL-03a–06a, ECO-02a, ECO-04b, ECO-05a, ECO-08 | Codex | Verified | [59b2928 · combat tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/59b2928008d600128edb38fb3a1531e2cf4c554b47c3728fc342ef1efb1d3136/docs/combat-economy/README.md) | Browser simulations, recipe tests and price tables. Physical devices and fresh campaign runs remain open. |
 | 2027-01-01 | DIF-03d, DG-21c, DG-22a, DG-23b, DG-24b | Codex | Child tasks verified | [0682a10 · arena guide and test results](https://github.com/JasonStarbuck110/Dawnvale/blob/0682a10cd17f3b2627e15ee45474f911b61a259da246087b22fe5ef480cb2d45/docs/arena/README.md) | 858 simulations, 60 emulated touch fights and 216 stacked scenarios. Physical checks remain open. |

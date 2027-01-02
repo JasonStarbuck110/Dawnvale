@@ -27,3 +27,12 @@
 - [x] **ART-02a** Review the exit and forest sheets in 08. Run the terrain, settlement and sewer coverage checks.
 - [x] **SND-01a** Exercise title startup and gesture fallback, 25 tracks, town and wilderness changes, landmark fallback, dungeon and boss transitions.
 - [x] **SND-02a** Add separate weakness and resistance cues with a short repeat limit and a shared 12-voice effects cap. Exercise all 63 ability cues and enemy deaths.
+
+### Combat and touch controls · 2027-01-02
+
+[5d65fe1 · encounter and control checks](https://github.com/JasonStarbuck110/Dawnvale/blob/5d65fe13486fb9bf19fb2bf7e592cb902815cb79b0d67cfea0c6a1c7bfeb2959/docs/combat-readability/README.md) includes phone layouts, day and night comparisons, and test instructions. The device checks under QA-05 and QA-06 remain open.
+
+- [x] **UX-02b** Show enemy health, incoming element, ward adjustments, matching hotbar slot, status timers and current warnings on pause. Verify ordinary field kinds, 14 elemental variants, eight grotto keepers and 20 boss encounters. Check guardian warning timing after pause and status expiry on respawn.
+- [x] **UX-03b** Exercise steering while casting Dodge with a second finger, sliding off a slot, touch cancellation, keyboard activation, key repeat after pause, rotation and page hide in Chromium.
+- [x] **UX-04b** Check the enemy panel at five sizes with readable text and contrast. Verify keeper and boss actions at nine sizes, including both secondary rows.
+- [x] **UX-05b** Outline lanes, rings and circles. Compare daylight and night warnings with high contrast on and off. Apply reduced motion and flash choices to field hit shake and glow.
