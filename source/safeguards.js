@@ -37,7 +37,7 @@ const saveBook=(()=>{
       const match=/^after:(pay|ward|chest|boss):([0-9]{1,2})$/.exec(h.route)
       check(match?int(+match[2],0,{pay:7,ward:23,chest:32,boss:6}[match[1]]):monuments.sites.some(s=>s.id===h.route))
     }else check(int(h.route??-1,-9,13))
-    if(h.calendar)check(Number.isFinite(h.calendar.seconds)&&h.calendar.seconds>=0&&obj(h.calendar.keepsakes)&&obj(h.calendar.sightings))
+    if(h.calendar)check(Number.isFinite(h.calendar.seconds)&&h.calendar.seconds>=0&&obj(h.calendar.keepsakes)&&obj(h.calendar.sightings)&&int(h.calendar.trails??0,0,255))
     for(const [id,n] of Object.entries(h.neighbors||{}))check(int(+id,0,7)&&list(n.met,2,1e9)&&int(n.choice??0,0,1))
     for(const type of Object.keys(h.inspected||{}))check(affinity.types.includes(type))
     for(const [pair,cue] of Object.entries(h.matchups||{})){

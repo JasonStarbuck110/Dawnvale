@@ -103,6 +103,7 @@ const townStories=(()=>{
   function dialog(i,text){
     const j=jobs[i],next=seeking(i)
     if(i===3&&phase(i)>=2&&clue(i))text+='<br><br>'+clue(i)
+    if(i===3&&done(i)&&found(byTown.get(i)))text+='<br><br>“'+byTown.get(i).reply+'”'
     const walk=!inside&&!delve&&(next||i!==3&&!done(i))
     show(j.title,'<small>'+towns[i][2]+'</small><p>'+text+'</p>'+
       (done(i)?'':'<p><small>'+instruction(i)+'</small></p>')+
@@ -225,23 +226,144 @@ const townStories=(()=>{
     return ''
   }
 
-  // Each set follows an accessible approach to an existing treasure or grotto.
-  // Stable loot IDs let an old visit retire its clues without any new save data.
+  // First marks are small landmarks. The last mark sits beside the existing
+  // chest or cave. Keep the route on the north bank of the Mossport inlet.
   const trails=[
-    [0,0,'Someone dropped sealed letters along the east lane. The last few turn north.',[[4923,10604],[5016,10594],[5108,10584],[5186,10535]]],
-    [4,20,'A net came loose on the southeast shore. Look for the blue floats washed up there.',[[5893,17333],[5965,17391],[6055,17400],[6124,17372],[6137,17280]]],
-    [5,9,'The bees keep heading north. On the other side of the woods, look for amber flowers.',[[6648,2950],[6648,2764],[6648,2671],[6487,2585],[6320,2504]]],
-    [1,1,'Gran’s grain sack split on her way southwest from the square. Even the hens found her hiding place.',[[12011,8398],[11936,8453],[11863,8509]]],
-    [2,30,'The wild pink roses northwest of here only take root near the mouth of a cave.',[[18344,10472],[18213,10341],[18081,10209],[18055,10033],[18001,9957]]],
-    [6,11,'Before the snow came, we stacked blue stones on the northeast trail. The biggest stack marks our cache.',[[16105,2405],[16265,2309],[16425,2214],[16584,2119],[16664,2071]]],
-    [7,29,'Look south of the market. There’s a place where shells lie in the grass, all facing the same way.',[[23639,16576],[23654,16761],[23668,16947],[23682,17132],[23705,17208]]],
-    [3,15,'The watch piled red stones on the west side of the court. There might still be supplies there.',[[25787,3253],[25720,3317],[25652,3381]]]
-  ].map(([i,id,hint,points])=>({i,id,hint,marks:points.map(([x,y],n)=>({
-    x,y,i,storyArt:'trail',density:n===points.length-1?3:n?2:1
-  }))}))
+    {i:0,id:0,title:'The red seal',who:'Kit',
+      hint:'Look east of the shop. My satchel caught on a nail and the wind took the letters.',
+      field:'A red thread still hangs from the buckle. More red seals lie downhill to the east.',
+      end:'The last letter is tucked under the lid of a box. Someone has written “For the post” on the back.',
+      reply:'Nell left a button in that box. I stitched it over the tear. Here, try pulling it loose!',
+      call:'Mind the mail!',after:'All stitched up!',
+      path:[[4802,10648],[4923,10604],[5016,10594],[5108,10584],[5186,10535]]},
+    {i:4,id:20,title:'Bram’s net',who:'Bram',
+      hint:'Our net came apart on the road east of town. The blue floats run along the north bank.',
+      field:'Each cork bears a tiny carved boat. The line runs east along the bank, then south around the water.',
+      end:'A knot of blue cord catches on the rocks. The rest of the line is wound around a box just uphill.',
+      reply:'I spliced the old cord back in. My sister carved those little boats the winter I was laid up with a broken foot.',
+      call:'Blue corks adrift!',after:'The net holds!',
+      path:[[4120,16202],[4320,16202],[4510,16240],[4650,16365],[4800,16502],[4975,16616],[5176,16665],[5368,16755],[5560,16794],[5750,16828],[5894,16963],[5894,17148],[5893,17333],[5965,17391],[6055,17400],[6124,17372],[6137,17280]]},
+    {i:5,id:9,title:'A spoonful of amber',who:'Perrin',
+      hint:'The bees fly past the north roofs every morning. Look for little amber flowers by the trees.',
+      field:'The spoon smells of honey. Bees drift east between the roofs, then climb north through the yellow flowers.',
+      end:'The bees turn west here. A drop of honey shines on the wood beside the last bloom.',
+      reply:'Ada tried to pay me for that spoon. It was the first thing I ever carved. I’d rather she kept filling it.',
+      call:'Follow the bees!',after:'Honey’s in!',
+      path:[[5976,3720],[6145,3648],[6312,3576],[6312,3384],[6480,3288],[6648,3192],[6648,3002],[6648,2816],[6648,2671],[6487,2585],[6320,2504]]},
+    {i:1,id:1,title:'Gran’s hiding place',who:'May',
+      hint:'Gran’s grain sack split just southwest of the square. The hens got there before I did.',
+      field:'There’s a trail of grain and a single white feather. The little tracks go southwest.',
+      end:'The peck marks stop at a wooden lid. A hen has scratched a nest into the grass beside it.',
+      reply:'Gran says that hen is the only one in the family who can keep a secret. We’ve had three eggs from her hiding place.',
+      call:'There goes a hen!',after:'Three eggs today!',
+      path:[[12011,8398],[11936,8453],[11863,8509]]},
+    {i:2,id:30,title:'The bell roses',who:'Lark',
+      hint:'Look northwest of the square for a rose tied with white ribbon. Its sisters grow near a cave.',
+      field:'The white ribbon twitches in a cold draft. Wild pink roses lead northwest, toward the rock face.',
+      end:'The wind comes from the cave. A little brass bell is scratched into the stone by the entrance.',
+      reply:'Ivo used to ring a tiny bell in that cave and wait for the echo. I tied his ribbon where he could find the way back.',
+      call:'Roses in the wind!',after:'Hear that echo?',
+      path:[[18504,10632],[18344,10472],[18213,10341],[18081,10209],[18055,10033],[18001,9957]]},
+    {i:6,id:11,title:'The mitten cairn',who:'Mina',
+      hint:'I left a red mitten on the blue stones north of the square. Look northeast for the other one.',
+      field:'A knitted cuff sticks out from under the top stone. Smaller stacks climb the northeast ridge.',
+      end:'Both mittens have the same crooked thumb. There’s room for a whole patrol’s gloves in the chest beyond.',
+      reply:'Hal knit the first pair himself. The watch still calls this the year of the two left thumbs.',
+      call:'Lost a mitten?',after:'Warm hands!',
+      path:[[15912,2520],[16105,2405],[16265,2309],[16425,2214],[16584,2119],[16664,2071]]},
+    {i:7,id:29,title:'The shell chimes',who:'Vela',
+      hint:'South of the market, the wind plays a tune on my shell chimes. See where the loose shells went.',
+      field:'One string has snapped. The shells run south through the grass and bend east at the rocks.',
+      end:'A soft whistle comes from a hole in the cliff to the east. The shells are caught in the draft.',
+      reply:'I added a glass bead between each shell. Now the chimes sound like rain on the roof of a boat.',
+      call:'Hear the shells?',after:'Like summer rain!',
+      path:[[23560,15937],[23580,16087],[23600,16261],[23618,16415],[23639,16576],[23654,16761],[23668,16947],[23682,17132],[23705,17208]]},
+    {i:3,id:15,title:'The watch ration',who:'Mara',
+      hint:'The watch piled red stones on the west side of the court. There might still be supplies there.',
+      field:'Twelve short tally cuts and a longer one. Someone has set a red stone on each step southwest.',
+      end:'The last stone props up a box. A child drew a loaf with thirteen slices in the dust.',
+      reply:'I was the one who drew the loaf. We always saved a slice for whoever came through the gate last.',
+      path:[[25787,3253],[25720,3317],[25652,3381]]}
+  ]
+  for(const trail of trails){
+    trail.marks=trail.path.map(([x,y],n)=>({x,y,i:trail.i,storyArt:'trail',n,last:n===trail.path.length-1}))
+  }
+  const byTown=new Map(trails.map(t=>[t.i,t]))
+  const found=t=>p.loot.includes(t.id)
+  const visibleTrail=t=>t&&!passages.locked(t.marks[0])
+  const noticed=t=>(p.calendar.trails||0)&(1<<t.i)
   function clue(i){
-    const trail=trails.find(t=>t.i===i)
-    return trail&&!p.loot.includes(trail.id)?trail.hint:''
+    const t=byTown.get(i)
+    return visibleTrail(t)&&!found(t)?t.hint:''
+  }
+  function trailCall(o){
+    const t=byTown.get(o.i)
+    if(!visibleTrail(t)||t.who!==o.name)return
+    if(found(t))return t.after
+    if(!noticed(t))return t.call
+  }
+  function account(o){
+    const t=byTown.get(o.i)
+    if(!visibleTrail(t)||t.who!==o.name)return ''
+    return found(t)?t.reply:t.hint
+  }
+  function nearbyMark(){
+    let best,range=64
+    for(const t of trails){
+      if(!visibleTrail(t)||found(t))continue
+      for(const mark of t.marks){
+        const d=dist(p,mark)
+        if(d<range&&nearby(mark)){best=mark;range=d}
+      }
+    }
+    return best
+  }
+  function study(mark){
+    const t=byTown.get(mark.i)
+    if(inside||delve||downed||!overlay.hidden||!visibleTrail(t)||found(t)||!nearby(mark))return
+    target=null
+    p.calendar.trails=(p.calendar.trails||0)|(1<<t.i)
+    save()
+    show(t.title,illustration(t)+'<small>'+towns[t.i][2]+'</small><p>'+(mark.last?t.end:t.field)+'</p><button id="openNotes">Field notes</button>')
+    panel.classList.add('calendar','trail-page')
+    $('openNotes').onclick=()=>notes(true)
+  }
+  function tapMark(point){
+    for(const t of trails){
+      if(!visibleTrail(t)||found(t))continue
+      const mark=t.marks.find(o=>{
+        const dy=projectedY(point.x,point.y)-projectedY(o.x,o.y)
+        return Math.abs(point.x-o.x)<34&&dy<=18&&dy>-(o.n?41:64)
+      })
+      if(mark){
+        if(nearby(mark))study(mark)
+        else headFor(mark,()=>study(mark))
+        return true
+      }
+    }
+    return false
+  }
+  const sketches=new Map()
+  function illustration(t){
+    if(!sketches.has(t.i)){
+      const c=document.createElement('canvas')
+      c.width=48;c.height=38
+      const g=c.getContext('2d')
+      g.translate(24,31)
+      trailArt(g,t.marks[0],0,false)
+      sketches.set(t.i,c.toDataURL())
+    }
+    return '<img alt="" class="trail-sketch" src="'+sketches.get(t.i)+'">'
+  }
+  function notes(fromField=false){
+    const known=trails.filter(t=>visibleTrail(t)&&(found(t)||noticed(t)))
+    const rows=known.map(t=>{
+      const done=found(t)
+      return '<article class="entry">'+illustration(t)+'<div><small>'+towns[t.i][2]+(done?' · Found':'')+'</small><h2>'+t.title+'</h2><p>'+
+        (done?'“'+t.reply+'” — '+t.who:t.field)+'</p></div></article>'
+    })
+    show('Field notes',rows.join('')||'<p>Examine small finds along the roads to sketch them here. Ask a neighbor for a local tip.</p>',fromField?'resume()':'almanac.open()')
+    panel.classList.add('calendar','trail-page')
   }
 
   // These details are part of the existing depth sort. They never add a
@@ -265,8 +387,9 @@ const townStories=(()=>{
     const add=o=>{if(visible(o.x,o.y))items.push(o)}
     if(p.q===5)for(const o of mailRun)add(o)
     for(const trail of trails){
-      if(p.loot.includes(trail.id)||passages.locked(trail.marks[0]))continue
-      for(const mark of trail.marks)add(mark)
+      if(!visibleTrail(trail))continue
+      if(found(trail))add(trail.marks[0])
+      else for(const mark of trail.marks)add(mark)
     }
     for(const i of passages.order){
       if(!open(i))continue
@@ -320,6 +443,119 @@ const townStories=(()=>{
       const a=t*2.3+n*4.7,u=x+Math.sin(a)*15,v=y+Math.cos(a*1.8)*6
       box(u,v,4,2,ink);box(u+1,v,2,2,gold);box(u+1,v-1,2,1,'#fff')
     }
+  }
+  // The same pixel drawings are used on the ground and in the field book.
+  function trailArt(g,o,t,settled){
+    const i=o.i,first=!o.n
+    const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
+    const frame=(x,y,w,h,c,l)=>{
+      r(x,y,w,h,ink);r(x+1,y+1,w-2,h-2,c);r(x+1,y+1,w-2,1,l)
+    }
+    const shine=(x,y)=>{r(x-1,y,3,1,ivory);r(x,y-1,1,3,'#fffefa')}
+    function letter(x,y){
+      frame(x,y,12,8,ivory,'#ffffff')
+      for(let j=0;j<4;j++){r(x+j+1,y+j+1,2,1,oak);r(x+9-j,y+j+1,2,1,oak)}
+      r(x+5,y+3,3,3,plum);r(x+5,y+3,2,2,scarlet)
+    }
+    function cork(x,y){
+      frame(x-4,y-5,9,6,navy,blue);r(x-3,y-5,7,1,ink)
+      r(x-3,y-4,6,2,blue);r(x-2,y-4,2,1,glass);r(x+1,y-4,1,4,ivory)
+    }
+    function bloom(x,y){
+      const pink=i===2
+      r(x-1,y-5,2,6,leaf);r(x-4,y-3,3,2,leaf);r(x+1,y-5,3,2,leaf);r(x+2,y-5,2,1,lime)
+      r(x-3,y-10,6,6,plum);r(x-4,y-9,8,4,plum)
+      r(x-3,y-8,6,2,pink?scarlet:oak);r(x-2,y-10,4,5,pink?'#ff91ad':gold)
+      r(x-3,y-9,2,2,pink?'#ffc5d8':ivory);r(x-1,y-8,2,2,pink?plum:timber)
+    }
+    function shell(x,y){
+      for(let k=-4;k<=4;k++){
+        const h=7-Math.abs(k)
+        r(x+k,y-h,1,h,navy);r(x+k,y-h+1,1,h-2,k%2?ivory:'#ffa496')
+      }
+      r(x-2,y-1,5,2,plum);r(x-1,y-1,3,1,ivory)
+    }
+    function stones(x,y,n){
+      for(let k=0;k<n;k++){
+        const w=6-k,c=i===6?navy:plum
+        r(x-w,y-4,2*w+1,4,ink);r(x-w+1,y-5,w*2-1,4,c)
+        r(x-w+1,y-4,w*2-2,2,i===6?blue:scarlet);r(x-w+2,y-5,w+1,1,i===6?glass:oak)
+        y-=4
+      }
+    }
+    function grain(x,y){
+      for(const [u,v] of [[0,0],[5,-2],[-3,-4],[1,-6]]){
+        r(x+u,y+v,3,2,timber);r(x+u,y+v-1,3,2,gold);r(x+u,y+v-1,1,1,ivory)
+      }
+    }
+    const wobble=t?Math.round(Math.sin(t*2.4+o.x)):0
+    const shadow=first?11:o.last?9:6
+    r(-shadow,0,shadow*2,2,'#28203855');r(2-shadow,2,shadow*2-4,1,'#28203833')
+    if(first){
+      if(i===0){
+        frame(-8,-17,12,9,timber,oak);r(-6,-15,8,5,'#583538')
+        frame(-12,-12,20,13,plum,timber);letter(-7,-16)
+        frame(-12,-10,20,7,timber,oak);frame(-4,-7,5,5,gold,ivory)
+        if(!settled)letter(3,-5)
+      }else if(i===4){
+        frame(-10,-19,4,20,timber,oak);frame(-11,-21,6,4,timber,ivory)
+        for(let j=0;j<13;j++){
+          const y=-13+Math.floor(j*.54)
+          r(-7+j,y,1,2,ink);r(-7+j,y,1,1,ivory)
+          if(j%3===0)r(-7+j,y+2,1,4,oak)
+        }
+        cork(-7,-8);cork(2,-4);cork(9,0)
+      }else if(i===1){
+        frame(-9,-6,16,7,'#b16a34',gold);frame(-8,-12,14,9,'#dc944c',ivory)
+        r(-6,-11,10,2,gold);frame(-7,-16,12,5,oak,ivory);r(-7,-12,12,2,plum)
+        if(!settled)grain(6,1)
+        r(-3,-9,2,5,ivory);r(-2,-8,4,1,ivory)
+      }else if(i===7){
+        frame(-10,-24,4,25,timber,oak);frame(-12,-25,24,4,timber,ivory)
+        for(const [x,len] of [[-2,9],[4,16],[10,11]]){
+          r(x,-21,1,len,ink);shell(x+wobble,-18+len)
+        }
+      }else if(i===2||i===5){
+        bloom(-8,1);bloom(7,-1);bloom(0,2)
+        if(i===2){
+          r(-2,-19,3,20,timber);r(-2,-19,1,18,oak)
+          for(let x=0;x<12;x++)r(x,-18+Math.sin(t*2+x*.5),1,3,ivory)
+          r(-4,-18,6,5,plum);r(-3,-17,4,3,'#ff94ba')
+        }else{
+          r(-2,-17,3,14,plum);r(-1,-17,1,12,oak)
+          frame(-4,-21,7,9,timber,ivory);r(-2,-19,3,5,gold)
+        }
+      }else{
+        stones(-2,0,4)
+        if(i===6){
+          frame(-4,-22,8,9,scarlet,'#ff9972');r(2,-18,4,4,plum);r(3,-18,2,3,scarlet)
+          r(-4,-15,8,2,ivory)
+        }else{
+          frame(-11,-11,21,9,timber,oak)
+          for(let j=0;j<13;j++)r(-10+j+Math.floor(j/3),-9,1,j===12?6:3,ivory)
+        }
+      }
+      if(settled){
+        r(7,-10,2,11,leaf);r(4,-6,6,2,lime);r(5,-12,6,5,plum)
+        r(6,-12,4,5,ivory);r(5,-11,6,3,ivory);r(7,-11,2,2,gold)
+      }
+    }else{
+      const count=o.last?3:2
+      for(let j=0;j<count;j++){
+        const x=[-4,4,0][j],y=[-3,1,-10][j]
+        if(i===0)letter(x-5,y-6)
+        if(i===1)grain(x,y)
+        if(i===2||i===5)bloom(x,y)
+        if(i===4)cork(x,y)
+        if(i===7)shell(x,y)
+        if(i===3||i===6)stones(x,y,j?1:o.last?3:2)
+      }
+    }
+    if(i===5&&t){
+      const x=8*Math.cos(t*2),y=-17+Math.sin(t*4)*3
+      r(x,y,4,3,ink);r(x+1,y,2,2,gold);r(x+1,y-2,2,2,ivory)
+    }
+    if(!settled&&t&&(first||o.last)&&Math.sin(t*2+o.x)>.87)shine(8,-18+wobble)
   }
   function draw(o,now){
     const T=tileUnit,t=still.matches?0:now/1000,i=o.i,stage=phase(i),built=done(i)
@@ -419,21 +655,7 @@ const townStories=(()=>{
         break
       }
       case 'trail':
-        // Small groups grow denser toward the find. Avoid map icons and HUD pins.
-        for(let n=0;n<o.density;n++){
-          const x=(n%2?-1:1)*n*4,y=(n*7)%11
-          if(i===0||i===4){
-            slab(x-4,y-3,9,5,i===4?blue:ivory,i===4?glass:oak)
-            box(x-1,y-2,2,3,i===4?ivory:scarlet)
-          }else if(i===5||i===2){
-            box(x,y-4,2,5,leaf);box(x+1,y-2,3,2,lime)
-            flower(x,y-5,i===2?'#ff8ba0':gold)
-          }else if(i===6||i===3){
-            for(let j=0;j<3;j++)slab(x-5+j,y-4*j-4,11-2*j,5,i===6?navy:plum,i===6?glass:scarlet)
-          }else if(i===7){
-            slab(x-3,y-2,7,4,blue,glass);box(x-1,y-4,3,4,ivory)
-          }else for(let j=0;j<4;j++)box(x+j*3,y+j%2*2,2,2,gold)
-        }
+        trailArt(ctx,o,t,found(byTown.get(i)))
         break
       case 'basket':case 'ada':
         actor('cottage',0,0,26,false,o.storyArt==='ada'&&walking&&t?1+Math.floor(t*6)%2:0)
@@ -510,5 +732,5 @@ const townStories=(()=>{
     }
     ctx.restore()
   }
-  return {reset,invite,journal,bind,reach,use,tap,update,collect,draw,millFrame,home,memory,done,clue}
+  return {reset,invite,journal,bind,reach,use,tap,update,collect,draw,millFrame,home,memory,done,clue,trailCall,account,nearbyMark,study,tapMark,notes}
 })()

@@ -301,9 +301,12 @@ const neighborhood=(()=>{
       }
     }
     almanac.invite(o)
-    if(o.speech){
+    const trail=townStories.account(o)
+    if(o.speech||trail){
       panel.insertAdjacentHTML('beforeend','<button id="localTip">Local tip</button>')
-      $('localTip').onclick=()=>display(o.speech+(townStories.clue(i)?'<br><br>'+townStories.clue(i):''))
+      const tip=trail||townStories.clue(i)
+      if(trail&&!townStories.clue(i))$('localTip').textContent='About your find'
+      $('localTip').onclick=()=>display([o.speech,tip].filter(Boolean).join('<br><br>'))
     }
   }
   function hearth(i,kind){
@@ -369,7 +372,7 @@ const neighborhood=(()=>{
     if(dist(o,p)>340)return
     const person=townsfolk[o.i].pair[o.slot]
     anchor(o)
-    signText(o.x,o.y-103,almanac.call(o)||person[familiar(o)?6:5])
+    signText(o.x,o.y-103,almanac.call(o)||townStories.trailCall(o)||person[familiar(o)?6:5])
   }
   function critter(o,t,box){
     const bird=o.species==='gull'||o.species==='hen',dog=o.species==='dog'

@@ -171,13 +171,14 @@ const almanac=(()=>{
       <p>${local?'Rest in town to pass time.':'Visit a town to rest or join a festival.'}</p>
       ${local?'<button data-wait="evening">Next dusk</button><button data-wait="morning">Next morning</button><button data-wait="festival">Next festival</button>':''}
       <div class="entry"><small>Each day lasts 12 minutes of play. Each season lasts three days. Towns celebrate on the first day.</small></div>
-      <button id="memories">Keepsakes</button><button id="wildbook">Wildlife</button>${news}`)
+      <button id="memories">Keepsakes</button><button id="wildbook">Wildlife</button><button id="trailNotes">Field notes</button>${news}`)
     panel.classList.add('calendar')
     panel.querySelectorAll('canvas').forEach((el,k)=>badge(el.getContext('2d'),k))
     panel.querySelectorAll('[data-wait]').forEach(btn=>btn.onclick=()=>skip(btn.dataset.wait))
     if(visit)$('fairHere').onclick=()=>festival(i)
     $('memories').onclick=memories
     $('wildbook').onclick=wildlife.book
+    $('trailNotes').onclick=()=>townStories.notes()
   }
   function memories(){
     show('Festival keepsakes',seasons.map((v,k)=>{

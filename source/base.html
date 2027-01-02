@@ -1168,6 +1168,11 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
 #panel.calendar p{margin:6px auto;font-size:16px;line-height:1.35}
 #panel.calendar button{font-size:17px;padding:9px 10px;margin:4px 3px}
 #panel.calendar .entry small{display:block;color:#b5efe6}
+#panel.trail-page .entry{display:flex;align-items:center;text-align:left;gap:12px;padding:12px;border-left:3px solid #c58654}
+#panel.trail-page .trail-sketch{width:96px;image-rendering:pixelated;display:block;margin:0 auto}
+#panel.trail-page .entry .trail-sketch{width:clamp(52px,16vw,86px);margin:0;flex:none}
+#panel.trail-page .entry h2{font:21px var(--pixel);margin:4px 0}
+#panel.trail-page .entry p{font-size:15px;line-height:1.4;margin:0}
 #panel.neighbor-talk #localTip{margin-left:5px}
 #panel.neighbor-talk .choice{margin:4px}
 #panel.neighbor-talk p:has(button){display:inline-block;margin:8px 4px}
@@ -3070,7 +3075,10 @@ function interaction(){
   if(site)return [site.verb,site]
   if(friend)return ['Chat',friend]
   const pet=neighborhood.animal()
-  return pet?['Pet',pet]:homestead.canFish()?['Fish']:null
+  if(pet)return ['Pet',pet]
+  if(homestead.canFish())return ['Fish']
+  const mark=townStories.nearbyMark()
+  return mark?['Examine',mark]:null
 }
 function interact(){
   if(downed)return
@@ -3079,6 +3087,7 @@ function interact(){
   const a=interaction()
   if(!a)return
   let [verb,i]=a
+  if(verb==='Examine')return townStories.study(i)
   if(i?.storyArt)return townStories.use(i)
   if(i?.monument)return monuments.use(i)
   if(i===flood.dam)return flood.inspect()
@@ -11471,7 +11480,7 @@ canvas.onpointerdown=e=>{
   }
   const ward=ruins.findIndex((r,i)=>!p.expedition.ruins.includes(i)&&dist(at(r),point)<100)
   if(ward>=0)return headFor(freePosition(at(ruins[ward])),()=>{if(ruinAt()===ward)ruinPanel(ward)})
-  if(!almanac.tap(point)&&!neighborhood.tap(point)&&!monuments.tap(point))headFor(point)
+  if(!almanac.tap(point)&&!neighborhood.tap(point)&&!monuments.tap(point)&&!townStories.tapMark(point))headFor(point)
 }
 setInterval(save,3000);window.onpagehide=()=>downed?finishDefeat():save()
 boot().catch(e=>{titleControls.textContent='Loading failed. Please refresh.';console.error(e)})
