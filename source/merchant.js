@@ -46,12 +46,15 @@ const merchant=(()=>{
   function open(){
     const {room,d}=delve
     const id=d.id
+    if(room.kind!=='merchant')return
     const r=p.relics.items[id]??={stock:[0,0,0,0],rank:[0,0],radiant:false}
     const rows=room.offers.map((o,i)=>{
-      const name=grade[o.rank-1]+' '+relicCatalog[id].names[o.slot]
+      const name=relicTitle(id,o.slot),values=relicBonus(id,o.slot,o.rank)
       const have=room.bought.includes(i)||owned(id,o)
       const can=!have&&p.gold>=o.gold&&(r?.stock[2]||0)>=o.mat
-      return '<div class="relic-row"><div><b>'+name+'</b><small>Rank '+o.rank+' · '+relicEffect(relicBonus(id,o.slot,o.rank))+'</small>'+
+      const current=r.rank[o.slot]
+      const before=current&&current<o.rank?relicEffect(relicBonus(id,o.slot))+' → ':''
+      return '<div class="relic-row">'+relicIcon(id,o.slot)+'<div><b>'+name+'</b><small>'+grade[o.rank-1]+' · Rank '+o.rank+'<br>'+before+relicEffect(values)+compareRelic(id,o.slot,values)+'</small>'+
         '<small>'+o.gold+' gold + '+o.mat+' '+relicCatalog[id].materials[2]+' ('+(r?.stock[2]||0)+' held)</small></div>'+
         '<button '+(can?'':'disabled')+' onclick="merchant.buy('+i+')">'+(have?'Owned':'Buy')+'</button></div>'
     }).join('')
@@ -59,15 +62,17 @@ const merchant=(()=>{
   }
   function buy(i){
     const {room,d}=delve,o=room?.offers?.[i]
-    if(!o||room.bought.includes(i))return
+    if(room.kind!=='merchant'||!o||room.bought.includes(i))return
     const bag=p.relics
     const r=bag.items[d.id]??={stock:[0,0,0,0],rank:[0,0],radiant:false}
     if(owned(d.id,o)||p.gold<o.gold||r.stock[2]<o.mat)return open()
+    const before=stats()[1]
     p.gold-=o.gold;r.stock[2]-=o.mat
     r.rank[o.slot]=o.rank
     bag.latest=d.id
     room.bought.push(i)
     applyGear()
+    if(stats()[1]<before)p.hp=Math.min(p.hp,stats()[1])
     save()
     sound.fx('coin')
     open()

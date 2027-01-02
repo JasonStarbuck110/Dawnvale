@@ -59,7 +59,12 @@ with sync_playwright() as pw:
       merchant.buy(0);check(p.gold===700,'no double buy')
       merchant.buy(1);check(r.rank[1]===1&&p.gold===650&&r.stock[2]===0,'crude headgear bought')
       // Saved and reloaded run keeps the room
-      const saved=JSON.parse(JSON.stringify(p.run))
+      const saved=saveBook.parse(JSON.stringify(p)).run
+      const invalidTrade=JSON.parse(JSON.stringify(p))
+      invalidTrade.run.rooms[room.index].offers[0].gold=-10
+      let rejected=false
+      try{saveBook.parse(JSON.stringify(invalidTrade))}catch{rejected=true}
+      check(rejected,'negative price accepted')
       check(saved.rooms.some(x=>x.tag==='M'&&x.found&&x.bought.length===2),'saved')
       return [withRoom,runs]
     }""")

@@ -11,7 +11,10 @@ function relicCanvas(draw){
   const g=c.getContext('2d')
   const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)}
   const D=(cx,cy,r,col)=>{g.fillStyle=col;for(let y=-r;y<=r;y++){const h=Math.floor(Math.sqrt(r*r-y*y+.3));g.fillRect(cx-h,cy+y,h*2+1,1)}}
-  const T=(x,y,rows,col)=>rows.forEach((n,i)=>{const [a,b]=Array.isArray(n)?n:[-n,n];g.fillRect(x+a,y+i,b-a+1,1)})
+  const T=(x,y,rows,col)=>{
+    g.fillStyle=col
+    rows.forEach((n,i)=>{const [a,b]=Array.isArray(n)?n:[-n,n];g.fillRect(x+a,y+i,b-a+1,1)})
+  }
   draw({R,D,T,g,set:col=>{g.fillStyle=col}})
   // Ink outline around every opaque pixel.
   const src=g.getImageData(0,0,16,16),out=g.createImageData(16,16)

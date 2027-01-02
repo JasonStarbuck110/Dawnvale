@@ -1047,6 +1047,10 @@ body:has(#panel.classes):has(#overlay:not([hidden])) #titleControls{visibility:h
 #panel .ability-row.assigned,#panel .weapon-row.equipped{background:#1e3c47;border-color:#73c7b3;box-shadow:inset 0 2px #417466,0 2px #181326}
 #panel .ability-row.locked,#panel .expedition-region.unvisited{background:#29283f;border-color:#85708a}
 #panel .ability-row:disabled,#panel .weapon-row:disabled{opacity:1;filter:none}
+#panel .weapon-row:not(:disabled):not(.equipped){border-color:#d9a359}
+#panel .weapon-row:not(:disabled) em{color:#ffe080}
+#panel .weapon-row:disabled:not(.equipped) em{color:#d5bbbf}
+#panel .weapon-row .weapon-stats{color:#a3ebde}
 #panel .ability-row.locked b,#panel .ability-row.locked small{color:#c0b7bc}
 #panel .ability-row.locked img{filter:brightness(.75) saturate(.45)}
 #panel .slot-tag{display:inline-block;color:#a8efd5;font:16px/1.2 var(--pixel);white-space:nowrap}
@@ -4139,7 +4143,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='40c3847a5c4ad11b'
+  const build='72d2e30eddefc6b0'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -8542,7 +8546,7 @@ const {dungeonBackdrop,dungeonAmbience}=(()=>{
 </script>
 <script>// One record per dungeon. Gold and potions stay in the existing wallet.
 // Each source is evaluated from the same table shown in the drop guide.
-const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName,relicPlan,catalog:relicCatalog,bonus:relicBonus,effect:relicEffect}=(()=>{
+const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName,relicPlan,catalog:relicCatalog,bonus:relicBonus,effect:relicEffect,compared:compareRelic,icon:relicIcon}=(()=>{
   // Two everyday ingredients, a rare material, a boss material, then the two
   // pieces of equipment, their bonuses [power, health, defense] and art.
   const catalog=[
@@ -8827,6 +8831,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
   function relicBag(craft=false,id=p.relics.latest,message='',scroll=0){
     const bag=p.relics
     const ids=Object.keys(bag.items).map(Number).sort((a,b)=>Number(b===bag.latest)-Number(a===bag.latest)||a-b)
+    if(ids.length&&!bag.items[id])id=ids[0]
     const content=!craft?'<button onclick="heirlooms.open()">Third slot · '+(heirlooms.worn()?.name||'Artificer')+'</button>'+equipment(ids):!ids.length?'<small>Gather materials from dungeon foes and treasure rooms to unlock recipes.</small>':workshop(ids,id)
     show('Relics','<div class="loot-toolbar"><button data-tab="gear" aria-pressed="'+!craft+'">Equipment</button>'+
        '<button data-tab="craft" aria-pressed="'+craft+'">Craft</button><button onclick="resume()">Back</button></div>'+
@@ -8867,7 +8872,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
       relicBag(craft,id,notice,list.scrollTop)
     }
   }
-  return {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName,relicPlan,catalog,bonus,effect}
+  return {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel,relicGoods,ingredientName,relicPlan,catalog,bonus,effect,compared,icon}
 })()
 </script>
 <script>// Only p.run is serialized. Art, routes, effects and pending input are rebuilt
@@ -10487,6 +10492,12 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
   const button=(action,title,enabled=true,active=false)=>
     '<button data-bag="'+action+'" '+(active?'class="gold" ':'')+(enabled?'':'disabled')+'>'+title+'</button>'
 
+  function gearDelta(slot,tier){
+    const diff=tier-p.gear[slot]
+    if(slot)return 3*diff
+    const power=oldStats()[0],style=weaponStyle()
+    return stylePower(power+7*diff,style)-stylePower(power,style)
+  }
   // Every recipe is evaluated against the same live stock used in the UI.
   function recipes(){
     const result=[{title:'Health potion',image:pic('potion'),cost:resinCost,min:1,
@@ -10497,11 +10508,13 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
         const cost=[null,
           [[1,1],[2,2]],
           [[3,3],[slot?1:2,4],[4,2]],
-          [[3,5],[4,4],[5,1]],
-          [[3,8],[4,5],[5,3]]
-        ][tier]||[[3,tier],[4,Math.ceil(tier/2)],[5,Math.floor(tier/3)]]
-        result.push({title:gear(slot,tier),image:itemIcon(slot,tier),cost,min:requires[tier],
-          make:()=>p.bag.owned[slot].push(tier),effect:bonus(slot,tier)})
+          [[3,4],[4,3],[5,1]],
+          [[3,5],[4,3],[5,1]]
+        ][tier]||[[3,tier],[4,Math.max(3,Math.ceil(tier/2))],[5,Math.floor(tier/3)]]
+        const delta=gearDelta(slot,tier)
+        const compare=(delta>0?'+':'')+delta+(slot?' defense':' power')+' vs worn'
+        result.push({title:gear(slot,tier),image:itemIcon(slot,tier),cost,min:requires[tier],slot,tier,
+          make:()=>p.bag.owned[slot].push(tier),effect:bonus(slot,tier)+' · '+compare})
       }
     }
     return result
@@ -10535,7 +10548,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
   function equipment(){
     const rows=p.bag.owned.map((owned,slot)=>owned.slice().sort((a,b)=>b-a).map(tier=>{
       const active=p.gear[slot]===tier,locked=requires[tier]>p.l
-      const delta=(tier-p.gear[slot])*(slot?3:7)
+      const delta=gearDelta(slot,tier)
       const compare=active?'':' · Worn '+bonus(slot,p.gear[slot])+' ('+(delta>0?'+':'')+delta+')'
       return row(itemIcon(slot,tier),gear(slot,tier),bonus(slot,tier)+' · Lv '+requires[tier]+compare,
         button('equip-'+slot+'-'+tier,active?'Worn':locked?'Lv '+requires[tier]:'Equip',!active&&!locked,!active&&!locked),
@@ -10559,7 +10572,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
     }
     list.onclick=e=>{
       const b=e.target.closest('[data-bag]')
-      if(!b||b.disabled)return
+      if(!b||!b.isConnected||b.disabled)return
       const [action,...ids]=b.dataset.bag.split('-')
       act(action,ids.map(Number),list.scrollTop)
     }
@@ -10594,7 +10607,7 @@ const {initBag,inventory,shop,gear,worldDrop,takeGoods,chestDrop,goodsSprite,gea
         feedback='Equipped '+gear(slot)
       }else if(action==='make'){
         const r=rows[ids[0]]
-        if(!r||!craftable(r))return
+        if(!r||!craftable(r)||r.slot!=null&&p.bag.owned[r.slot].includes(r.tier))return
         for(const [i,n] of r.cost)p.bag.stock[i]-=n
         r.make()
         feedback=r.title+' added to '+(ids[0]?'Gear':'Items')
@@ -11519,7 +11532,7 @@ function attackDelay(style=weaponStyle()){return Math.max(140,Math.round((delay[
 function weaponStylePanel(){
   ensureArsenal();show('Weapon styles','<p>Now · '+weaponPreview(weaponStyle()||weaponForms[p.i][0])+'<br><small>Styles keep your gear tier. Costs show owned / needed.</small></p>'+weaponForms[p.i].map(([name,desc],i)=>{
     const owned=p.forms.includes(i),buy=p.l>=5&&p.bag.stock[0]>=3&&p.bag.stock[1]>=3&&p.gold>=12;
-    return '<button class="wide weapon-row'+((p.form===i&&!namedWeapon())?' equipped':'')+'" '+((p.form===i&&!namedWeapon())||!owned&&!buy?'disabled':'')+' onclick="equipWeaponForm('+i+')">'+weaponFormIcon(i)+'<span><b>'+name+'</b><small>'+desc+'<br>'+weaponPreview(weaponForms[p.i][i])+(owned?'':'<br>Lv 5 · Resin '+p.bag.stock[0]+'/3 · Hide '+p.bag.stock[1]+'/3 · Gold '+p.gold+'/12')+'</small><em class="'+((p.form===i&&!namedWeapon())?'slot-tag':'')+'">'+((p.form===i&&!namedWeapon())?'Equipped':owned?'Equip':'Forge')+'</em></span></button>'
+    return '<button class="wide weapon-row'+((p.form===i&&!namedWeapon())?' equipped':'')+'" '+((p.form===i&&!namedWeapon())||!owned&&!buy?'disabled':'')+' onclick="equipWeaponForm('+i+')">'+weaponFormIcon(i)+'<span><b>'+name+'</b><small>'+desc+'<br><strong class="weapon-stats">'+weaponPreview(weaponForms[p.i][i])+'</strong>'+(owned?'':'<br>Lv 5 · Resin '+p.bag.stock[0]+'/3 · Hide '+p.bag.stock[1]+'/3 · Gold '+p.gold+'/12')+'</small><em class="'+((p.form===i&&!namedWeapon())?'slot-tag':'')+'">'+((p.form===i&&!namedWeapon())?'Equipped':owned?'Equip':buy?'Forge':p.l<5?'Requires level 5':'Materials needed')+'</em></span></button>'
   }).join('')+namedWeaponRows()+'<div class="arsenal-actions"><button onclick="hero()">Hero</button><button class="gold" onclick="resume()">Done</button></div>','');
   panel.classList.add('arsenal-panel','weapon-panel');
 }
@@ -11870,6 +11883,11 @@ const saveBook=(()=>{
         ground(r.ground)
         check(['S','B','T','H','R','A','X','b','M'].includes(r.tag))
         check(Array.isArray(r.foes)&&Array.isArray(r.blocks)&&obj(r.exits))
+        if(r.tag==='M'||r.kind==='merchant'){
+          check(r.tag==='M'&&r.kind==='merchant'&&run.id<20)
+          check(Array.isArray(r.offers)&&int(r.offers.length,1,3)&&list(r.bought,null,r.offers.length-1))
+          for(const o of r.offers)check(obj(o)&&int(o.slot,0,1)&&int(o.rank,1,3)&&int(o.gold,1)&&int(o.mat,1))
+        }
         for(const [dir,to] of Object.entries(r.exits))check(['N','E','W','S'].includes(dir)&&int(to,0,run.rooms.length-1))
         for(const f of r.foes){
           check(int(f.role,0,3)&&[f.x,f.y,f.h,f.max].every(Number.isFinite)&&f.max>0)
@@ -13411,7 +13429,10 @@ function relicCanvas(draw){
   const g=c.getContext('2d')
   const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)}
   const D=(cx,cy,r,col)=>{g.fillStyle=col;for(let y=-r;y<=r;y++){const h=Math.floor(Math.sqrt(r*r-y*y+.3));g.fillRect(cx-h,cy+y,h*2+1,1)}}
-  const T=(x,y,rows,col)=>rows.forEach((n,i)=>{const [a,b]=Array.isArray(n)?n:[-n,n];g.fillRect(x+a,y+i,b-a+1,1)})
+  const T=(x,y,rows,col)=>{
+    g.fillStyle=col
+    rows.forEach((n,i)=>{const [a,b]=Array.isArray(n)?n:[-n,n];g.fillRect(x+a,y+i,b-a+1,1)})
+  }
   draw({R,D,T,g,set:col=>{g.fillStyle=col}})
   // Ink outline around every opaque pixel.
   const src=g.getImageData(0,0,16,16),out=g.createImageData(16,16)
@@ -21612,7 +21633,7 @@ function namedWeaponRows(){
     const {dungeon,mat0,mat1,core,gold}=w.cost,stock=p.relics.items[dungeon]?.stock
     const parts=[mat0,mat1,0,core].map((n,i)=>n?ingredientName(dungeon,i)+' '+(stock?.[i]||0)+'/'+n:'').filter(Boolean)
     const cost=dungeons[dungeon].name+' · '+parts.join(' · ')+' · Gold '+p.gold+'/'+gold
-    return '<button class="wide weapon-row'+(on?' equipped':'')+'" '+(!owned&&!can?'disabled':'')+' onclick="equipNamedWeapon(\''+id+'\')">'+weaponArt.icon(p.i,w.art,p.gear[0])+'<span><b>'+w.name+'</b><small>'+w.desc+'<br>'+weaponPreview(w.style)+(owned?'':'<br>'+cost)+'</small><em class="'+(on?'slot-tag':'')+'">'+(on?'Equipped \u00B7 tap to unequip':owned?'Equip':'Forge')+'</em></span></button>'
+    return '<button class="wide weapon-row'+(on?' equipped':'')+'" '+(!owned&&!can?'disabled':'')+' onclick="equipNamedWeapon(\''+id+'\')">'+weaponArt.icon(p.i,w.art,p.gear[0])+'<span><b>'+w.name+'</b><small>'+w.desc+'<br><strong class="weapon-stats">'+weaponPreview(w.style)+'</strong>'+(owned?'':'<br>'+cost)+'</small><em class="'+(on?'slot-tag':'')+'">'+(on?'Equipped \u00B7 tap to unequip':owned?'Equip':can?'Forge':'Materials needed')+'</em></span></button>'
   }).join('')
 }
 
@@ -21664,12 +21685,15 @@ const merchant=(()=>{
   function open(){
     const {room,d}=delve
     const id=d.id
+    if(room.kind!=='merchant')return
     const r=p.relics.items[id]??={stock:[0,0,0,0],rank:[0,0],radiant:false}
     const rows=room.offers.map((o,i)=>{
-      const name=grade[o.rank-1]+' '+relicCatalog[id].names[o.slot]
+      const name=relicTitle(id,o.slot),values=relicBonus(id,o.slot,o.rank)
       const have=room.bought.includes(i)||owned(id,o)
       const can=!have&&p.gold>=o.gold&&(r?.stock[2]||0)>=o.mat
-      return '<div class="relic-row"><div><b>'+name+'</b><small>Rank '+o.rank+' · '+relicEffect(relicBonus(id,o.slot,o.rank))+'</small>'+
+      const current=r.rank[o.slot]
+      const before=current&&current<o.rank?relicEffect(relicBonus(id,o.slot))+' → ':''
+      return '<div class="relic-row">'+relicIcon(id,o.slot)+'<div><b>'+name+'</b><small>'+grade[o.rank-1]+' · Rank '+o.rank+'<br>'+before+relicEffect(values)+compareRelic(id,o.slot,values)+'</small>'+
         '<small>'+o.gold+' gold + '+o.mat+' '+relicCatalog[id].materials[2]+' ('+(r?.stock[2]||0)+' held)</small></div>'+
         '<button '+(can?'':'disabled')+' onclick="merchant.buy('+i+')">'+(have?'Owned':'Buy')+'</button></div>'
     }).join('')
@@ -21677,15 +21701,17 @@ const merchant=(()=>{
   }
   function buy(i){
     const {room,d}=delve,o=room?.offers?.[i]
-    if(!o||room.bought.includes(i))return
+    if(room.kind!=='merchant'||!o||room.bought.includes(i))return
     const bag=p.relics
     const r=bag.items[d.id]??={stock:[0,0,0,0],rank:[0,0],radiant:false}
     if(owned(d.id,o)||p.gold<o.gold||r.stock[2]<o.mat)return open()
+    const before=stats()[1]
     p.gold-=o.gold;r.stock[2]-=o.mat
     r.rank[o.slot]=o.rank
     bag.latest=d.id
     room.bought.push(i)
     applyGear()
+    if(stats()[1]<before)p.hp=Math.min(p.hp,stats()[1])
     save()
     sound.fx('coin')
     open()
@@ -21946,7 +21972,10 @@ const heirlooms=(()=>{
         if(t==='insignia'){R(4,2,8,6,c.md);R(7,2,2,6,'#ffe9af')}
         if(t==='charm')for(const s of [-1,1]){D(7+s*4,6,2,c.md);R(6+s*3,10,2,4,'#df7e3f')}
         if(all[i].crafted){
-          T(7,4,[0,1,2,3,4,4,3,2,1,0],c.dk);T(7,6,[0,1,2,2,1,0],c.md)
+          T(7,4,[0,1,2,3,4,4,3,2,1,0],c.dk)
+          const cuts={fire:[0,0,1,2,2,2,1],water:[0,1,1,2,2,1],storm:[[-1,1],[-2,0],[-2,2],[0,1],[0,0]],
+            earth:[1,2,2,2,2],nature:[1,2,2,1,1,0],light:[0,0,1,3,1,0,0],shadow:[1,[-2,0],[-2,-1],[-2,0],1]}
+          T(7,6,cuts[all[i].ward],c.md)
         }else{D(7,9,4,'#f1ab4b');D(7,9,3,c.dk);D(7,9,2,c.md)}
         // Cut distinct silhouettes at pickup scale, even where gems share a hue.
         const gold='#ffda83'

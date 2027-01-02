@@ -1,0 +1,351 @@
+Region,Location,Stall,Item,Buy,Sell
+Briar Meadows,Briarbrook,Orchard Goods,Health potion,8,
+Briar Meadows,Briarbrook,Orchard Goods,Potion trio,22,
+Briar Meadows,Briarbrook,Orchard Goods,Orchard apple,3,
+Briar Meadows,Briarbrook,Orchard Goods,Honey bun,4,
+Briar Meadows,Briarbrook,Orchard Goods,Slime resin,3,1
+Briar Meadows,Briarbrook,Orchard Goods,Tough hide,9,1
+Briar Meadows,Briarbrook,Orchard Goods,Rat whisker,7,1
+Briar Meadows,Briarbrook,Orchard Goods,Briar seed,9,1
+Briar Meadows,Briarbrook,Orchard Goods,Silver blade,90,
+Briar Meadows,Briarbrook,Orchard Goods,Silver vest,85,
+Honeyfields,Sunmill,Mill & Bakery,Health potion,8,
+Honeyfields,Sunmill,Mill & Bakery,Potion trio,22,
+Honeyfields,Sunmill,Mill & Bakery,Honey bun,4,
+Honeyfields,Sunmill,Mill & Bakery,Berry tart,5,
+Honeyfields,Sunmill,Mill & Bakery,Bat wing,6,1
+Honeyfields,Sunmill,Mill & Bakery,Slime resin,4,1
+Honeyfields,Sunmill,Mill & Bakery,Beeswax,7,1
+Honeyfields,Sunmill,Mill & Bakery,Bubble sap,9,1
+Honeyfields,Sunmill,Mill & Bakery,Silver blade,90,
+Honeyfields,Sunmill,Mill & Bakery,Silver vest,85,
+Petal Vale,Rosehaven,Rose Petal Pantry,Health potion,8,
+Petal Vale,Rosehaven,Rose Petal Pantry,Potion trio,22,
+Petal Vale,Rosehaven,Rose Petal Pantry,Berry tart,5,
+Petal Vale,Rosehaven,Rose Petal Pantry,Plum cake,8,
+Petal Vale,Rosehaven,Rose Petal Pantry,Tough hide,8,1
+Petal Vale,Rosehaven,Rose Petal Pantry,Bat wing,7,1
+Petal Vale,Rosehaven,Rose Petal Pantry,Fox fur,7,1
+Petal Vale,Rosehaven,Rose Petal Pantry,Wisp dust,9,1
+Petal Vale,Rosehaven,Rose Petal Pantry,Silver blade,90,
+Petal Vale,Rosehaven,Rose Petal Pantry,Silver vest,85,
+Briar Meadows,Mossport,Harbor Market,Health potion,8,
+Briar Meadows,Mossport,Harbor Market,Potion trio,22,
+Briar Meadows,Mossport,Harbor Market,Smoked fish,6,
+Briar Meadows,Mossport,Harbor Market,Spiced stew,7,
+Briar Meadows,Mossport,Harbor Market,Tough hide,8,1
+Briar Meadows,Mossport,Harbor Market,Slime resin,4,1
+Briar Meadows,Mossport,Harbor Market,Crab shell,7,1
+Briar Meadows,Mossport,Harbor Market,Black powder,9,1
+Briar Meadows,Mossport,Harbor Market,Silver blade,90,
+Briar Meadows,Mossport,Harbor Market,Silver vest,85,
+Amber Woods,Emberleaf,Emberleaf Forge,Health potion,8,
+Amber Woods,Emberleaf,Emberleaf Forge,Potion trio,22,
+Amber Woods,Emberleaf,Emberleaf Forge,Orchard apple,3,
+Amber Woods,Emberleaf,Emberleaf Forge,Spiced stew,7,
+Amber Woods,Emberleaf,Emberleaf Forge,Iron ore,11,1
+Amber Woods,Emberleaf,Emberleaf Forge,Bat wing,7,1
+Amber Woods,Emberleaf,Emberleaf Forge,Cinder claw,7,1
+Amber Woods,Emberleaf,Emberleaf Forge,Quartz dust,9,1
+Amber Woods,Emberleaf,Emberleaf Forge,Silver blade,90,
+Amber Woods,Emberleaf,Emberleaf Forge,Silver vest,85,
+Frost Peaks,Frostwatch,Highland Outfitters,Health potion,8,
+Frost Peaks,Frostwatch,Highland Outfitters,Potion trio,22,
+Frost Peaks,Frostwatch,Highland Outfitters,Spiced stew,7,
+Frost Peaks,Frostwatch,Highland Outfitters,Honey bun,4,
+Frost Peaks,Frostwatch,Highland Outfitters,Iron ore,11,1
+Frost Peaks,Frostwatch,Highland Outfitters,Tough hide,9,1
+Frost Peaks,Frostwatch,Highland Outfitters,Rime pelt,7,1
+Frost Peaks,Frostwatch,Highland Outfitters,Storm quill,9,1
+Frost Peaks,Frostwatch,Highland Outfitters,Silver blade,90,
+Frost Peaks,Frostwatch,Highland Outfitters,Silver vest,85,
+Sunlit Coast,Tidefall,Royal Provisions,Health potion,8,
+Sunlit Coast,Tidefall,Royal Provisions,Potion trio,22,
+Sunlit Coast,Tidefall,Royal Provisions,Smoked fish,6,
+Sunlit Coast,Tidefall,Royal Provisions,Plum cake,8,
+Sunlit Coast,Tidefall,Royal Provisions,Bat wing,6,1
+Sunlit Coast,Tidefall,Royal Provisions,Iron ore,12,1
+Sunlit Coast,Tidefall,Royal Provisions,Monk’s cord,7,1
+Sunlit Coast,Tidefall,Royal Provisions,Star dust,9,1
+Sunlit Coast,Tidefall,Royal Provisions,Silver blade,90,
+Sunlit Coast,Tidefall,Royal Provisions,Silver vest,85,
+Honeyfields,Oren #1,Trail Provisions,Health potion,8,
+Honeyfields,Oren #1,Trail Provisions,Potion trio,22,
+Honeyfields,Oren #1,Trail Provisions,Orchard apple,3,
+Honeyfields,Oren #1,Trail Provisions,Berry tart,5,
+Honeyfields,Oren #1,Trail Provisions,Slime resin,3,1
+Honeyfields,Oren #1,Trail Provisions,Bat wing,7,1
+Honeyfields,Oren #1,Trail Provisions,Ragged cloth,7,1
+Honeyfields,Oren #1,Trail Provisions,Toad oil,9,1
+Honeyfields,Oren #1,Trail Provisions,Silver blade,90,
+Honeyfields,Oren #1,Trail Provisions,Silver vest,85,
+Petal Vale,Bryn #2,Hunter’s Packs,Health potion,8,
+Petal Vale,Bryn #2,Hunter’s Packs,Potion trio,22,
+Petal Vale,Bryn #2,Hunter’s Packs,Honey bun,4,
+Petal Vale,Bryn #2,Hunter’s Packs,Smoked fish,6,
+Petal Vale,Bryn #2,Hunter’s Packs,Tough hide,8,1
+Petal Vale,Bryn #2,Hunter’s Packs,Bat wing,7,1
+Petal Vale,Bryn #2,Hunter’s Packs,Wolf pelt,7,1
+Petal Vale,Bryn #2,Hunter’s Packs,Stinger,9,1
+Petal Vale,Bryn #2,Hunter’s Packs,Silver blade,90,
+Petal Vale,Bryn #2,Hunter’s Packs,Silver vest,85,
+The Gloaming,Linn #3,Miner’s Goods,Health potion,8,
+The Gloaming,Linn #3,Miner’s Goods,Potion trio,22,
+The Gloaming,Linn #3,Miner’s Goods,Honey bun,4,
+The Gloaming,Linn #3,Miner’s Goods,Spiced stew,7,
+The Gloaming,Linn #3,Miner’s Goods,Iron ore,11,1
+The Gloaming,Linn #3,Miner’s Goods,Slime resin,4,1
+The Gloaming,Linn #3,Miner’s Goods,Ore flake,7,1
+The Gloaming,Linn #3,Miner’s Goods,Coiled wire,9,1
+The Gloaming,Linn #3,Miner’s Goods,Silver blade,90,
+The Gloaming,Linn #3,Miner’s Goods,Silver vest,85,
+Briar Meadows,Hugo #4,Wildwood Forage,Health potion,8,
+Briar Meadows,Hugo #4,Wildwood Forage,Potion trio,22,
+Briar Meadows,Hugo #4,Wildwood Forage,Berry tart,5,
+Briar Meadows,Hugo #4,Wildwood Forage,Spiced stew,7,
+Briar Meadows,Hugo #4,Wildwood Forage,Bat wing,6,1
+Briar Meadows,Hugo #4,Wildwood Forage,Tough hide,9,1
+Briar Meadows,Hugo #4,Wildwood Forage,Green jelly,7,1
+Briar Meadows,Hugo #4,Wildwood Forage,Moon silk,9,1
+Briar Meadows,Hugo #4,Wildwood Forage,Silver blade,90,
+Briar Meadows,Hugo #4,Wildwood Forage,Silver vest,85,
+The Wildwood,Fen #5,Coastal Supplies,Health potion,8,
+The Wildwood,Fen #5,Coastal Supplies,Potion trio,22,
+The Wildwood,Fen #5,Coastal Supplies,Smoked fish,6,
+The Wildwood,Fen #5,Coastal Supplies,Orchard apple,3,
+The Wildwood,Fen #5,Coastal Supplies,Slime resin,3,1
+The Wildwood,Fen #5,Coastal Supplies,Iron ore,12,1
+The Wildwood,Fen #5,Coastal Supplies,Salt rope,7,1
+The Wildwood,Fen #5,Coastal Supplies,Sea mist,9,1
+The Wildwood,Fen #5,Coastal Supplies,Silver blade,90,
+The Wildwood,Fen #5,Coastal Supplies,Silver vest,85,
+Amber Woods,Wren #6,Caravan Kitchen,Health potion,8,
+Amber Woods,Wren #6,Caravan Kitchen,Potion trio,22,
+Amber Woods,Wren #6,Caravan Kitchen,Plum cake,8,
+Amber Woods,Wren #6,Caravan Kitchen,Honey bun,4,
+Amber Woods,Wren #6,Caravan Kitchen,Tough hide,8,1
+Amber Woods,Wren #6,Caravan Kitchen,Iron ore,12,1
+Amber Woods,Wren #6,Caravan Kitchen,Dune shell,7,1
+Amber Woods,Wren #6,Caravan Kitchen,Bell shard,9,1
+Amber Woods,Wren #6,Caravan Kitchen,Silver blade,90,
+Amber Woods,Wren #6,Caravan Kitchen,Silver vest,85,
+Honeyfields,Mabel #7,Frostbound Goods,Health potion,8,
+Honeyfields,Mabel #7,Frostbound Goods,Potion trio,22,
+Honeyfields,Mabel #7,Frostbound Goods,Spiced stew,7,
+Honeyfields,Mabel #7,Frostbound Goods,Plum cake,8,
+Honeyfields,Mabel #7,Frostbound Goods,Iron ore,11,1
+Honeyfields,Mabel #7,Frostbound Goods,Bat wing,7,1
+Honeyfields,Mabel #7,Frostbound Goods,Cloud wool,7,1
+Honeyfields,Mabel #7,Frostbound Goods,Snow plume,9,1
+Honeyfields,Mabel #7,Frostbound Goods,Silver blade,90,
+Honeyfields,Mabel #7,Frostbound Goods,Silver vest,85,
+Honeyfields,Ari #8,Fireside Fare,Health potion,8,
+Honeyfields,Ari #8,Fireside Fare,Potion trio,22,
+Honeyfields,Ari #8,Fireside Fare,Spiced stew,7,
+Honeyfields,Ari #8,Fireside Fare,Smoked fish,6,
+Honeyfields,Ari #8,Fireside Fare,Bat wing,6,1
+Honeyfields,Ari #8,Fireside Fare,Slime resin,4,1
+Honeyfields,Ari #8,Fireside Fare,Iron tooth,7,1
+Honeyfields,Ari #8,Fireside Fare,Hot silk,9,1
+Honeyfields,Ari #8,Fireside Fare,Silver blade,90,
+Honeyfields,Ari #8,Fireside Fare,Silver vest,85,
+Frost Peaks,Tamsin #9,Moonlit Market,Health potion,8,
+Frost Peaks,Tamsin #9,Moonlit Market,Potion trio,22,
+Frost Peaks,Tamsin #9,Moonlit Market,Plum cake,8,
+Frost Peaks,Tamsin #9,Moonlit Market,Orchard apple,3,
+Frost Peaks,Tamsin #9,Moonlit Market,Slime resin,3,1
+Frost Peaks,Tamsin #9,Moonlit Market,Tough hide,9,1
+Frost Peaks,Tamsin #9,Moonlit Market,Dusk thread,7,1
+Frost Peaks,Tamsin #9,Moonlit Market,Wisp dust,9,1
+Frost Peaks,Tamsin #9,Moonlit Market,Silver blade,90,
+Frost Peaks,Tamsin #9,Moonlit Market,Silver vest,85,
+Sunlit Coast,Leon #10,Citadel Supplies,Health potion,8,
+Sunlit Coast,Leon #10,Citadel Supplies,Potion trio,22,
+Sunlit Coast,Leon #10,Citadel Supplies,Plum cake,8,
+Sunlit Coast,Leon #10,Citadel Supplies,Smoked fish,6,
+Sunlit Coast,Leon #10,Citadel Supplies,Iron ore,11,1
+Sunlit Coast,Leon #10,Citadel Supplies,Tough hide,9,1
+Sunlit Coast,Leon #10,Citadel Supplies,Abyss chain,7,1
+Sunlit Coast,Leon #10,Citadel Supplies,Star dust,9,1
+Sunlit Coast,Leon #10,Citadel Supplies,Silver blade,90,
+Sunlit Coast,Leon #10,Citadel Supplies,Silver vest,85,
+The Wildwood,Milo #11,Trail Provisions,Health potion,8,
+The Wildwood,Milo #11,Trail Provisions,Potion trio,22,
+The Wildwood,Milo #11,Trail Provisions,Orchard apple,3,
+The Wildwood,Milo #11,Trail Provisions,Berry tart,5,
+The Wildwood,Milo #11,Trail Provisions,Tough hide,8,1
+The Wildwood,Milo #11,Trail Provisions,Bat wing,7,1
+The Wildwood,Milo #11,Trail Provisions,Green jelly,7,1
+The Wildwood,Milo #11,Trail Provisions,Moon silk,9,1
+The Wildwood,Milo #11,Trail Provisions,Silver blade,90,
+The Wildwood,Milo #11,Trail Provisions,Silver vest,85,
+Briar Meadows,Vera #12,Hunter’s Packs,Health potion,8,
+Briar Meadows,Vera #12,Hunter’s Packs,Potion trio,22,
+Briar Meadows,Vera #12,Hunter’s Packs,Honey bun,4,
+Briar Meadows,Vera #12,Hunter’s Packs,Smoked fish,6,
+Briar Meadows,Vera #12,Hunter’s Packs,Iron ore,11,1
+Briar Meadows,Vera #12,Hunter’s Packs,Slime resin,4,1
+Briar Meadows,Vera #12,Hunter’s Packs,Salt rope,7,1
+Briar Meadows,Vera #12,Hunter’s Packs,Sea mist,9,1
+Briar Meadows,Vera #12,Hunter’s Packs,Silver blade,90,
+Briar Meadows,Vera #12,Hunter’s Packs,Silver vest,85,
+Briar Meadows,Basil #13,Miner’s Goods,Health potion,8,
+Briar Meadows,Basil #13,Miner’s Goods,Potion trio,22,
+Briar Meadows,Basil #13,Miner’s Goods,Honey bun,4,
+Briar Meadows,Basil #13,Miner’s Goods,Spiced stew,7,
+Briar Meadows,Basil #13,Miner’s Goods,Bat wing,6,1
+Briar Meadows,Basil #13,Miner’s Goods,Tough hide,9,1
+Briar Meadows,Basil #13,Miner’s Goods,Dune shell,7,1
+Briar Meadows,Basil #13,Miner’s Goods,Bell shard,9,1
+Briar Meadows,Basil #13,Miner’s Goods,Silver blade,90,
+Briar Meadows,Basil #13,Miner’s Goods,Silver vest,85,
+Amber Woods,Rin #14,Wildwood Forage,Health potion,8,
+Amber Woods,Rin #14,Wildwood Forage,Potion trio,22,
+Amber Woods,Rin #14,Wildwood Forage,Berry tart,5,
+Amber Woods,Rin #14,Wildwood Forage,Spiced stew,7,
+Amber Woods,Rin #14,Wildwood Forage,Slime resin,3,1
+Amber Woods,Rin #14,Wildwood Forage,Iron ore,12,1
+Amber Woods,Rin #14,Wildwood Forage,Cloud wool,7,1
+Amber Woods,Rin #14,Wildwood Forage,Snow plume,9,1
+Amber Woods,Rin #14,Wildwood Forage,Silver blade,90,
+Amber Woods,Rin #14,Wildwood Forage,Silver vest,85,
+Frost Peaks,Otto #15,Coastal Supplies,Health potion,8,
+Frost Peaks,Otto #15,Coastal Supplies,Potion trio,22,
+Frost Peaks,Otto #15,Coastal Supplies,Smoked fish,6,
+Frost Peaks,Otto #15,Coastal Supplies,Orchard apple,3,
+Frost Peaks,Otto #15,Coastal Supplies,Tough hide,8,1
+Frost Peaks,Otto #15,Coastal Supplies,Iron ore,12,1
+Frost Peaks,Otto #15,Coastal Supplies,Iron tooth,7,1
+Frost Peaks,Otto #15,Coastal Supplies,Hot silk,9,1
+Frost Peaks,Otto #15,Coastal Supplies,Silver blade,90,
+Frost Peaks,Otto #15,Coastal Supplies,Silver vest,85,
+Frost Peaks,Nell #16,Caravan Kitchen,Health potion,8,
+Frost Peaks,Nell #16,Caravan Kitchen,Potion trio,22,
+Frost Peaks,Nell #16,Caravan Kitchen,Plum cake,8,
+Frost Peaks,Nell #16,Caravan Kitchen,Honey bun,4,
+Frost Peaks,Nell #16,Caravan Kitchen,Iron ore,11,1
+Frost Peaks,Nell #16,Caravan Kitchen,Bat wing,7,1
+Frost Peaks,Nell #16,Caravan Kitchen,Dusk thread,7,1
+Frost Peaks,Nell #16,Caravan Kitchen,Wisp dust,9,1
+Frost Peaks,Nell #16,Caravan Kitchen,Silver blade,90,
+Frost Peaks,Nell #16,Caravan Kitchen,Silver vest,85,
+Frost Peaks,Oren #17,Frostbound Goods,Health potion,8,
+Frost Peaks,Oren #17,Frostbound Goods,Potion trio,22,
+Frost Peaks,Oren #17,Frostbound Goods,Spiced stew,7,
+Frost Peaks,Oren #17,Frostbound Goods,Plum cake,8,
+Frost Peaks,Oren #17,Frostbound Goods,Bat wing,6,1
+Frost Peaks,Oren #17,Frostbound Goods,Slime resin,4,1
+Frost Peaks,Oren #17,Frostbound Goods,Abyss chain,7,1
+Frost Peaks,Oren #17,Frostbound Goods,Star dust,9,1
+Frost Peaks,Oren #17,Frostbound Goods,Silver blade,90,
+Frost Peaks,Oren #17,Frostbound Goods,Silver vest,85,
+The Wildwood,Bryn #18,Fireside Fare,Health potion,8,
+The Wildwood,Bryn #18,Fireside Fare,Potion trio,22,
+The Wildwood,Bryn #18,Fireside Fare,Spiced stew,7,
+The Wildwood,Bryn #18,Fireside Fare,Smoked fish,6,
+The Wildwood,Bryn #18,Fireside Fare,Slime resin,3,1
+The Wildwood,Bryn #18,Fireside Fare,Tough hide,9,1
+The Wildwood,Bryn #18,Fireside Fare,Ragged cloth,7,1
+The Wildwood,Bryn #18,Fireside Fare,Toad oil,9,1
+The Wildwood,Bryn #18,Fireside Fare,Silver blade,90,
+The Wildwood,Bryn #18,Fireside Fare,Silver vest,85,
+The Wildwood,Linn #19,Moonlit Market,Health potion,8,
+The Wildwood,Linn #19,Moonlit Market,Potion trio,22,
+The Wildwood,Linn #19,Moonlit Market,Plum cake,8,
+The Wildwood,Linn #19,Moonlit Market,Orchard apple,3,
+The Wildwood,Linn #19,Moonlit Market,Iron ore,11,1
+The Wildwood,Linn #19,Moonlit Market,Tough hide,9,1
+The Wildwood,Linn #19,Moonlit Market,Wolf pelt,7,1
+The Wildwood,Linn #19,Moonlit Market,Stinger,9,1
+The Wildwood,Linn #19,Moonlit Market,Silver blade,90,
+The Wildwood,Linn #19,Moonlit Market,Silver vest,85,
+Honeyfields,Hugo #20,Citadel Supplies,Health potion,8,
+Honeyfields,Hugo #20,Citadel Supplies,Potion trio,22,
+Honeyfields,Hugo #20,Citadel Supplies,Plum cake,8,
+Honeyfields,Hugo #20,Citadel Supplies,Smoked fish,6,
+Honeyfields,Hugo #20,Citadel Supplies,Slime resin,3,1
+Honeyfields,Hugo #20,Citadel Supplies,Bat wing,7,1
+Honeyfields,Hugo #20,Citadel Supplies,Ore flake,7,1
+Honeyfields,Hugo #20,Citadel Supplies,Coiled wire,9,1
+Honeyfields,Hugo #20,Citadel Supplies,Silver blade,90,
+Honeyfields,Hugo #20,Citadel Supplies,Silver vest,85,
+Petal Vale,Fen #21,Trail Provisions,Health potion,8,
+Petal Vale,Fen #21,Trail Provisions,Potion trio,22,
+Petal Vale,Fen #21,Trail Provisions,Orchard apple,3,
+Petal Vale,Fen #21,Trail Provisions,Berry tart,5,
+Petal Vale,Fen #21,Trail Provisions,Iron ore,11,1
+Petal Vale,Fen #21,Trail Provisions,Slime resin,4,1
+Petal Vale,Fen #21,Trail Provisions,Cloud wool,7,1
+Petal Vale,Fen #21,Trail Provisions,Snow plume,9,1
+Petal Vale,Fen #21,Trail Provisions,Silver blade,90,
+Petal Vale,Fen #21,Trail Provisions,Silver vest,85,
+Briar Meadows,Wren #22,Hunter’s Packs,Health potion,8,
+Briar Meadows,Wren #22,Hunter’s Packs,Potion trio,22,
+Briar Meadows,Wren #22,Hunter’s Packs,Honey bun,4,
+Briar Meadows,Wren #22,Hunter’s Packs,Smoked fish,6,
+Briar Meadows,Wren #22,Hunter’s Packs,Bat wing,6,1
+Briar Meadows,Wren #22,Hunter’s Packs,Tough hide,9,1
+Briar Meadows,Wren #22,Hunter’s Packs,Iron tooth,7,1
+Briar Meadows,Wren #22,Hunter’s Packs,Hot silk,9,1
+Briar Meadows,Wren #22,Hunter’s Packs,Silver blade,90,
+Briar Meadows,Wren #22,Hunter’s Packs,Silver vest,85,
+Briar Meadows,Mabel #23,Miner’s Goods,Health potion,8,
+Briar Meadows,Mabel #23,Miner’s Goods,Potion trio,22,
+Briar Meadows,Mabel #23,Miner’s Goods,Honey bun,4,
+Briar Meadows,Mabel #23,Miner’s Goods,Spiced stew,7,
+Briar Meadows,Mabel #23,Miner’s Goods,Slime resin,3,1
+Briar Meadows,Mabel #23,Miner’s Goods,Iron ore,12,1
+Briar Meadows,Mabel #23,Miner’s Goods,Dusk thread,7,1
+Briar Meadows,Mabel #23,Miner’s Goods,Wisp dust,9,1
+Briar Meadows,Mabel #23,Miner’s Goods,Silver blade,90,
+Briar Meadows,Mabel #23,Miner’s Goods,Silver vest,85,
+The Gloaming,Ari #24,Wildwood Forage,Health potion,8,
+The Gloaming,Ari #24,Wildwood Forage,Potion trio,22,
+The Gloaming,Ari #24,Wildwood Forage,Berry tart,5,
+The Gloaming,Ari #24,Wildwood Forage,Spiced stew,7,
+The Gloaming,Ari #24,Wildwood Forage,Tough hide,8,1
+The Gloaming,Ari #24,Wildwood Forage,Iron ore,12,1
+The Gloaming,Ari #24,Wildwood Forage,Abyss chain,7,1
+The Gloaming,Ari #24,Wildwood Forage,Star dust,9,1
+The Gloaming,Ari #24,Wildwood Forage,Silver blade,90,
+The Gloaming,Ari #24,Wildwood Forage,Silver vest,85,
+The Wildwood,Tamsin #25,Coastal Supplies,Health potion,8,
+The Wildwood,Tamsin #25,Coastal Supplies,Potion trio,22,
+The Wildwood,Tamsin #25,Coastal Supplies,Smoked fish,6,
+The Wildwood,Tamsin #25,Coastal Supplies,Orchard apple,3,
+The Wildwood,Tamsin #25,Coastal Supplies,Iron ore,11,1
+The Wildwood,Tamsin #25,Coastal Supplies,Bat wing,7,1
+The Wildwood,Tamsin #25,Coastal Supplies,Ragged cloth,7,1
+The Wildwood,Tamsin #25,Coastal Supplies,Toad oil,9,1
+The Wildwood,Tamsin #25,Coastal Supplies,Silver blade,90,
+The Wildwood,Tamsin #25,Coastal Supplies,Silver vest,85,
+The Wildwood,Leon #26,Caravan Kitchen,Health potion,8,
+The Wildwood,Leon #26,Caravan Kitchen,Potion trio,22,
+The Wildwood,Leon #26,Caravan Kitchen,Plum cake,8,
+The Wildwood,Leon #26,Caravan Kitchen,Honey bun,4,
+The Wildwood,Leon #26,Caravan Kitchen,Bat wing,6,1
+The Wildwood,Leon #26,Caravan Kitchen,Slime resin,4,1
+The Wildwood,Leon #26,Caravan Kitchen,Wolf pelt,7,1
+The Wildwood,Leon #26,Caravan Kitchen,Stinger,9,1
+The Wildwood,Leon #26,Caravan Kitchen,Silver blade,90,
+The Wildwood,Leon #26,Caravan Kitchen,Silver vest,85,
+Sunlit Coast,Milo #27,Frostbound Goods,Health potion,8,
+Sunlit Coast,Milo #27,Frostbound Goods,Potion trio,22,
+Sunlit Coast,Milo #27,Frostbound Goods,Spiced stew,7,
+Sunlit Coast,Milo #27,Frostbound Goods,Plum cake,8,
+Sunlit Coast,Milo #27,Frostbound Goods,Slime resin,3,1
+Sunlit Coast,Milo #27,Frostbound Goods,Tough hide,9,1
+Sunlit Coast,Milo #27,Frostbound Goods,Ore flake,7,1
+Sunlit Coast,Milo #27,Frostbound Goods,Coiled wire,9,1
+Sunlit Coast,Milo #27,Frostbound Goods,Silver blade,90,
+Sunlit Coast,Milo #27,Frostbound Goods,Silver vest,85,
+Sunlit Coast,Vera #28,Fireside Fare,Health potion,8,
+Sunlit Coast,Vera #28,Fireside Fare,Potion trio,22,
+Sunlit Coast,Vera #28,Fireside Fare,Spiced stew,7,
+Sunlit Coast,Vera #28,Fireside Fare,Smoked fish,6,
+Sunlit Coast,Vera #28,Fireside Fare,Iron ore,11,1
+Sunlit Coast,Vera #28,Fireside Fare,Tough hide,9,1
+Sunlit Coast,Vera #28,Fireside Fare,Green jelly,7,1
+Sunlit Coast,Vera #28,Fireside Fare,Moon silk,9,1
+Sunlit Coast,Vera #28,Fireside Fare,Silver blade,90,
+Sunlit Coast,Vera #28,Fireside Fare,Silver vest,85,

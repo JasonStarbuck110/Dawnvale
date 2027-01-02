@@ -106,6 +106,11 @@ const saveBook=(()=>{
         ground(r.ground)
         check(['S','B','T','H','R','A','X','b','M'].includes(r.tag))
         check(Array.isArray(r.foes)&&Array.isArray(r.blocks)&&obj(r.exits))
+        if(r.tag==='M'||r.kind==='merchant'){
+          check(r.tag==='M'&&r.kind==='merchant'&&run.id<20)
+          check(Array.isArray(r.offers)&&int(r.offers.length,1,3)&&list(r.bought,null,r.offers.length-1))
+          for(const o of r.offers)check(obj(o)&&int(o.slot,0,1)&&int(o.rank,1,3)&&int(o.gold,1)&&int(o.mat,1))
+        }
         for(const [dir,to] of Object.entries(r.exits))check(['N','E','W','S'].includes(dir)&&int(to,0,run.rooms.length-1))
         for(const f of r.foes){
           check(int(f.role,0,3)&&[f.x,f.y,f.h,f.max].every(Number.isFinite)&&f.max>0)

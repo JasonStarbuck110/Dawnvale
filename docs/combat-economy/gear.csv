@@ -1,0 +1,73 @@
+Class,Style,Tier,Item,Power change,Defense change,Resin,Hide,Wing,Ore,Moonstone,Crystal
+Mage,Ember staff,1,Silver staff,9,0,0,1,2,0,0,0
+Mage,Ember staff,1,Silver vest,0,3,0,1,2,0,0,0
+Mage,Ember staff,2,Sunsteel staff,8,0,0,0,4,3,2,0
+Mage,Ember staff,2,Sunsteel vest,0,3,0,4,0,3,2,0
+Mage,Ember staff,3,Royal staff,9,0,0,0,0,4,3,1
+Mage,Ember staff,3,Royal vest,0,3,0,0,0,4,3,1
+Mage,Ember staff,4,Dawnsteel staff,8,0,0,0,0,5,3,1
+Mage,Ember staff,4,Dawnsteel vest,0,3,0,0,0,5,3,1
+Mage,Ember staff,5,Amber staff,9,0,0,0,0,5,3,1
+Mage,Ember staff,5,Amber vest,0,3,0,0,0,5,3,1
+Mage,Ember staff,6,Frost staff,8,0,0,0,0,6,3,2
+Mage,Ember staff,6,Frost vest,0,3,0,0,0,6,3,2
+Mage,Ember staff,7,Thorn staff,9,0,0,0,0,7,4,2
+Mage,Ember staff,7,Thorn vest,0,3,0,0,0,7,4,2
+Mage,Ember staff,8,Star staff,9,0,0,0,0,8,4,2
+Mage,Ember staff,8,Star vest,0,3,0,0,0,8,4,2
+Mage,Ember staff,9,Lunar staff,8,0,0,0,0,9,5,3
+Mage,Ember staff,9,Lunar vest,0,3,0,0,0,9,5,3
+Mage,Ember staff,10,Eclipse staff,9,0,0,0,0,10,5,3
+Mage,Ember staff,10,Eclipse vest,0,3,0,0,0,10,5,3
+Mage,Ember staff,11,Phoenix staff,8,0,0,0,0,11,6,3
+Mage,Ember staff,11,Phoenix vest,0,3,0,0,0,11,6,3
+Mage,Ember staff,12,Dawnforged staff,9,0,0,0,0,12,6,4
+Mage,Ember staff,12,Dawnforged vest,0,3,0,0,0,12,6,4
+Swordsman,Greatsword,1,Silver blade,9,0,0,1,2,0,0,0
+Swordsman,Greatsword,1,Silver vest,0,3,0,1,2,0,0,0
+Swordsman,Greatsword,2,Sunsteel blade,9,0,0,0,4,3,2,0
+Swordsman,Greatsword,2,Sunsteel vest,0,3,0,4,0,3,2,0
+Swordsman,Greatsword,3,Royal blade,8,0,0,0,0,4,3,1
+Swordsman,Greatsword,3,Royal vest,0,3,0,0,0,4,3,1
+Swordsman,Greatsword,4,Dawnsteel blade,9,0,0,0,0,5,3,1
+Swordsman,Greatsword,4,Dawnsteel vest,0,3,0,0,0,5,3,1
+Swordsman,Greatsword,5,Amber blade,9,0,0,0,0,5,3,1
+Swordsman,Greatsword,5,Amber vest,0,3,0,0,0,5,3,1
+Swordsman,Greatsword,6,Frost blade,8,0,0,0,0,6,3,2
+Swordsman,Greatsword,6,Frost vest,0,3,0,0,0,6,3,2
+Swordsman,Greatsword,7,Thorn blade,9,0,0,0,0,7,4,2
+Swordsman,Greatsword,7,Thorn vest,0,3,0,0,0,7,4,2
+Swordsman,Greatsword,8,Star blade,9,0,0,0,0,8,4,2
+Swordsman,Greatsword,8,Star vest,0,3,0,0,0,8,4,2
+Swordsman,Greatsword,9,Lunar blade,8,0,0,0,0,9,5,3
+Swordsman,Greatsword,9,Lunar vest,0,3,0,0,0,9,5,3
+Swordsman,Greatsword,10,Eclipse blade,9,0,0,0,0,10,5,3
+Swordsman,Greatsword,10,Eclipse vest,0,3,0,0,0,10,5,3
+Swordsman,Greatsword,11,Phoenix blade,9,0,0,0,0,11,6,3
+Swordsman,Greatsword,11,Phoenix vest,0,3,0,0,0,11,6,3
+Swordsman,Greatsword,12,Dawnforged blade,8,0,0,0,0,12,6,4
+Swordsman,Greatsword,12,Dawnforged vest,0,3,0,0,0,12,6,4
+Archer,Longbow,1,Silver bow,9,0,0,1,2,0,0,0
+Archer,Longbow,1,Silver vest,0,3,0,1,2,0,0,0
+Archer,Longbow,2,Sunsteel bow,8,0,0,0,4,3,2,0
+Archer,Longbow,2,Sunsteel vest,0,3,0,4,0,3,2,0
+Archer,Longbow,3,Royal bow,9,0,0,0,0,4,3,1
+Archer,Longbow,3,Royal vest,0,3,0,0,0,4,3,1
+Archer,Longbow,4,Dawnsteel bow,8,0,0,0,0,5,3,1
+Archer,Longbow,4,Dawnsteel vest,0,3,0,0,0,5,3,1
+Archer,Longbow,5,Amber bow,9,0,0,0,0,5,3,1
+Archer,Longbow,5,Amber vest,0,3,0,0,0,5,3,1
+Archer,Longbow,6,Frost bow,9,0,0,0,0,6,3,2
+Archer,Longbow,6,Frost vest,0,3,0,0,0,6,3,2
+Archer,Longbow,7,Thorn bow,8,0,0,0,0,7,4,2
+Archer,Longbow,7,Thorn vest,0,3,0,0,0,7,4,2
+Archer,Longbow,8,Star bow,9,0,0,0,0,8,4,2
+Archer,Longbow,8,Star vest,0,3,0,0,0,8,4,2
+Archer,Longbow,9,Lunar bow,8,0,0,0,0,9,5,3
+Archer,Longbow,9,Lunar vest,0,3,0,0,0,9,5,3
+Archer,Longbow,10,Eclipse bow,9,0,0,0,0,10,5,3
+Archer,Longbow,10,Eclipse vest,0,3,0,0,0,10,5,3
+Archer,Longbow,11,Phoenix bow,8,0,0,0,0,11,6,3
+Archer,Longbow,11,Phoenix vest,0,3,0,0,0,11,6,3
+Archer,Longbow,12,Dawnforged bow,9,0,0,0,0,12,6,4
+Archer,Longbow,12,Dawnforged vest,0,3,0,0,0,12,6,4

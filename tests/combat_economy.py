@@ -1,6 +1,6 @@
 """Run on the built file. Pass a directory to export balancing tables and mobile previews."""
 from pathlib import Path
-import shutil, csv, sys
+import shutil, csv, sys, base64
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
@@ -66,6 +66,42 @@ with sync_playwright() as pw:
       ok(saveBook.parse(JSON.stringify(p)).relics.cooldowns['insignia.dusk-seal']===until,'cooldown save')
       return 'Live affinity matrix, crafted wards, 19 icons, duplicate previews and cooldown persistence'
     """)
+    def sheet(name,script):
+        encoded=js(script)
+        if out:
+            (out/(name+'.png')).write_bytes(base64.b64decode(encoded.split(',')[1]))
+    sheet('artificer',"""()=>{
+      const image=document.createElement('canvas')
+      image.width=640;image.height=192
+      const g=image.getContext('2d');g.imageSmoothingEnabled=false
+      g.fillStyle='#292d49';g.fillRect(0,0,640,192)
+      for(let i=0;i<19;i++){
+        const icon=heirlooms.icon(i)
+        if(i>=12){
+          const pixels=icon.getContext('2d').getImageData(0,0,16,16).data
+          const hex=wilds.colors[wilds.elements.indexOf(heirlooms.all[i].ward)]
+          ok(Array.from({length:256},(_,j)=>rgbHex(Array.from(pixels.slice(j*4,j*4+3)))).includes(hex),'ward color '+i)
+        }
+        g.drawImage(icon,i%10*64,Math.floor(i/10)*64,64,64)
+      }
+      for(let i=0;i<7;i++)g.drawImage(heirlooms.icon(i,true),i*64,128,64,64)
+      return image.toDataURL()
+    }""")
+    sheet('poses',"""()=>{
+      const image=document.createElement('canvas')
+      image.width=61*7*3;image.height=54*9*3
+      const g=image.getContext('2d');g.imageSmoothingEnabled=false
+      for(let i=0;i<3;i++){
+        begin(i);resume();p.weapon=['eclipse','dawnedge','horizon'][i]
+        p.namedWeapons=[p.weapon];p.gear=[12,12];applyGear()
+        for(const [j,face] of ['','Right','Back'].entries())for(let k=0;k<7;k++){
+          const x=k*183,y=(i*3+j)*162
+          g.fillStyle=(k+j+i)%2?'#303751':'#20243c';g.fillRect(x,y,183,162)
+          g.drawImage(heroMotionFrame(face,k),x,y,183,162)
+        }
+      }
+      return image.toDataURL()
+    }""")
     table('relics',js("""()=>{
       begin(1);resume();p.hp=5
       const rows=[['Dungeon','Item','Rank','Power','HP','Defense']]
@@ -215,6 +251,28 @@ with sync_playwright() as pw:
       }
       return 'Shield, Water, Paladin, movement and Prism Seal'
     """)
+    table('gear',js("""()=>{
+      const rows=[['Class','Style','Tier','Item','Power change','Defense change','Resin','Hide','Wing','Ore','Moonstone','Crystal']]
+      for(let i=0;i<3;i++){
+        begin(i);resume();p.l=60;p.forms=[0,1,2];p.form=1;p.bag.stock.fill(500)
+        for(let tier=1;tier<=12;tier++)for(let slot=0;slot<2;slot++){
+          const stock=[...p.bag.stock],stats0=stats()
+          inventory('craft')
+          const btn=panel.querySelector('[data-bag=make-1]'),preview=btn.closest('.bag-row').innerText
+          ok(!btn.disabled&&preview.includes(gear(slot,tier)),'ready')
+          btn.click();btn.click()
+          const used=stock.map((v,k)=>v-p.bag.stock[k])
+          ok(p.bag.owned[slot].filter(t=>t===tier).length===1,'single craft')
+          const cost=used.reduce((a,b)=>a+b)
+          if(tier>=4)ok(cost>=rows.at(-2).slice(-6).reduce((a,b)=>a+b),'decreasing cost')
+          inventory('gear');panel.querySelector('[data-bag=equip-'+slot+'-'+tier+']').click()
+          const delta=stats().map((v,k)=>v-stats0[k])
+          ok(preview.includes('+'+(slot?delta[2]+' defense':delta[0]+' power')+' vs worn'),'gear compare')
+          rows.push([classes[i],weaponStyle()[0],tier,gear(slot,tier),delta[0],delta[2],...used])
+        }
+      }
+      return rows
+    }"""))
     table('markets',js("""()=>{
       begin(1);resume()
       p.gold=999;p.l=60;p.visits.fill(1)
@@ -223,7 +281,7 @@ with sync_playwright() as pw:
       const rows=[['Region','Location','Stall','Item','Buy','Sell']],prices=new Map()
       const cards=()=>[...panel.querySelectorAll('.ware')].map(e=>[e.querySelector('.ware-name').textContent,Number(e.querySelector('.price').textContent)])
       const inspect=(location,point)=>{
-        const stall=panel.querySelector('.sign').innerText,goods=cards()
+        const stall=panel.querySelector('.sign span').textContent,goods=cards()
         if(!prices.size){
           panel.querySelector('[data-tab=sell]').click()
           for(const [item,price] of cards())prices.set(item,price)
@@ -259,7 +317,7 @@ with sync_playwright() as pw:
     shot('weapons')
     js("relicBag(true,19);fit()")
     shot('relics')
-    js('heirlooms.open();fit()')
+    js("p.essence=Array(7).fill(2);heirlooms.open();fit();panel.querySelectorAll('article')[12].scrollIntoView({block:'center'})")
     shot('wards')
     for w,h in [(320,568),(568,320),(1280,720)]:
         t.set_viewport_size(dict(width=w,height=h))

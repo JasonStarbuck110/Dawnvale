@@ -79,7 +79,10 @@ const heirlooms=(()=>{
         if(t==='insignia'){R(4,2,8,6,c.md);R(7,2,2,6,'#ffe9af')}
         if(t==='charm')for(const s of [-1,1]){D(7+s*4,6,2,c.md);R(6+s*3,10,2,4,'#df7e3f')}
         if(all[i].crafted){
-          T(7,4,[0,1,2,3,4,4,3,2,1,0],c.dk);T(7,6,[0,1,2,2,1,0],c.md)
+          T(7,4,[0,1,2,3,4,4,3,2,1,0],c.dk)
+          const cuts={fire:[0,0,1,2,2,2,1],water:[0,1,1,2,2,1],storm:[[-1,1],[-2,0],[-2,2],[0,1],[0,0]],
+            earth:[1,2,2,2,2],nature:[1,2,2,1,1,0],light:[0,0,1,3,1,0,0],shadow:[1,[-2,0],[-2,-1],[-2,0],1]}
+          T(7,6,cuts[all[i].ward],c.md)
         }else{D(7,9,4,'#f1ab4b');D(7,9,3,c.dk);D(7,9,2,c.md)}
         // Cut distinct silhouettes at pickup scale, even where gems share a hue.
         const gold='#ffda83'

@@ -1,0 +1,141 @@
+Dungeon,Item,Rank,Power,HP,Defense
+Briarbrook Sewers,Crude Whisker Ring,1,1,0,0
+Briarbrook Sewers,Crude Whisker Ring,2,2,0,0
+Briarbrook Sewers,Crude Whisker Ring,3,3,0,0
+Briarbrook Sewers,Crude Hydra Helm,1,0,4,0
+Briarbrook Sewers,Crude Hydra Helm,2,0,6,1
+Briarbrook Sewers,Crude Hydra Helm,3,0,7,1
+Briarbrook Sewers,Radiant Crude Hydra Helm,3,1,12,1
+Whisper Crypt,Crude Grave Signet,1,0,3,1
+Whisper Crypt,Crude Grave Signet,2,0,5,1
+Whisper Crypt,Crude Grave Signet,3,0,6,1
+Whisper Crypt,Crude Ossian’s Hood,1,2,3,0
+Whisper Crypt,Crude Ossian’s Hood,2,3,5,0
+Whisper Crypt,Crude Ossian’s Hood,3,4,6,0
+Whisper Crypt,Radiant Crude Ossian’s Hood,3,6,14,0
+Goblin Fortress,Exquisite Captain’s Ring,1,11,0,0
+Goblin Fortress,Exquisite Captain’s Ring,2,16,0,0
+Goblin Fortress,Exquisite Captain’s Ring,3,21,0,0
+Goblin Fortress,Exquisite Brakka’s Helm,1,4,0,3
+Goblin Fortress,Exquisite Brakka’s Helm,2,5,0,4
+Goblin Fortress,Exquisite Brakka’s Helm,3,7,0,6
+Goblin Fortress,Radiant Exquisite Brakka’s Helm,3,14,32,6
+Slime Castle,Mythic Prism Ring,1,12,20,0
+Slime Castle,Mythic Prism Ring,2,17,30,0
+Slime Castle,Mythic Prism Ring,3,23,39,0
+Slime Castle,Mythic Jelly Crown,1,0,72,0
+Slime Castle,Mythic Jelly Crown,2,0,104,0
+Slime Castle,Mythic Jelly Crown,3,0,136,0
+Slime Castle,Radiant Mythic Jelly Crown,3,10,187,0
+Ember Burrows,Superior Basilisk Ring,1,2,0,1
+Ember Burrows,Superior Basilisk Ring,2,3,0,1
+Ember Burrows,Superior Basilisk Ring,3,4,0,2
+Ember Burrows,Superior Wyrm Horns,1,7,0,0
+Ember Burrows,Superior Wyrm Horns,2,10,0,0
+Ember Burrows,Superior Wyrm Horns,3,13,0,0
+Ember Burrows,Radiant Superior Wyrm Horns,3,16,16,0
+Honeycomb Hollow,Superior Amber Ring,1,0,19,0
+Honeycomb Hollow,Superior Amber Ring,2,0,27,0
+Honeycomb Hollow,Superior Amber Ring,3,0,35,0
+Honeycomb Hollow,Superior Honey Tiara,1,5,14,0
+Honeycomb Hollow,Superior Honey Tiara,2,7,20,0
+Honeycomb Hollow,Superior Honey Tiara,3,9,26,0
+Honeycomb Hollow,Radiant Superior Honey Tiara,3,13,47,0
+Saltwind Grotto,Fine Pearl Ring,1,1,6,0
+Saltwind Grotto,Fine Pearl Ring,2,1,9,0
+Saltwind Grotto,Fine Pearl Ring,3,2,12,0
+Saltwind Grotto,Fine Coral Crown,1,0,10,1
+Saltwind Grotto,Fine Coral Crown,2,0,15,1
+Saltwind Grotto,Fine Coral Crown,3,0,20,1
+Saltwind Grotto,Radiant Fine Coral Crown,3,2,30,1
+Thornroot Den,Exquisite Stag Ring,1,1,0,2
+Thornroot Den,Exquisite Stag Ring,2,2,0,3
+Thornroot Den,Exquisite Stag Ring,3,3,0,4
+Thornroot Den,Exquisite Thornwood Helm,1,8,15,0
+Thornroot Den,Exquisite Thornwood Helm,2,12,22,0
+Thornroot Den,Exquisite Thornwood Helm,3,15,29,0
+Thornroot Den,Radiant Exquisite Thornwood Helm,3,20,53,0
+Crystal Mine,Exquisite Amethyst Ring,1,3,0,3
+Crystal Mine,Exquisite Amethyst Ring,2,5,0,4
+Crystal Mine,Exquisite Amethyst Ring,3,6,0,5
+Crystal Mine,Exquisite Geode Helm,1,0,12,3
+Crystal Mine,Exquisite Geode Helm,2,0,18,4
+Crystal Mine,Exquisite Geode Helm,3,0,23,5
+Crystal Mine,Radiant Exquisite Geode Helm,3,6,52,5
+Sunken Abbey,Fine Tide Signet,1,0,14,1
+Sunken Abbey,Fine Tide Signet,2,0,20,1
+Sunken Abbey,Fine Tide Signet,3,0,27,1
+Sunken Abbey,Fine Bishop’s Mitre,1,4,0,1
+Sunken Abbey,Fine Bishop’s Mitre,2,6,0,1
+Sunken Abbey,Fine Bishop’s Mitre,3,8,0,1
+Sunken Abbey,Radiant Fine Bishop’s Mitre,3,11,13,1
+Moonpetal Shrine,Masterwork Hare Ring,1,12,11,0
+Moonpetal Shrine,Masterwork Hare Ring,2,17,16,0
+Moonpetal Shrine,Masterwork Hare Ring,3,23,20,0
+Moonpetal Shrine,Masterwork Kitsura’s Hood,1,8,32,0
+Moonpetal Shrine,Masterwork Kitsura’s Hood,2,12,47,0
+Moonpetal Shrine,Masterwork Kitsura’s Hood,3,15,61,0
+Moonpetal Shrine,Radiant Masterwork Kitsura’s Hood,3,22,96,0
+Clockwork Vault,Exquisite Cog Ring,1,12,0,0
+Clockwork Vault,Exquisite Cog Ring,2,17,0,0
+Clockwork Vault,Exquisite Cog Ring,3,23,0,0
+Clockwork Vault,Exquisite Colossus Helm,1,0,20,3
+Clockwork Vault,Exquisite Colossus Helm,2,0,29,4
+Clockwork Vault,Exquisite Colossus Helm,3,0,38,5
+Clockwork Vault,Radiant Exquisite Colossus Helm,3,6,65,5
+Glacier Hall,Masterwork Bear Signet,1,5,0,4
+Glacier Hall,Masterwork Bear Signet,2,7,0,5
+Glacier Hall,Masterwork Bear Signet,3,9,0,7
+Glacier Hall,Masterwork Glacier Horns,1,5,49,2
+Glacier Hall,Masterwork Glacier Horns,2,7,71,3
+Glacier Hall,Masterwork Glacier Horns,3,9,93,3
+Glacier Hall,Radiant Masterwork Glacier Horns,3,17,133,3
+Skyfall Spire,Masterwork Tempest Ring,1,10,26,0
+Skyfall Spire,Masterwork Tempest Ring,2,14,38,0
+Skyfall Spire,Masterwork Tempest Ring,3,19,50,0
+Skyfall Spire,Masterwork Zephyr Crest,1,25,0,0
+Skyfall Spire,Masterwork Zephyr Crest,2,36,0,0
+Skyfall Spire,Masterwork Zephyr Crest,3,47,0,0
+Skyfall Spire,Radiant Masterwork Zephyr Crest,3,56,43,0
+Mirage Tomb,Legendary Ruby Ring,1,19,0,2
+Mirage Tomb,Legendary Ruby Ring,2,28,0,3
+Mirage Tomb,Legendary Ruby Ring,3,37,0,4
+Mirage Tomb,Legendary Solar Diadem,1,19,44,0
+Mirage Tomb,Legendary Solar Diadem,2,28,63,0
+Mirage Tomb,Legendary Solar Diadem,3,37,83,0
+Mirage Tomb,Radiant Legendary Solar Diadem,3,48,137,0
+Starfall Archive,Masterwork Star Ring,1,0,50,0
+Starfall Archive,Masterwork Star Ring,2,0,72,0
+Starfall Archive,Masterwork Star Ring,3,0,95,0
+Starfall Archive,Masterwork Stargazer’s Hood,1,17,0,2
+Starfall Archive,Masterwork Stargazer’s Hood,2,25,0,2
+Starfall Archive,Masterwork Stargazer’s Hood,3,33,0,3
+Starfall Archive,Radiant Masterwork Stargazer’s Hood,3,41,37,3
+Blackwake Hold,Mythic Corsair Ring,1,11,0,4
+Blackwake Hold,Mythic Corsair Ring,2,16,0,6
+Blackwake Hold,Mythic Corsair Ring,3,21,0,8
+Blackwake Hold,Mythic Admiral’s Hat,1,11,49,2
+Blackwake Hold,Mythic Admiral’s Hat,2,16,71,3
+Blackwake Hold,Mythic Admiral’s Hat,3,21,92,4
+Blackwake Hold,Radiant Mythic Admiral’s Hat,3,31,140,4
+Ashen Forge,Superior Magma Ring,1,4,19,0
+Ashen Forge,Superior Magma Ring,2,6,27,0
+Ashen Forge,Superior Magma Ring,3,8,35,0
+Ashen Forge,Superior Molten Crown,1,2,0,3
+Ashen Forge,Superior Molten Crown,2,3,0,4
+Ashen Forge,Superior Molten Crown,3,4,0,5
+Ashen Forge,Radiant Superior Molten Crown,3,8,18,5
+Veil Labyrinth,Mythic Silken Ring,1,21,0,2
+Veil Labyrinth,Mythic Silken Ring,2,31,0,3
+Veil Labyrinth,Mythic Silken Ring,3,40,0,4
+Veil Labyrinth,Mythic Nocturne’s Veil,1,16,55,0
+Veil Labyrinth,Mythic Nocturne’s Veil,2,23,80,0
+Veil Labyrinth,Mythic Nocturne’s Veil,3,30,105,0
+Veil Labyrinth,Radiant Mythic Nocturne’s Veil,3,39,150,0
+Demon Castle,Legendary Oathbreaker Ring,1,14,29,5
+Demon Castle,Legendary Oathbreaker Ring,2,20,42,7
+Demon Castle,Legendary Oathbreaker Ring,3,26,55,10
+Demon Castle,Legendary Dreadlord Horns,1,41,0,3
+Demon Castle,Legendary Dreadlord Horns,2,60,0,4
+Demon Castle,Legendary Dreadlord Horns,3,78,0,5
+Demon Castle,Radiant Legendary Dreadlord Horns,3,90,58,5

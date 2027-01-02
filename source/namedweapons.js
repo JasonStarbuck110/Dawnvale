@@ -112,6 +112,6 @@ function namedWeaponRows(){
     const {dungeon,mat0,mat1,core,gold}=w.cost,stock=p.relics.items[dungeon]?.stock
     const parts=[mat0,mat1,0,core].map((n,i)=>n?ingredientName(dungeon,i)+' '+(stock?.[i]||0)+'/'+n:'').filter(Boolean)
     const cost=dungeons[dungeon].name+' · '+parts.join(' · ')+' · Gold '+p.gold+'/'+gold
-    return '<button class="wide weapon-row'+(on?' equipped':'')+'" '+(!owned&&!can?'disabled':'')+' onclick="equipNamedWeapon(\''+id+'\')">'+weaponArt.icon(p.i,w.art,p.gear[0])+'<span><b>'+w.name+'</b><small>'+w.desc+'<br>'+weaponPreview(w.style)+(owned?'':'<br>'+cost)+'</small><em class="'+(on?'slot-tag':'')+'">'+(on?'Equipped \u00B7 tap to unequip':owned?'Equip':'Forge')+'</em></span></button>'
+    return '<button class="wide weapon-row'+(on?' equipped':'')+'" '+(!owned&&!can?'disabled':'')+' onclick="equipNamedWeapon(\''+id+'\')">'+weaponArt.icon(p.i,w.art,p.gear[0])+'<span><b>'+w.name+'</b><small>'+w.desc+'<br><strong class="weapon-stats">'+weaponPreview(w.style)+'</strong>'+(owned?'':'<br>'+cost)+'</small><em class="'+(on?'slot-tag':'')+'">'+(on?'Equipped \u00B7 tap to unequip':owned?'Equip':can?'Forge':'Materials needed')+'</em></span></button>'
   }).join('')
 }
