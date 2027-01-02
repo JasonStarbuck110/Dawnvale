@@ -43,7 +43,7 @@ if html.count(first)!=1 or html.count(last)!=1 or html.index(first)>=html.index(
     raise SystemExit('Unexpected relic function boundaries')
 i,j=html.index(first),html.index(last)
 html=html[:i]+'''  function relicMult(id){const L=dungeons[id].level;return [.5+L*.22,.7+L*.085,.8+L*.07]}
-  function bonus(id,slot,rank){
+  function bonus(id,slot,rank,radiant=p.relics.items[id].radiant){
     const r=p.relics.items[id]
     const base=catalog[id].bonus[slot]
     const level=rank??r.rank[slot]
@@ -56,7 +56,7 @@ html=html[:i]+'''  function relicMult(id){const L=dungeons[id].level;return [.5+
     const main=base[1]>base[0]?1:0
     values[main]=Math.max(values[main],Math.max(1,Math.round(base[main]/2*m[main]))+level-1)
     const L=dungeons[id].level
-    if(slot&&r.radiant){values[0]+=1+Math.round(L*.18);values[1]+=4+Math.round(L*.9)}
+    if(slot&&radiant){values[0]+=1+Math.round(L*.18);values[1]+=4+Math.round(L*.9)}
     return values
   }
 '''+html[j:]

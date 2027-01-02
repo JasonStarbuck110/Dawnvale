@@ -99,7 +99,7 @@ function setElement(defense,i){
 }
 function elementsPanel(){
   const w=heirlooms.ward(),t=affinity.table
-  const ward=w?'Resists '+elementName(w)+' \u25BC \u00B7 Weak to '+elementName(t[w].weak)+' \u25B2':'No ward \u00B7 neutral defense'
+  const ward=w&&t[w].weak?'Resists '+elementName(w)+' −'+Math.round(100*(1-wardFactor(w)))+'% · Weak to '+elementName(t[w].weak)+' +'+Math.round(100*(wardFactor(t[w].weak)-1))+'%':'No ward \u00B7 neutral defense'
   const b=basicChoice(),basicLabel=b==='path'?'Path ('+elementName(basicElementFor(true))+')':elementName(b)
   const seen=Object.keys(p.matchups||{}).map(k=>{const [x,y]=k.split('>');return elementName(y)+(p.matchups[k]==='weak'?' \u25B2 ':' \u25BC ')+elementName(x)})
   return '<h2>Elements</h2><p><button onclick="chooseElement(true)">'+(heirlooms.worn()?.ward?'Amulet':'Ward')+' \u00B7 '+(w?elementName(w):'None')+'</button><button onclick="chooseElement(false)">Basic \u00B7 '+basicLabel+'</button></p><small>'+ward+'<br>Foes show \u25B2 weak or \u25BC resist after a hit.'+(seen.length?'<br>Seen: '+seen.join(', '):'')+'</small>'

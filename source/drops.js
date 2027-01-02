@@ -110,7 +110,7 @@ function resolveRelicRoll(owned,roll){
 }
 function addPackSprites(out,pack,showPotion=true){
   if(pack.essence!=null)out.add(heirlooms.icon(pack.essence,true))
-  if(pack.trinket)out.add(heirlooms.icon(heirlooms.all.indexOf(trinkets.byId[pack.trinket])))
+  if(pack.trinket)out.add(heirlooms.pickupIcon(pack.trinket))
   if(pack.ironHook)out.add(flood.icon())
   if(pack.gear){
     const [tier,roll]=pack.gear,slot=gearSlot(tier,roll)

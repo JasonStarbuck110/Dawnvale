@@ -20,7 +20,7 @@ const trinkets=(()=>{
   ]
   // Ordinary crafted wards cover all seven elements so no player depends on a rare drop.
   const wardElements=['fire','water','storm','earth','nature','light','shadow']
-  const craftedWards=wardElements.map(el=>({id:'ward.'+el,type:'amulet',name:el[0].toUpperCase()+el.slice(1)+' Ward',source:'Crafted',ward:el,crafted:true,effect:{kind:'ward',what:el+' damage taken',values:[.80,.80,.80],dir:'down'}}))
+  const craftedWards=wardElements.map(el=>({id:'ward.'+el,type:'amulet',name:el[0].toUpperCase()+el.slice(1)+' Ward',source:'Crafted',ward:el,crafted:true,weakFactor:1.10,effect:{kind:'ward',what:el+' damage taken',values:[.80,.80,.80],dir:'down'}}))
   const byId=Object.fromEntries(items.concat(craftedWards).map(i=>[i.id,i]))
   // Longest share of time an effect can keep a hero protected, as a fraction. Guards against permanent invulnerability.
   const uptime=i=>i.effect.seconds&&i.cooldown?Math.max(...i.effect.seconds)/i.cooldown:0

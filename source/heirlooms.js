@@ -12,7 +12,8 @@ const heirlooms=(()=>{
   function wardFactor(el){
     if(!el)return 1
     if(worn()?.ward===affinity.normalize(el))return value('ward')
-    return affinity.multiplier(ward()||'neutral',el,false)
+    const factor=affinity.multiplier(ward()||'neutral',el,false)
+    return factor>1?(worn()?.weakFactor??factor):factor
   }
   function proc(kind){
     const v=value(kind)
@@ -49,7 +50,7 @@ const heirlooms=(()=>{
     if(v)runtime().guard=performance.now()+worn().effect.seconds[rank(worn())-1]*1000
     if(pulse){
       const c=scene()
-      later.add(90,()=>{if(!downed&&!inside&&aliveScene(c)&&e.h>0&&c.foes().includes(e)&&playerAttackClear(c.o,e))impact(e,pulse,{el:'holy'},{c,noCrit:true})})
+      later.add(90,()=>{if(!downed&&!inside&&aliveScene(c)&&e.h>0&&c.foes().includes(e)&&playerAttackClear(c.o,e))impact(e,pulse,{el:'holy'},{c,noCrit:true,passive:true})})
     }
   }
   const defense=()=>performance.now()<runtime().guard?1-value('interruptGuard'):1
@@ -80,10 +81,34 @@ const heirlooms=(()=>{
         if(all[i].crafted){
           T(7,4,[0,1,2,3,4,4,3,2,1,0],c.dk);T(7,6,[0,1,2,2,1,0],c.md)
         }else{D(7,9,4,'#f1ab4b');D(7,9,3,c.dk);D(7,9,2,c.md)}
+        // Cut distinct silhouettes at pickup scale, even where gems share a hue.
+        const gold='#ffda83'
+        if(t==='amulet'&&!all[i].crafted){
+          if(i===0)T(7,10,[3,2,2,1,0],c.sh)
+          if(i===1)for(const s of [-1,1])D(7+3*s,8,2,c.md)
+          if(i===2){R(7,5,1,10,gold);R(1,9,13,1,gold)}
+          if(i===3)for(const s of [-1,1])T(7+4*s,6,[0,1,1,1,1,0],gold)
+        }
+        if(t==='charm'){
+          if(i===4)for(const s of [-1,1])T(7+5*s,3,[0,1,2,1],c.lt)
+          if(i===5)for(let y=3;y<14;y+=3)R(2,y,11,1,gold)
+          if(i===6){R(4,3,7,2,gold);R(4,12,7,2,gold);R(7,5,1,7,c.hi)}
+          if(i===7){R(7,1,1,13,gold);R(3,12,9,1,gold)}
+        }
+        if(t==='insignia'){
+          if(i===8)for(const s of [-1,1])T(7+4*s,1,[0,1,1,2,2,1],gold)
+          if(i===9)T(7,5,[0,1,2,3,4,3,2,1,0],c.lt)
+          if(i===10)for(const s of [-1,1])R(7+5*s,4,1,7,c.hi)
+          if(i===11)for(let j=0;j<3;j++)R(2+j*5,11,1,4,gold)
+        }
         R(6,7,2,2,c.hi)
       }
     }))
     return icons.get(k)
+  }
+  function pickupIcon(id){
+    const i=all.indexOf(trinkets.byId[id])
+    return rank(all[i])?materialSprite(sites[i],3):icon(i)
   }
   function roll(d,pack){
     const i=sites.indexOf(d.id)
@@ -130,17 +155,22 @@ const heirlooms=(()=>{
     const scroll=panel.scrollTop
     save();open();panel.scrollTop=scroll
   }
+  function describe(t,n){
+    const e=t.effect,v=e.values[n-1]
+    const amount=e.kind==='evadeRefund'?v+'s':Math.round(v*100)+'%'
+    return amount+(e.seconds?' for '+e.seconds[n-1]+'s':'')
+  }
   function open(){
+    const current=worn()
     const rows=all.map((t,i)=>{
       const n=rank(t),on=worn()===t,r=recipe(i),e=t.effect
-      const weakness=t.ward?' · Weak to '+elementName(affinity.table[t.ward].weak):''
-      const fmt=v=>e.kind==='evadeRefund'?v+'s':Math.round(v*100)+'%'
+      const weakness=t.ward?' · '+elementName(affinity.table[t.ward].weak)+' damage +'+Math.round(100*((t.weakFactor??affinity.rates.normal.weak)-1))+'%':''
       const next=n<(t.crafted?1:3)
-      return '<article>'+spriteTag(icon(i))+'<b>'+t.name+(n?' · '+n:'')+'</b><small>'+t.type+' · '+e.what+' '+fmt(e.values[Math.max(0,n-1)])+(n&&next?' → '+fmt(e.values[n]):'')+weakness+(t.cooldown?' · '+t.cooldown+'s cooldown':'')+(next?'<br>'+r.cost:'')+'</small>'+
+      return '<article>'+spriteTag(icon(i))+'<b>'+t.name+(n?' · '+n:'')+'</b><small>'+t.type+' · '+e.what+' '+describe(t,n||1)+(n&&next?' → '+describe(t,n+1):'')+weakness+(t.cooldown?' · '+t.cooldown+'s cooldown':'')+('<br>'+(next?r.cost:t.crafted?wilds.habitats[mats[i]]:dungeons[sites[i]].name))+'</small>'+
         (n?'<button onclick="heirlooms.equip('+i+')">'+(on?'Remove':'Wear')+'</button>':'')+
         (next?'<button '+(r.can?'':'disabled')+' onclick="heirlooms.forge('+i+')">'+(n?'Upgrade':'Forge')+'</button>':'')+'</article>'
     }).join('')
-    show('Artificer','<div class="journey-head"><b>Third slot · '+(worn()?.name||'Empty')+'</b><small>Amulets replace your chosen ward while worn. A duplicate from a boss returns one core.</small><button onclick="wilds.guide()">Field guide</button><button onclick="resume()">Done</button></div><div class="journey">'+rows+'</div>','relicBag()')
+    show('Artificer','<div class="journey-head"><b>Third slot · '+(current?current.name+' · '+rank(current):'Empty')+'</b><small>'+(current?current.effect.what+' '+describe(current,rank(current))+'<br>':'')+'Amulets replace your ward while worn. Duplicate drops give one core.</small><button onclick="wilds.guide()">Field guide</button><button onclick="resume()">Done</button></div><div class="journey">'+rows+'</div>','relicBag()')
   }
-  return {all,sites,icon,roll,loot,collect,forge,equip,open,recipe,worn,value,ward,wardFactor,evade,strike,cooldown,interrupt,defense,speed,snare,push}
+  return {all,sites,icon,pickupIcon,roll,loot,collect,forge,equip,open,recipe,worn,value,ward,wardFactor,evade,strike,cooldown,interrupt,defense,speed,snare,push}
 })()

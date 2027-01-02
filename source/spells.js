@@ -139,16 +139,17 @@ function critChance(a){
 function impact(e,raw,a,opt={}){
   const c=opt.c||scene(),now=performance.now()
   if(!e.h||e.h<=0)return 0
-  techniques.link(c,e,a)
-  if(c.dg&&a.type)trials.skill(e)
+  const primary=!opt.followUp&&!opt.passive
+  if(primary)techniques.link(c,e,a)
+  if(primary&&c.dg&&a.type)trials.skill(e)
   const gap=Math.max(0,(c.dg?delve.d.level:e.level)-p.l)
-  let d=stats()[0]*raw/(1+.10*gap)*(.92+Math.random()*.16)
+  let d=(opt.power??stats()[0])*raw/(1+.10*gap)*(.92+Math.random()*.16)
   let crit=a.crit>=1||Math.random()<critChance(a)
   if(opt.noCrit)crit=false
   if(crit)d*=1.7
   const marked=Math.max(e.vuln||0,e.shock||0)>0
   if(marked)d*=1.25
-  const ef=elementFactor(e,a.el);d*=ef.mult*heirlooms.strike(a.el)
+  const ef=elementFactor(e,a.el);d*=ef.mult*(opt.followUp?trials.followUp(e):primary?heirlooms.strike(a.el):1)
   foley.matchup(ef.mark)
   d=Math.max(1,Math.round(d))
   e.h=Math.max(0,e.h-d)

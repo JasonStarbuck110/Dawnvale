@@ -123,7 +123,7 @@ with sync_playwright() as pw:
         }
       }
       saveBook.parse(JSON.stringify(p))
-      return 'Nine weapon recipes and all twelve new techniques'
+      return 'Twelve weapon recipes and all twelve techniques'
     """)
     run("""
       let n=0

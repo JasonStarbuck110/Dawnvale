@@ -3362,7 +3362,7 @@ function attack(){
   if(inside)return roomAttack(now)
   if(delve)return runAttack(now)
   const range=reach()
-  const list=enemies.filter(e=>e.h>0&&dist(p,e)<range&&playerAttackClear(p,e)).sort((a,b)=>dist(p,a)-dist(p,b))
+  const list=namedFilter(enemies.filter(e=>e.h>0&&dist(p,e)<range&&playerAttackClear(p,e))).sort((a,b)=>dist(p,a)-dist(p,b))
   if(!beginStrike(now,p,list[0],range))return
   tutorialEvent('attack')
   const volley=combatHits(list);basicFx(volley)
@@ -4139,7 +4139,7 @@ function refreshHUD(){
 // verified a complete copy. Never reload a running adventure.
 function enableOfflinePlay(){
   const workers=navigator.serviceWorker
-  const build='e4cb201bc8358643'
+  const build='5598a756aabdfb46'
   workers.addEventListener('message',event=>{
     const {type,release}=event.data||{}
     if(type!=='dawnvale-ready'||event.source!==workers.controller)return
@@ -5596,12 +5596,13 @@ function spawnBat(k){
 }
 function roomAttack(now){
   const bats=inside.bats||[]
-  const range=(p.i===1?46:34)+(namedWeapon()?.style[4]||0)/tileUnit
-  const b=bats.filter(e=>dist(e,inside)<range&&rockLine(inside.x,inside.y,e.x,e.y))
+  const range=(p.i===1?46:34)+(weaponStyle()?.[4]||0)/tileUnit
+  const b=namedFilter(bats.filter(e=>dist(e,inside)<range&&rockLine(inside.x,inside.y,e.x,e.y)))
     .sort((a,b)=>dist(a,inside)-dist(b,inside))[0]
   if(!beginStrike(now,inside,b,range))return
   basicFx([],{x:b.x,y:b.y-10})
-  b.h-=Math.max(1,Math.round(stats()[0]*elementFactor(b,basicElement()).mult*heirlooms.strike(basicElement(),true)*namedScale(b)));b.hit=now+220
+  const mult=elementFactor(b,basicElement()).mult
+  b.h-=Math.max(1,Math.round(stats()[0]*mult*heirlooms.strike(basicElement(),true)*namedScale(b,mult)));b.hit=now+220
   if(b.h<=0){
     startFall(b,performance.now())
     inside.bats=bats.filter(a=>a!==b)
@@ -8569,7 +8570,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     return (slot&&p.relics.items[id]?.radiant?'Radiant ':'')+relicTierName(id)+' '+catalog[id].names[slot]
   }
   function relicMult(id){const L=dungeons[id].level;return [.5+L*.22,.7+L*.085,.8+L*.07]}
-  function bonus(id,slot,rank){
+  function bonus(id,slot,rank,radiant=p.relics.items[id].radiant){
     const r=p.relics.items[id]
     const base=catalog[id].bonus[slot]
     const level=rank??r.rank[slot]
@@ -8582,7 +8583,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     const main=base[1]>base[0]?1:0
     values[main]=Math.max(values[main],Math.max(1,Math.round(base[main]/2*m[main]))+level-1)
     const L=dungeons[id].level
-    if(slot&&r.radiant){values[0]+=1+Math.round(L*.18);values[1]+=4+Math.round(L*.9)}
+    if(slot&&radiant){values[0]+=1+Math.round(L*.18);values[1]+=4+Math.round(L*.9)}
     return values
   }
   function relicStats(){
@@ -8724,7 +8725,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
       }).join('')
     }
     show(d.name,'<div class="loot-toolbar"><b>Loot table</b><button onclick="'+back+'">Back</button></div>'+
-      '<div class="relic-scroll">'+rows+'<small>Each drop rolls separately. Duplicate rings yield an extra '+info.materials[2]+'. Relics from here are tier '+relicTierName(d.id)+' and grow stronger with deeper dungeons. A radiant '+info.names[1]+' gains '+(1+Math.round(d.level*.18))+' power and '+(4+Math.round(d.level*.9))+' HP. Further radiant drops yield two extra '+info.materials[3]+'.</small></div>','')
+      '<div class="relic-scroll">'+rows+'<small>Each drop rolls separately. Duplicate rings yield an extra '+info.materials[2]+'. Relics from here are tier '+relicTierName(d.id)+' and grow stronger with deeper dungeons. A radiant '+info.names[1]+' gains '+(1+Math.round(d.level*.18))+' power and '+(4+Math.round(d.level*.9))+' HP. You can also awaken rank 3 headgear for four cores. Further radiant drops yield two extra '+info.materials[3]+'.</small></div>','')
     panel.className='relic-panel'
   }
 
@@ -8739,13 +8740,20 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
       }))
     )
   }
+  function compared(id,slot,values){
+    const worn=p.relics.worn[slot]
+    if(worn<0||worn===id)return ''
+    const current=bonus(worn,slot)
+    const diff=values.map((v,i)=>v-current[i]).map((v,i)=>v?(v>0?'+':'')+v+' '+['power','HP','defense'][i]:'').filter(Boolean)
+    return '<br>vs worn · '+(diff.join(' · ')||'Same stats')
+  }
   function recipes(id){
     const r=p.relics.items[id]
     const forge=[0,1].map(slot=>{
       const rank=r.rank[slot]
       if(rank===3||slot===1&&!rank)return null
       return {
-        name:titleFor(id,slot),hint:'Rank '+(rank+1)+' · '+effect(bonus(id,slot,rank+1)),
+        name:titleFor(id,slot),hint:(rank?effect(bonus(id,slot))+' → ':'')+'Rank '+(rank+1)+' · '+effect(bonus(id,slot,rank+1))+compared(id,slot,bonus(id,slot,rank+1)),
         cost:[[slot+2,rank?rank+1:2]],action:rank?'Upgrade':'Forge',image:icon(id,slot),
         make:()=>r.rank[slot]++
       }
@@ -8753,18 +8761,23 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     const mat=catalog[id].materials
     // Refining covers the first two ring ranks (2 + 2 rare). Rank 3 needs rare drops.
     const refine=(r.refined||0)<4
+    const radiant=r.rank[1]===3&&!r.radiant?{
+      name:'Radiant '+titleFor(id,1),hint:effect(bonus(id,1))+' → '+effect(bonus(id,1,3,true))+compared(id,1,bonus(id,1,3,true)),
+      image:icon(id,1),cost:[[3,4]],action:'Awaken',make:()=>{r.radiant=true}
+    }:null
     return [...forge,
       {name:'Health potion',hint:'Restores '+potionHeal()+' HP',image:pic('potion'),cost:dungeonCost,action:'Brew',make:()=>gainPotions(1)},
-      ...(refine?[{name:mat[2],hint:(4-(r.refined||0))+' refinings left · The top ring rank needs a rare drop',image:spriteTag(materialSprite(id,2)),cost:[[0,2],[1,2]],action:'Refine',make:()=>{r.stock[2]++;r.refined=(r.refined||0)+1}}]:[]),
+      refine?{name:mat[2],hint:(4-(r.refined||0))+' refinings left · The top ring rank needs a rare drop',image:spriteTag(materialSprite(id,2)),cost:[[0,2],[1,2]],action:'Refine',make:()=>{r.stock[2]++;r.refined=(r.refined||0)+1}}:null,
       // Spare cores (headgear needs five) become a steady route to gear material.
-      {name:'Moonstone',hint:'Gear material · Spare cores only',image:spriteTag(materialSprite(id,3)),cost:[[3,3]],action:'Exchange',make:()=>{p.bag.stock[4]++}}
+      {name:'Moonstone',hint:'Gear material · Spare cores only',image:spriteTag(materialSprite(id,3)),cost:[[3,3]],action:'Exchange',make:()=>{p.bag.stock[4]++}},
+      radiant
     ]
   }
   function affordable(r,row){return (row.name!=='Health potion'||p.pots<POTION_CAP)&&row.cost.every(([i,n])=>r.stock[i]>=n)}
   function relicPlan(id){
     const r=p.relics.items[id]
     if(!r)return ''
-    const plans=recipes(id).slice(0,2).filter(Boolean)
+    const plans=recipes(id).filter((row,i)=>row&&(i<2||row.action==='Awaken'))
     const next=plans.find(row=>affordable(r,row))||plans[0]
     if(!next)return r.rank[1]?'Ring and headgear complete':'Ring complete · Find boss headgear'
     const detail=next.action+' '+next.name+(affordable(r,next)?' · Ready':' · Need '+
@@ -8777,14 +8790,14 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     const supplies=info.materials.map((name,i)=>'<span>'+spriteTag(materialSprite(id,i))+name+' <b>×'+r.stock[i]+'</b></span>').join('')
     const goods=recipes(id).map((recipe,key)=>{
       if(!recipe)return ''
-      const cost=recipe.cost.map(([i,n])=>n+' '+info.materials[i]).join(' + ')
+      const cost=recipe.cost.map(([i,n])=>info.materials[i]+' '+r.stock[i]+'/'+n).join(' + ')
       return '<div class="relic-row">'+recipe.image+'<div><b>'+recipe.name+'</b>'+
-        (recipe.hint?'<small>'+recipe.hint+'</small>':'')+'<small>Cost · '+cost+'</small></div>'+
+        (recipe.hint?'<small>'+recipe.hint+'</small>':'')+'<small>Have / need · '+cost+'</small></div>'+
         '<button data-recipe="'+key+'" '+(affordable(r,recipe)?'':'disabled')+'>'+recipe.action+'</button></div>'
     }).join('')
     return '<div class="relic-select"><select aria-label="Materials from">'+locations+'</select><button data-guide>Loot</button></div>'+
       '<div class="relic-stock">'+supplies+'</div>'+goods+
-      '<small>Defeat the boss to unlock headgear. Equipment reaches its limit at rank 3. Merchants buy spare materials.</small>'
+      '<small>Defeat the boss to unlock headgear. At rank 3, spend four matching cores to awaken ordinary headgear. Merchants buy spare materials.</small>'
   }
   function equipment(ids){
     const bag=p.relics
@@ -8795,7 +8808,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
       const active=bag.worn[slot]===id
       rows.push('<div class="relic-row'+(active?' worn':'')+'">'+icon(id,slot)+
         '<div><b>'+titleFor(id,slot)+'</b><small>'+(slot?'Headgear':'Ring')+' · Rank '+rank+(active?' · Worn':'')+'</small>'+
-        '<small>'+effect(bonus(id,slot))+'</small></div>'+
+        '<small>'+effect(bonus(id,slot))+compared(id,slot,bonus(id,slot))+'</small></div>'+
         '<div class="relic-actions"><button data-equip="'+id+','+slot+'" '+(active?'':'class="gold"')+'>'+(active?'Remove':'Equip')+'</button>'+
         '<button data-forge="'+id+'">Craft</button></div></div>')
     }
@@ -8820,7 +8833,7 @@ const {initRelics,relicStats,relicSummary,rollLoot,takeRelics,relicBag,lootPanel
     if(select)select.onchange=()=>relicBag(true,+select.value)
     list.onclick=e=>{
       const b=e.target.closest('button')
-      if(!b||b.disabled)return
+      if(!b||!b.isConnected||b.disabled)return
       const action=b.dataset
       if('guide' in action)return lootPanel(dungeons[id],'relicBag(true,'+id+')')
       if('forge' in action)return relicBag(true,+action.forge)
@@ -9072,7 +9085,7 @@ function runAttack(now){
   delve.sleep=false
   const reach=runRange()
   const chosen=delve.aim?.foe
-  const list=living(room).filter(e=>inRunReach(e,reach))
+  const list=namedFilter(living(room).filter(e=>inRunReach(e,reach)))
     .sort((a,b)=>a===chosen?-1:b===chosen?1:dist(run,a)-dist(run,b))
   if(!beginStrike(now,run,list[0],reach))return
   const volley=combatHits(list);basicFx(volley)
@@ -9968,10 +9981,9 @@ function combatHits(list){
   let count=p.i===1?8:1,damage=strength
   const nearby=delve?60:192
   if(id===0&&tier>1){list=list.filter(e=>dist(e,first)<nearby*tier);count=2*tier}
-  if(id===1){if(tier>1)count=tier;restore(1+tier)}
+  if(id===1&&tier>1)count=tier
   if(id===2)count=1+tier
   if(id===3)damage+=tier
-  if(id===4)restore(tier+1)
   if(id===5){p.combo=((p.combo||0)+1)%3;if(!p.combo)damage=Math.round(damage*(1.4+.3*tier))}
   // A shield deflects the Sharpshooter critical bonus on that target only.
   const critical=id===6&&Math.random()<.18+.1*tier
@@ -9983,6 +9995,7 @@ function combatHits(list){
   ;({list,count}=techniques.volley(list,count,named))
   return list.slice(0,count).map((enemy,n)=>{
     const guard=trials.basic(enemy)
+    if(!n&&guard===1&&(id===1||id===4))restore(tier+1)
     const ef=elementFactor(enemy,basicElement()),base=strength*ef.mult*guard
     if(id===0)applyBurn(enemy,Math.ceil(base*(.05+tier*.02)),3,.62)
     if(id===8){
@@ -9994,8 +10007,8 @@ function combatHits(list){
     if(id===3&&enemy.role!==3)enemy.stun=Math.max(enemy.stun||0,.45+.2*tier)
     if(named?.breach)enemy.vuln=2
     if(enemy.stun>0)heirlooms.interrupt(enemy)
-    const share=n&&named?.burst ? .55 : n&&id!==7?(named?.skip?named.skip.share:.73):1
-    return [enemy,Math.max(1,Math.round(damage*(critical&&guard===1?2:1)*guard*ef.mult*namedScale(enemy)*share*(n?1:bonus))),ef.mark]
+    const share=named?.sweep?1:n&&named?.burst ? .55 : n&&id!==7?(named?.skip?named.skip.share:.73):1
+    return [enemy,Math.max(1,Math.round(damage*(critical&&guard===1?2:1)*guard*ef.mult*namedScale(enemy,ef.mult)*share*(n?1:bonus))),ef.mark]
   })
 }
 function restore(n){p.hp=Math.min(stats()[1],p.hp+n)}
@@ -11485,13 +11498,14 @@ const weaponForms=[
   [['Recurve bow','Steady balanced arrows',1,1,0],['Longbow','+22% power, 30% slower, longer reach',1.22,1.30,95],['Shortbow','−18% power, 25% faster, shorter reach',.82,.75,-35]]
 ];
 const oldStats=stats,oldReach=reach;
-stats=function(){const v=oldStats(),s=p?weaponStyle():null;if(s&&s[2]!==1)v[0]=Math.max(1,Math.round(v[0]*s[2]));return v};
+function stylePower(power,style){return Math.max(1,Math.round(power*(style?.[2]??1)))}
+stats=function(){const v=oldStats();v[0]=stylePower(v[0],p?weaponStyle():null);return v};
 reach=function(){return oldReach()+(weaponStyle()?.[4]||0)};
-function attackDelay(){return Math.max(140,Math.round((delay[p.i]-(pathId()===5?69:0))*(weaponStyle()?.[3]||1)))}
+function attackDelay(style=weaponStyle()){return Math.max(140,Math.round((delay[p.i]-(pathId()===5?69:0))*(style?.[3]||1)))}
 function weaponStylePanel(){
-  ensureArsenal();show('Weapon styles','<p>Your equipped gear tier stays in place. Forge a style at level 5 to change damage, attack speed and reach.</p>'+weaponForms[p.i].map(([name,desc],i)=>{
+  ensureArsenal();show('Weapon styles','<p>Now · '+weaponPreview(weaponStyle()||weaponForms[p.i][0])+'<br><small>Styles keep your gear tier. Costs show owned / needed.</small></p>'+weaponForms[p.i].map(([name,desc],i)=>{
     const owned=p.forms.includes(i),buy=p.l>=5&&p.bag.stock[0]>=3&&p.bag.stock[1]>=3&&p.gold>=12;
-    return '<button class="wide weapon-row'+((p.form===i&&!namedWeapon())?' equipped':'')+'" '+((p.form===i&&!namedWeapon())||!owned&&!buy?'disabled':'')+' onclick="equipWeaponForm('+i+')">'+weaponFormIcon(i)+'<span><b>'+name+'</b><small>'+desc+(owned?'': ' · 3 resin, 3 hide, 12 gold · Lv 5')+'</small><em class="'+((p.form===i&&!namedWeapon())?'slot-tag':'')+'">'+((p.form===i&&!namedWeapon())?'Equipped':owned?'Equip':'Forge')+'</em></span></button>'
+    return '<button class="wide weapon-row'+((p.form===i&&!namedWeapon())?' equipped':'')+'" '+((p.form===i&&!namedWeapon())||!owned&&!buy?'disabled':'')+' onclick="equipWeaponForm('+i+')">'+weaponFormIcon(i)+'<span><b>'+name+'</b><small>'+desc+'<br>'+weaponPreview(weaponForms[p.i][i])+(owned?'':'<br>Lv 5 · Resin '+p.bag.stock[0]+'/3 · Hide '+p.bag.stock[1]+'/3 · Gold '+p.gold+'/12')+'</small><em class="'+((p.form===i&&!namedWeapon())?'slot-tag':'')+'">'+((p.form===i&&!namedWeapon())?'Equipped':owned?'Equip':'Forge')+'</em></span></button>'
   }).join('')+namedWeaponRows()+'<div class="arsenal-actions"><button onclick="hero()">Hero</button><button class="gold" onclick="resume()">Done</button></div>','');
   panel.classList.add('arsenal-panel','weapon-panel');
 }
@@ -11802,7 +11816,7 @@ const saveBook=(()=>{
         for(const [id,time] of Object.entries(cooldowns))check(Object.hasOwn(trinkets.byId,id)&&int(time,0,1e14))
       }
       check(obj(h.relics.items)&&list(h.relics.worn,2,19,-1))
-      for(const [id,r] of Object.entries(h.relics.items))check(int(+id,0,19)&&list(r.rank,2,3)&&list(r.stock,4,1e9))
+      for(const [id,r] of Object.entries(h.relics.items))check(int(+id,0,19)&&list(r.rank,2,3)&&list(r.stock,4,1e9)&&(r.refined===undefined||int(r.refined,0,4))&&(r.radiant===undefined||typeof r.radiant==='boolean'))
     }
     for(const k of ['neighbors','calendar','hollows','promises','abilityTimers','found'])if(h[k]!=null)check(obj(h[k]))
     if(h.expedition)check(list(h.expedition.ruins,null,23)&&list(h.expedition.bosses,null,6)&&Object.keys(h.expedition.jobs).every(k=>int(+k,0,27)))
@@ -12823,16 +12837,17 @@ function critChance(a){
 function impact(e,raw,a,opt={}){
   const c=opt.c||scene(),now=performance.now()
   if(!e.h||e.h<=0)return 0
-  techniques.link(c,e,a)
-  if(c.dg&&a.type)trials.skill(e)
+  const primary=!opt.followUp&&!opt.passive
+  if(primary)techniques.link(c,e,a)
+  if(primary&&c.dg&&a.type)trials.skill(e)
   const gap=Math.max(0,(c.dg?delve.d.level:e.level)-p.l)
-  let d=stats()[0]*raw/(1+.10*gap)*(.92+Math.random()*.16)
+  let d=(opt.power??stats()[0])*raw/(1+.10*gap)*(.92+Math.random()*.16)
   let crit=a.crit>=1||Math.random()<critChance(a)
   if(opt.noCrit)crit=false
   if(crit)d*=1.7
   const marked=Math.max(e.vuln||0,e.shock||0)>0
   if(marked)d*=1.25
-  const ef=elementFactor(e,a.el);d*=ef.mult*heirlooms.strike(a.el)
+  const ef=elementFactor(e,a.el);d*=ef.mult*(opt.followUp?trials.followUp(e):primary?heirlooms.strike(a.el):1)
   foley.matchup(ef.mark)
   d=Math.max(1,Math.round(d))
   e.h=Math.max(0,e.h-d)
@@ -13308,6 +13323,7 @@ function beginStrike(now,origin,foe,range){
 
 // An aimed endpoint plays just the weapon animation, without impact effects.
 function basicFx(hits,endpoint){
+  if(!hits.length&&!endpoint)return
   foley.matchup(hits[0]?.[2])
   const c=inside?{o:inside,u:1,dg:false}:scene()
   const o=c.o,id=pathId(),tier=attackTier(),el=pathEl()
@@ -13625,7 +13641,7 @@ const weaponArt=(()=>{
     ['#ffffff','#ffde71','#d57830','#51f6ff']
   ]
   // Distances along the weapon, in sprite pixels, from grip to tip.
-  const bladeLength=[12,16,13,14,15,18],shaftLength=[10,11,7,12,11,9],bowSpan=[8,11,6,9,10,8]
+  const bladeLength=[12,16,13,14,15,18,13],shaftLength=[10,11,7,12,11,9,10],bowSpan=[8,11,6,9,10,8,11]
   function paint(g,cls,form,tier,x,y,dx,dy,stage=-1){
     const [light,mid,dark,jewel]=palettes[tier]
     const n=Math.hypot(dx,dy),a=dx/n,b=dy/n
@@ -13728,7 +13744,21 @@ const weaponArt=(()=>{
       }
       stroke(gold,0,-1,0,1)
     }
-    if(form>=4){
+    if(form===6){
+      // Eclipse halo, sunblade flanges and swept twin limbs.
+      for(const s of [-1,1]){
+        if(cls===0){
+          stroke('#ffac46',6,0,9,s*5);stroke(shine,9,s*5,12,s*4)
+          dot('#fff8e2',14,0);gem(10,0,'#b176ff')
+        }else if(cls===1){
+          stroke('#cf4e42',3,0,6,s*3);stroke(shine,6,s*3,11,s)
+          stroke(gold,2,s*2,0,s*4);gem(4,0,'#fff5ba')
+        }else{
+          stroke('#8442ae',-3,s*3,1,s*7);stroke('#ffa947',1,s*7,-3,s*11)
+          dot(shine,1,s*7);gem(0,0,'#ff756c')
+        }
+      }
+    }else if(form>=4){
       const late=form===5,accent=(late?['#ffe577','#98efff','#78dcfa']:['#ff6939','#ffad47','#9eef71'])[cls]
       if(cls===0){
         const l=shaftLength[form]
@@ -16195,7 +16225,7 @@ function grottoHint(){
 // resulting coordinates, health, and awarded loot belong in the save.
 const recoil = new WeakMap()
 function strikeForce(){
-  return p.i===1 ? [12,17,8][p.form||0] : p.i===2 ? 6 : 5
+  return p.i===1 ? [12,17,8,12,17,10,18][artForm()] : p.i===2 ? 6 : 5
 }
 function shove(e,from,power){
   if(!power||e.h<=0)return
@@ -20012,7 +20042,7 @@ function resolveRelicRoll(owned,roll){
 }
 function addPackSprites(out,pack,showPotion=true){
   if(pack.essence!=null)out.add(heirlooms.icon(pack.essence,true))
-  if(pack.trinket)out.add(heirlooms.icon(heirlooms.all.indexOf(trinkets.byId[pack.trinket])))
+  if(pack.trinket)out.add(heirlooms.pickupIcon(pack.trinket))
   if(pack.ironHook)out.add(flood.icon())
   if(pack.gear){
     const [tier,roll]=pack.gear,slot=gearSlot(tier,roll)
@@ -21432,7 +21462,7 @@ function setElement(defense,i){
 }
 function elementsPanel(){
   const w=heirlooms.ward(),t=affinity.table
-  const ward=w?'Resists '+elementName(w)+' \u25BC \u00B7 Weak to '+elementName(t[w].weak)+' \u25B2':'No ward \u00B7 neutral defense'
+  const ward=w&&t[w].weak?'Resists '+elementName(w)+' −'+Math.round(100*(1-wardFactor(w)))+'% · Weak to '+elementName(t[w].weak)+' +'+Math.round(100*(wardFactor(t[w].weak)-1))+'%':'No ward \u00B7 neutral defense'
   const b=basicChoice(),basicLabel=b==='path'?'Path ('+elementName(basicElementFor(true))+')':elementName(b)
   const seen=Object.keys(p.matchups||{}).map(k=>{const [x,y]=k.split('>');return elementName(y)+(p.matchups[k]==='weak'?' \u25B2 ':' \u25BC ')+elementName(x)})
   return '<h2>Elements</h2><p><button onclick="chooseElement(true)">'+(heirlooms.worn()?.ward?'Amulet':'Ward')+' \u00B7 '+(w?elementName(w):'None')+'</button><button onclick="chooseElement(false)">Basic \u00B7 '+basicLabel+'</button></p><small>'+ward+'<br>Foes show \u25B2 weak or \u25BC resist after a hit.'+(seen.length?'<br>Seen: '+seen.join(', '):'')+'</small>'
@@ -21457,6 +21487,15 @@ function matchupJournal(){
 // Named weapons (roadmap ARM-02, ARM-03). A named weapon replaces the equipped style's power, delay, reach and pattern,
 // so nothing multiplies twice. Stored in its own field, p.weapon, because p.form only accepts styles 0 to 2.
 const namedWeapons={
+  eclipse:{cls:0,name:'Eclipse Scepter',art:6,style:['Eclipse Scepter','',.96,1.02,-32],
+    desc:'Focus on one foe. Basic hits gain 20% against a weakness but never spread.',focus:true,
+    cost:{dungeon:19,mat0:6,mat1:5,gold:48,core:2}},
+  dawnedge:{cls:1,name:'Dawnedge',art:6,style:['Dawnedge','',1.08,1.13,-24],
+    desc:'Short sweep. Strike up to three foes at full power with stronger knockback.',sweep:true,
+    cost:{dungeon:19,mat0:5,mat1:6,gold:48,core:2}},
+  horizon:{cls:2,name:'Horizon Bow',art:6,style:['Horizon Bow','',.90,1.05,44],
+    desc:'Basic shots deal 80% up close, rising to 140% at maximum reach.',fade:{from:.25,start:.8,min:1.4},
+    cost:{dungeon:19,mat0:6,mat1:6,gold:48,core:2}},
   furnace:{cls:0,name:'Furnace Staff',art:4,style:['Furnace Staff','',1.14,1.36,0],
     desc:'Slow orb. Burst for 55% damage on up to three nearby foes.',burst:true,cost:{dungeon:17,mat0:4,mat1:3,gold:22}},
   orrery:{cls:0,name:'Orrery Wand',art:5,style:['Orrery Wand','',.86,1,10],
@@ -21509,14 +21548,16 @@ function namedFilter(list){
   return list.filter(e=>{const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy)||1;return(dx*fx+dy*fy)/d>=w.cone.min})
 }
 // Per-target damage scale: a returning sweep adds its second pass; a fading arrow loses power with distance.
-function namedScale(e){
+function namedScale(e,mult=1){
   const w=namedWeapon()
   if(!w)return 1
+  if(w.focus&&mult>1)return 1.2
   if(w.cone)return w.cone.ret
   if(w===namedWeapons.glaive&&dist(e,attackOrigin())<(delve||inside?13:42))return .5
   if(w.fade){
     const o=attackOrigin(),span=delve?reach()/tileUnit:inside?34+w.style[4]/tileUnit:reach(),t=Math.min(1,Math.max(0,(dist(o,e)/span-w.fade.from)/(1-w.fade.from)))
-    return 1-(1-w.fade.min)*t
+    const start=w.fade.start??1
+    return start+(w.fade.min-start)*t
   }
   return 1
 }
@@ -21548,11 +21589,16 @@ function equipNamedWeapon(id){
   p.weapon=p.weapon===id?null:id
   applyGear();save();weaponStylePanel()
 }
+function weaponPreview(style){
+  return stylePower(oldStats()[0],style)+' power · '+attackDelay(style)+' ms · '+(oldReach()+style[4])+' reach'
+}
 function namedWeaponRows(){
   return Object.entries(namedWeapons).filter(([,w])=>w.cls===p.i).sort((a,b)=>a[1].art-b[1].art).map(([id,w])=>{
     const owned=namedOwned(id),on=p.weapon===id,can=namedCanForge(id)
-    const cost=w.cost.mat0+' '+ingredientName(w.cost.dungeon,0)+', '+w.cost.mat1+' '+ingredientName(w.cost.dungeon,1)+', '+w.cost.gold+' gold'+(w.cost.core?', 1 '+ingredientName(w.cost.dungeon,3):'')+' · '+dungeons[w.cost.dungeon].name
-    return '<button class="wide weapon-row'+(on?' equipped':'')+'" '+(!owned&&!can?'disabled':'')+' onclick="equipNamedWeapon(\''+id+'\')">'+weaponArt.icon(p.i,w.art,p.gear[0])+'<span><b>'+w.name+'</b><small>'+w.desc+(owned?'':' \u00B7 '+cost)+'</small><em class="'+(on?'slot-tag':'')+'">'+(on?'Equipped \u00B7 tap to unequip':owned?'Equip':'Forge')+'</em></span></button>'
+    const {dungeon,mat0,mat1,core,gold}=w.cost,stock=p.relics.items[dungeon]?.stock
+    const parts=[mat0,mat1,0,core].map((n,i)=>n?ingredientName(dungeon,i)+' '+(stock?.[i]||0)+'/'+n:'').filter(Boolean)
+    const cost=dungeons[dungeon].name+' · '+parts.join(' · ')+' · Gold '+p.gold+'/'+gold
+    return '<button class="wide weapon-row'+(on?' equipped':'')+'" '+(!owned&&!can?'disabled':'')+' onclick="equipNamedWeapon(\''+id+'\')">'+weaponArt.icon(p.i,w.art,p.gear[0])+'<span><b>'+w.name+'</b><small>'+w.desc+'<br>'+weaponPreview(w.style)+(owned?'':'<br>'+cost)+'</small><em class="'+(on?'slot-tag':'')+'">'+(on?'Equipped \u00B7 tap to unequip':owned?'Equip':'Forge')+'</em></span></button>'
   }).join('')
 }
 
@@ -21578,7 +21624,7 @@ const trinkets=(()=>{
   ]
   // Ordinary crafted wards cover all seven elements so no player depends on a rare drop.
   const wardElements=['fire','water','storm','earth','nature','light','shadow']
-  const craftedWards=wardElements.map(el=>({id:'ward.'+el,type:'amulet',name:el[0].toUpperCase()+el.slice(1)+' Ward',source:'Crafted',ward:el,crafted:true,effect:{kind:'ward',what:el+' damage taken',values:[.80,.80,.80],dir:'down'}}))
+  const craftedWards=wardElements.map(el=>({id:'ward.'+el,type:'amulet',name:el[0].toUpperCase()+el.slice(1)+' Ward',source:'Crafted',ward:el,crafted:true,weakFactor:1.10,effect:{kind:'ward',what:el+' damage taken',values:[.80,.80,.80],dir:'down'}}))
   const byId=Object.fromEntries(items.concat(craftedWards).map(i=>[i.id,i]))
   // Longest share of time an effect can keep a hero protected, as a fraction. Guards against permanent invulnerability.
   const uptime=i=>i.effect.seconds&&i.cooldown?Math.max(...i.effect.seconds)/i.cooldown:0
@@ -21741,7 +21787,8 @@ const heirlooms=(()=>{
   function wardFactor(el){
     if(!el)return 1
     if(worn()?.ward===affinity.normalize(el))return value('ward')
-    return affinity.multiplier(ward()||'neutral',el,false)
+    const factor=affinity.multiplier(ward()||'neutral',el,false)
+    return factor>1?(worn()?.weakFactor??factor):factor
   }
   function proc(kind){
     const v=value(kind)
@@ -21778,7 +21825,7 @@ const heirlooms=(()=>{
     if(v)runtime().guard=performance.now()+worn().effect.seconds[rank(worn())-1]*1000
     if(pulse){
       const c=scene()
-      later.add(90,()=>{if(!downed&&!inside&&aliveScene(c)&&e.h>0&&c.foes().includes(e)&&playerAttackClear(c.o,e))impact(e,pulse,{el:'holy'},{c,noCrit:true})})
+      later.add(90,()=>{if(!downed&&!inside&&aliveScene(c)&&e.h>0&&c.foes().includes(e)&&playerAttackClear(c.o,e))impact(e,pulse,{el:'holy'},{c,noCrit:true,passive:true})})
     }
   }
   const defense=()=>performance.now()<runtime().guard?1-value('interruptGuard'):1
@@ -21809,10 +21856,34 @@ const heirlooms=(()=>{
         if(all[i].crafted){
           T(7,4,[0,1,2,3,4,4,3,2,1,0],c.dk);T(7,6,[0,1,2,2,1,0],c.md)
         }else{D(7,9,4,'#f1ab4b');D(7,9,3,c.dk);D(7,9,2,c.md)}
+        // Cut distinct silhouettes at pickup scale, even where gems share a hue.
+        const gold='#ffda83'
+        if(t==='amulet'&&!all[i].crafted){
+          if(i===0)T(7,10,[3,2,2,1,0],c.sh)
+          if(i===1)for(const s of [-1,1])D(7+3*s,8,2,c.md)
+          if(i===2){R(7,5,1,10,gold);R(1,9,13,1,gold)}
+          if(i===3)for(const s of [-1,1])T(7+4*s,6,[0,1,1,1,1,0],gold)
+        }
+        if(t==='charm'){
+          if(i===4)for(const s of [-1,1])T(7+5*s,3,[0,1,2,1],c.lt)
+          if(i===5)for(let y=3;y<14;y+=3)R(2,y,11,1,gold)
+          if(i===6){R(4,3,7,2,gold);R(4,12,7,2,gold);R(7,5,1,7,c.hi)}
+          if(i===7){R(7,1,1,13,gold);R(3,12,9,1,gold)}
+        }
+        if(t==='insignia'){
+          if(i===8)for(const s of [-1,1])T(7+4*s,1,[0,1,1,2,2,1],gold)
+          if(i===9)T(7,5,[0,1,2,3,4,3,2,1,0],c.lt)
+          if(i===10)for(const s of [-1,1])R(7+5*s,4,1,7,c.hi)
+          if(i===11)for(let j=0;j<3;j++)R(2+j*5,11,1,4,gold)
+        }
         R(6,7,2,2,c.hi)
       }
     }))
     return icons.get(k)
+  }
+  function pickupIcon(id){
+    const i=all.indexOf(trinkets.byId[id])
+    return rank(all[i])?materialSprite(sites[i],3):icon(i)
   }
   function roll(d,pack){
     const i=sites.indexOf(d.id)
@@ -21859,19 +21930,24 @@ const heirlooms=(()=>{
     const scroll=panel.scrollTop
     save();open();panel.scrollTop=scroll
   }
+  function describe(t,n){
+    const e=t.effect,v=e.values[n-1]
+    const amount=e.kind==='evadeRefund'?v+'s':Math.round(v*100)+'%'
+    return amount+(e.seconds?' for '+e.seconds[n-1]+'s':'')
+  }
   function open(){
+    const current=worn()
     const rows=all.map((t,i)=>{
       const n=rank(t),on=worn()===t,r=recipe(i),e=t.effect
-      const weakness=t.ward?' · Weak to '+elementName(affinity.table[t.ward].weak):''
-      const fmt=v=>e.kind==='evadeRefund'?v+'s':Math.round(v*100)+'%'
+      const weakness=t.ward?' · '+elementName(affinity.table[t.ward].weak)+' damage +'+Math.round(100*((t.weakFactor??affinity.rates.normal.weak)-1))+'%':''
       const next=n<(t.crafted?1:3)
-      return '<article>'+spriteTag(icon(i))+'<b>'+t.name+(n?' · '+n:'')+'</b><small>'+t.type+' · '+e.what+' '+fmt(e.values[Math.max(0,n-1)])+(n&&next?' → '+fmt(e.values[n]):'')+weakness+(t.cooldown?' · '+t.cooldown+'s cooldown':'')+(next?'<br>'+r.cost:'')+'</small>'+
+      return '<article>'+spriteTag(icon(i))+'<b>'+t.name+(n?' · '+n:'')+'</b><small>'+t.type+' · '+e.what+' '+describe(t,n||1)+(n&&next?' → '+describe(t,n+1):'')+weakness+(t.cooldown?' · '+t.cooldown+'s cooldown':'')+('<br>'+(next?r.cost:t.crafted?wilds.habitats[mats[i]]:dungeons[sites[i]].name))+'</small>'+
         (n?'<button onclick="heirlooms.equip('+i+')">'+(on?'Remove':'Wear')+'</button>':'')+
         (next?'<button '+(r.can?'':'disabled')+' onclick="heirlooms.forge('+i+')">'+(n?'Upgrade':'Forge')+'</button>':'')+'</article>'
     }).join('')
-    show('Artificer','<div class="journey-head"><b>Third slot · '+(worn()?.name||'Empty')+'</b><small>Amulets replace your chosen ward while worn. A duplicate from a boss returns one core.</small><button onclick="wilds.guide()">Field guide</button><button onclick="resume()">Done</button></div><div class="journey">'+rows+'</div>','relicBag()')
+    show('Artificer','<div class="journey-head"><b>Third slot · '+(current?current.name+' · '+rank(current):'Empty')+'</b><small>'+(current?current.effect.what+' '+describe(current,rank(current))+'<br>':'')+'Amulets replace your ward while worn. Duplicate drops give one core.</small><button onclick="wilds.guide()">Field guide</button><button onclick="resume()">Done</button></div><div class="journey">'+rows+'</div>','relicBag()')
   }
-  return {all,sites,icon,roll,loot,collect,forge,equip,open,recipe,worn,value,ward,wardFactor,evade,strike,cooldown,interrupt,defense,speed,snare,push}
+  return {all,sites,icon,pickupIcon,roll,loot,collect,forge,equip,open,recipe,worn,value,ward,wardFactor,evade,strike,cooldown,interrupt,defense,speed,snare,push}
 })()
 
 // Class and path arts share targeting, damage, collision and cooldowns with the spell book.
@@ -21908,7 +21984,7 @@ const techniques=(()=>{
     rod=null
     for(const o of within(c.foes(),source,62,c.u).filter(o=>o!==e&&playerAttackClear(source,o)).slice(0,3)){
       shotAt(a,bodyOf(source,c),bodyOf(o,c),150)
-      later.add(150,()=>{if(live(c,o))impact(o,.9,{el:'storm'},{c})})
+      later.add(150,()=>{if(live(c,o))impact(o,.9,{el:'storm'},{c,passive:true})})
     }
   }
   function line(from,to,width,range){
@@ -21977,7 +22053,8 @@ const techniques=(()=>{
       count=4
       list=[first,...within(c.foes(),first,34,c.u).filter(e=>e!==first&&playerAttackClear(first,e)&&playerAttackClear(from,e))]
     }
-    if(w?.breach)count=3
+    if(w?.focus)count=1
+    if(w?.breach||w?.sweep)count=3
     if(w?.lane){
       const lane=line(from,mark,w.lane*c.u/tileUnit,reach()*c.u/tileUnit)
       list=list.filter(o=>o===first||dangerZones.contains(lane,o));count=w.lane===18?3:4
@@ -21985,12 +22062,13 @@ const techniques=(()=>{
     if(owner!==p||!w?.star){star=0;owner=p}
     if((w?.star&&++star%3===0)||w?.thorn){
       const lane=line(from,mark,13*c.u/tileUnit,Math.max(dist(from,mark),reach()*c.u/tileUnit))
+      const power=stats()[0]
       later.add(w.thorn?400:225,()=>{
-        if(!live(c))return
+        if(!live(c)||namedWeapon()!==w)return
         const target=w.thorn?first:within(c.foes(),mark,56,c.u).filter(o=>live(c,o)).sort((x,y)=>Number(x===first)-Number(y===first))[0]
         if(!target||!live(c,target)||w.thorn&&!dangerZones.contains(lane,target))return
         shotAt(a,w.thorn?handOf(from,c):feetOf(mark),bodyOf(target,c),130)
-        impact(target,w.thorn ? .55 : .8,a,{c,noCrit:true})
+        impact(target,w.thorn ? .55 : .8,a,{c,noCrit:true,followUp:true,power})
       })
     }
     return {list,count}
@@ -22038,6 +22116,13 @@ const trials=(()=>{
     if(raised(g))return .42
     if(++g.hits===3)sound.fx('castSteel',.95,0,.2)
     return 1
+  }
+  // Follow-up projectiles respect a raised guard without counting as a new swing.
+  function followUp(e){
+    const g=delve?.guard
+    if(g?.e!==e)return 1
+    reposition(delve,g)
+    return raised(g) ? .42 : 1
   }
   function skill(e){
     const g=stance(delve,e)
@@ -22430,7 +22515,7 @@ const trials=(()=>{
       17:'Stand within charging distance. Sidestep the rush so the hammer lands on the King.',
       19:'Leave the burning seals. Step between the inner bolts and strike after the volley.'
     }[s.d.id]||tells[s.d.id])
-    return (tip?'<br>'+tip:'')+(guarded(s)?'<br>Three basic hits from one spot raise a shield. Further basic hits deal 42% damage and lose the Sharpshooter critical bonus. Move a body length or land a damaging skill to break it.':'')
+    return (tip?'<br>'+tip:'')+(guarded(s)?'<br>Three basic hits from one spot raise a shield. Further basic hits deal 42% damage and lose both on-hit healing and the Sharpshooter critical bonus. Move a body length or land a damaging skill to break it.':'')
   }
   function hint(s){
     const q=s.signature
@@ -22461,7 +22546,7 @@ const trials=(()=>{
     if(raised(s.guard))return 'Guard up · Move or hit with a skill'
     if(s.brokenUntil>s.clock)return 'Guard broken · Strike now'
   }
-  return {cast,interrupt,tick,paint,markers,hint,plan,escape,basic,skill,badge,end,expose,guide}
+  return {cast,interrupt,tick,paint,markers,hint,plan,escape,basic,followUp,skill,badge,end,expose,guide}
 })()
 
 // Both crafting menus and the empty bottle use the same ingredient costs.

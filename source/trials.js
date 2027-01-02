@@ -37,6 +37,13 @@ const trials=(()=>{
     if(++g.hits===3)sound.fx('castSteel',.95,0,.2)
     return 1
   }
+  // Follow-up projectiles respect a raised guard without counting as a new swing.
+  function followUp(e){
+    const g=delve?.guard
+    if(g?.e!==e)return 1
+    reposition(delve,g)
+    return raised(g) ? .42 : 1
+  }
   function skill(e){
     const g=stance(delve,e)
     if(!g)return
@@ -428,7 +435,7 @@ const trials=(()=>{
       17:'Stand within charging distance. Sidestep the rush so the hammer lands on the King.',
       19:'Leave the burning seals. Step between the inner bolts and strike after the volley.'
     }[s.d.id]||tells[s.d.id])
-    return (tip?'<br>'+tip:'')+(guarded(s)?'<br>Three basic hits from one spot raise a shield. Further basic hits deal 42% damage and lose the Sharpshooter critical bonus. Move a body length or land a damaging skill to break it.':'')
+    return (tip?'<br>'+tip:'')+(guarded(s)?'<br>Three basic hits from one spot raise a shield. Further basic hits deal 42% damage and lose both on-hit healing and the Sharpshooter critical bonus. Move a body length or land a damaging skill to break it.':'')
   }
   function hint(s){
     const q=s.signature
@@ -459,5 +466,5 @@ const trials=(()=>{
     if(raised(s.guard))return 'Guard up · Move or hit with a skill'
     if(s.brokenUntil>s.clock)return 'Guard broken · Strike now'
   }
-  return {cast,interrupt,tick,paint,markers,hint,plan,escape,basic,skill,badge,end,expose,guide}
+  return {cast,interrupt,tick,paint,markers,hint,plan,escape,basic,followUp,skill,badge,end,expose,guide}
 })()

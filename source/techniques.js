@@ -32,7 +32,7 @@ const techniques=(()=>{
     rod=null
     for(const o of within(c.foes(),source,62,c.u).filter(o=>o!==e&&playerAttackClear(source,o)).slice(0,3)){
       shotAt(a,bodyOf(source,c),bodyOf(o,c),150)
-      later.add(150,()=>{if(live(c,o))impact(o,.9,{el:'storm'},{c})})
+      later.add(150,()=>{if(live(c,o))impact(o,.9,{el:'storm'},{c,passive:true})})
     }
   }
   function line(from,to,width,range){
@@ -101,7 +101,8 @@ const techniques=(()=>{
       count=4
       list=[first,...within(c.foes(),first,34,c.u).filter(e=>e!==first&&playerAttackClear(first,e)&&playerAttackClear(from,e))]
     }
-    if(w?.breach)count=3
+    if(w?.focus)count=1
+    if(w?.breach||w?.sweep)count=3
     if(w?.lane){
       const lane=line(from,mark,w.lane*c.u/tileUnit,reach()*c.u/tileUnit)
       list=list.filter(o=>o===first||dangerZones.contains(lane,o));count=w.lane===18?3:4
@@ -109,12 +110,13 @@ const techniques=(()=>{
     if(owner!==p||!w?.star){star=0;owner=p}
     if((w?.star&&++star%3===0)||w?.thorn){
       const lane=line(from,mark,13*c.u/tileUnit,Math.max(dist(from,mark),reach()*c.u/tileUnit))
+      const power=stats()[0]
       later.add(w.thorn?400:225,()=>{
-        if(!live(c))return
+        if(!live(c)||namedWeapon()!==w)return
         const target=w.thorn?first:within(c.foes(),mark,56,c.u).filter(o=>live(c,o)).sort((x,y)=>Number(x===first)-Number(y===first))[0]
         if(!target||!live(c,target)||w.thorn&&!dangerZones.contains(lane,target))return
         shotAt(a,w.thorn?handOf(from,c):feetOf(mark),bodyOf(target,c),130)
-        impact(target,w.thorn ? .55 : .8,a,{c,noCrit:true})
+        impact(target,w.thorn ? .55 : .8,a,{c,noCrit:true,followUp:true,power})
       })
     }
     return {list,count}

@@ -66,7 +66,7 @@ const saveBook=(()=>{
         for(const [id,time] of Object.entries(cooldowns))check(Object.hasOwn(trinkets.byId,id)&&int(time,0,1e14))
       }
       check(obj(h.relics.items)&&list(h.relics.worn,2,19,-1))
-      for(const [id,r] of Object.entries(h.relics.items))check(int(+id,0,19)&&list(r.rank,2,3)&&list(r.stock,4,1e9))
+      for(const [id,r] of Object.entries(h.relics.items))check(int(+id,0,19)&&list(r.rank,2,3)&&list(r.stock,4,1e9)&&(r.refined===undefined||int(r.refined,0,4))&&(r.radiant===undefined||typeof r.radiant==='boolean'))
     }
     for(const k of ['neighbors','calendar','hollows','promises','abilityTimers','found'])if(h[k]!=null)check(obj(h[k]))
     if(h.expedition)check(list(h.expedition.ruins,null,23)&&list(h.expedition.bosses,null,6)&&Object.keys(h.expedition.jobs).every(k=>int(+k,0,27)))

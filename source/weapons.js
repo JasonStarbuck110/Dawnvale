@@ -18,7 +18,7 @@ const weaponArt=(()=>{
     ['#ffffff','#ffde71','#d57830','#51f6ff']
   ]
   // Distances along the weapon, in sprite pixels, from grip to tip.
-  const bladeLength=[12,16,13,14,15,18],shaftLength=[10,11,7,12,11,9],bowSpan=[8,11,6,9,10,8]
+  const bladeLength=[12,16,13,14,15,18,13],shaftLength=[10,11,7,12,11,9,10],bowSpan=[8,11,6,9,10,8,11]
   function paint(g,cls,form,tier,x,y,dx,dy,stage=-1){
     const [light,mid,dark,jewel]=palettes[tier]
     const n=Math.hypot(dx,dy),a=dx/n,b=dy/n
@@ -121,7 +121,21 @@ const weaponArt=(()=>{
       }
       stroke(gold,0,-1,0,1)
     }
-    if(form>=4){
+    if(form===6){
+      // Eclipse halo, sunblade flanges and swept twin limbs.
+      for(const s of [-1,1]){
+        if(cls===0){
+          stroke('#ffac46',6,0,9,s*5);stroke(shine,9,s*5,12,s*4)
+          dot('#fff8e2',14,0);gem(10,0,'#b176ff')
+        }else if(cls===1){
+          stroke('#cf4e42',3,0,6,s*3);stroke(shine,6,s*3,11,s)
+          stroke(gold,2,s*2,0,s*4);gem(4,0,'#fff5ba')
+        }else{
+          stroke('#8442ae',-3,s*3,1,s*7);stroke('#ffa947',1,s*7,-3,s*11)
+          dot(shine,1,s*7);gem(0,0,'#ff756c')
+        }
+      }
+    }else if(form>=4){
       const late=form===5,accent=(late?['#ffe577','#98efff','#78dcfa']:['#ff6939','#ffad47','#9eef71'])[cls]
       if(cls===0){
         const l=shaftLength[form]

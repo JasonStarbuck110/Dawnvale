@@ -2,7 +2,7 @@
 // resulting coordinates, health, and awarded loot belong in the save.
 const recoil = new WeakMap()
 function strikeForce(){
-  return p.i===1 ? [12,17,8][p.form||0] : p.i===2 ? 6 : 5
+  return p.i===1 ? [12,17,8,12,17,10,18][artForm()] : p.i===2 ? 6 : 5
 }
 function shove(e,from,power){
   if(!power||e.h<=0)return
