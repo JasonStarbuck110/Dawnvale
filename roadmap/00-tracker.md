@@ -2,6 +2,13 @@
 
 [Roadmap](README.md) · [Playtest record](13-playtest-record.md)
 
+## Four development passes
+
+1. Combat and economy covers equipment, relics, elemental interactions, crafting and rewards.
+2. World and immersion covers exploration, environmental stories, residents and visual consistency.
+3. **Polish and optimization · in progress** covers mobile controls, animations, sound, performance and accessibility. See [f750415 · animation, mixer and performance checks](https://github.com/JasonStarbuck110/Dawnvale/blob/f750415e296fcbd9678b2f41b01f1729a734027f50e84e78c7a0055b6af12a74/docs/polish/README.md), [polish tasks](11-polish.md) and [QA-08](12-release.md). Next, address cold travel stalls and check performance, controls and audio on physical devices.
+4. Release candidate covers full playthroughs, remaining bugs and version 1.0 preparation. Human feedback on challenge and enjoyment is still needed.
+
 ## Planning record
 
 - [x] **PLAN-01** Compare the supplied Hidden Grottos roadmap with the playable repository. Baseline is main at `ad043ea`, following the seasons release. See the scope notes below.
@@ -55,6 +62,8 @@
 | 2027-01-02 | [bf38288 · trail tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/bf38288873dbcc598efc51e336778c56497460cdd35fb60fac6a75a709249a10/docs/living-trails/README.md) | WR-11c, WR-11d | Verified 64 clues, eight treasure routes, field notes, local memories and seven wildlife sightings. Uncoached player observations are still open. |
 | 2027-01-02 | Codex · bf38288 | UX-02, UX-04, UX-05 | Started codex/combat-readability. Check field and keeper inspection, warning visibility, effect expiry and mobile layouts. |
 | 2027-01-02 | [5d65fe1 · encounter and control checks](https://github.com/JasonStarbuck110/Dawnvale/blob/5d65fe13486fb9bf19fb2bf7e592cb902815cb79b0d67cfea0c6a1c7bfeb2959/docs/combat-readability/README.md) | UX-02b, UX-03b, UX-04b, UX-05b | Verified field, keeper and dungeon combat notes. Corrected second-finger casting, pause timing and warning contrast. |
+| 2027-01-02 | Codex · 5d65fe1 | Phase 3 · QA-08, SND-01, UX-05, ART-01 | Started codex/polish-performance. Measure frame costs and review animation, sound, mobile controls and accessibility. |
+| 2027-01-02 | [f750415 · animation, mixer and performance checks](https://github.com/JasonStarbuck110/Dawnvale/blob/f750415e296fcbd9678b2f41b01f1729a734027f50e84e78c7a0055b6af12a74/docs/polish/README.md) | UX-04c, UX-05c, ART-01b, SND-01b, QA-08a | Verified walk timing, plant rendering, cooldowns and mixer controls. Measured 42 arrivals. Leave device testing and cold travel open. |
 
 ## Where changes go
 
@@ -69,6 +78,7 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 
 | Date | Task | Owner | State | Build or change | Evidence or next check |
 |---|---|---|---|---|---|
+| 2027-01-02 | UX-04c, UX-05c, ART-01b, SND-01b, QA-08a | Codex | Child tasks verified | [f750415 · animation, mixer and performance checks](https://github.com/JasonStarbuck110/Dawnvale/blob/f750415e296fcbd9678b2f41b01f1729a734027f50e84e78c7a0055b6af12a74/docs/polish/README.md) | Chromium, emulated touch and synthetic refresh rates. Cold town arrivals took up to 212 ms. |
 | 2027-01-02 | UX-02b, UX-03b, UX-04b, UX-05b | Codex | Child tasks verified | [5d65fe1 · encounter and control checks](https://github.com/JasonStarbuck110/Dawnvale/blob/5d65fe13486fb9bf19fb2bf7e592cb902815cb79b0d67cfea0c6a1c7bfeb2959/docs/combat-readability/README.md) | Chromium desktop and emulated touch checks passed. Real devices and other engines remain open. |
 | 2027-01-02 | WR-11c, WR-11d | Codex | Child tasks verified | [bf38288 · trail tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/bf38288873dbcc598efc51e336778c56497460cdd35fb60fac6a75a709249a10/docs/living-trails/README.md) | Browser navigation and save checks passed. WR-11b still needs a first-time player. |
 | 2027-01-02 | ARM-01, ARM-06a, EL-07a, REL-03a–06a, ECO-02a, ECO-04b, ECO-05a, ECO-08 | Codex | Verified | [59b2928 · combat tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/59b2928008d600128edb38fb3a1531e2cf4c554b47c3728fc342ef1efb1d3136/docs/combat-economy/README.md) | Browser simulations, recipe tests and price tables. Physical devices and fresh campaign runs remain open. |

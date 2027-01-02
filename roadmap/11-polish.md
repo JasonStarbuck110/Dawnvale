@@ -36,3 +36,14 @@
 - [x] **UX-03b** Exercise steering while casting Dodge with a second finger, sliding off a slot, touch cancellation, keyboard activation, key repeat after pause, rotation and page hide in Chromium.
 - [x] **UX-04b** Check the enemy panel at five sizes with readable text and contrast. Verify keeper and boss actions at nine sizes, including both secondary rows.
 - [x] **UX-05b** Outline lanes, rings and circles. Compare daylight and night warnings with high contrast on and off. Apply reduced motion and flash choices to field hit shake and glow.
+
+### Movement and sound · 2027-01-02
+
+[f750415 · animation, mixer and performance checks](https://github.com/JasonStarbuck110/Dawnvale/blob/f750415e296fcbd9678b2f41b01f1729a734027f50e84e78c7a0055b6af12a74/docs/polish/README.md) includes captures, browser checks and open hardware tests.
+
+- [x] **UX-04c** Check mixer controls with standard and readable text at five viewport sizes. Keep targets at least 44 CSS pixels wide and high.
+- [x] **UX-05c** Respect system motion settings while preserving walk and attack poses. Verify 30 FPS scheduling at six simulated refresh rates.
+- [x] **ART-01b** Link the walk cycle, step cues and surface marks to movement. Check blocked steps and fast travel. Compare 336 foliage renders against the prior build.
+- [x] **SND-01b** Add persistent footstep volume within Effects. Exercise mute, title fallback and 25 themes. Limit overlapping music previews and cancel pending sounds on mute or page hide.
+
+Listening for loop seams, mobile interruption recovery and real speaker balance remains open.
