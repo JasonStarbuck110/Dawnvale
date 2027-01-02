@@ -230,60 +230,60 @@ const townStories=(()=>{
   // chest or cave. Keep the route on the north bank of the Mossport inlet.
   const trails=[
     {i:0,id:0,title:'The red seal',who:'Kit',
-      hint:'Look east of the shop. My satchel caught on a nail and the wind took the letters.',
+      hint:'Look by the east road just below the shop. My satchel caught on a nail and the wind took the letters.',
       field:'A red thread still hangs from the buckle. More red seals lie downhill to the east.',
       end:'The last letter is tucked under the lid of a box. Someone has written “For the post” on the back.',
       reply:'Nell left a button in that box. I stitched it over the tear. Here, try pulling it loose!',
       call:'Mind the mail!',after:'All stitched up!',
-      path:[[4802,10648],[4923,10604],[5016,10594],[5108,10584],[5186,10535]]},
+      path:[[4802,10648],[4923,10604],[5016,10594],[5108,10584],[5162,10535]]},
     {i:4,id:20,title:'Bram’s net',who:'Bram',
       hint:'Our net came apart on the road east of town. The blue floats run along the north bank.',
       field:'Each cork bears a tiny carved boat. The line runs east along the bank, then south around the water.',
       end:'A knot of blue cord catches on the rocks. The rest of the line is wound around a box just uphill.',
       reply:'I spliced the old cord back in. My sister carved those little boats the winter I was laid up with a broken foot.',
       call:'Blue corks adrift!',after:'The net holds!',
-      path:[[4120,16202],[4320,16202],[4510,16240],[4650,16365],[4800,16502],[4975,16616],[5176,16665],[5368,16755],[5560,16794],[5750,16828],[5894,16963],[5894,17148],[5893,17333],[5965,17391],[6055,17400],[6124,17372],[6137,17280]]},
+      path:[[4130,16093],[4313,16107],[4510,16175],[4650,16365],[4800,16502],[4975,16616],[5176,16617],[5368,16719],[5560,16710],[5696,16696],[5822,16804],[5942,16963],[5942,17148],[5941,17333],[5965,17391],[6055,17400],[6136,17372],[6137,17280]]},
     {i:5,id:9,title:'A spoonful of amber',who:'Perrin',
       hint:'The bees fly past the north roofs every morning. Look for little amber flowers by the trees.',
       field:'The spoon smells of honey. Bees drift east between the roofs, then climb north through the yellow flowers.',
       end:'The bees turn west here. A drop of honey shines on the wood beside the last bloom.',
       reply:'Ada tried to pay me for that spoon. It was the first thing I ever carved. I’d rather she kept filling it.',
       call:'Follow the bees!',after:'Honey’s in!',
-      path:[[5976,3720],[6145,3648],[6312,3576],[6312,3384],[6480,3288],[6648,3192],[6648,3002],[6648,2816],[6648,2671],[6487,2585],[6320,2504]]},
+      path:[[5850,3654],[5996,3576],[6210,3648],[6312,3576],[6377,3319],[6480,3288],[6648,3192],[6713,3002],[6713,2816],[6713,2671],[6487,2585],[6344,2504]]},
     {i:1,id:1,title:'Gran’s hiding place',who:'May',
       hint:'Gran’s grain sack split just southwest of the square. The hens got there before I did.',
-      field:'There’s a trail of grain and a single white feather. The little tracks go southwest.',
+      field:'There’s a trail of grain and a single white feather. The little tracks head west into the wheat.',
       end:'The peck marks stop at a wooden lid. A hen has scratched a nest into the grass beside it.',
       reply:'Gran says that hen is the only one in the family who can keep a secret. We’ve had three eggs from her hiding place.',
       call:'There goes a hen!',after:'Three eggs today!',
-      path:[[12011,8398],[11936,8453],[11863,8509]]},
+      path:[[12060,8610],[12004,8586],[11950,8556]]},
     {i:2,id:30,title:'The bell roses',who:'Lark',
       hint:'Look northwest of the square for a rose tied with white ribbon. Its sisters grow near a cave.',
       field:'The white ribbon twitches in a cold draft. Wild pink roses lead northwest, toward the rock face.',
       end:'The wind comes from the cave. A little brass bell is scratched into the stone by the entrance.',
       reply:'Ivo used to ring a tiny bell in that cave and wait for the echo. I tied his ribbon where he could find the way back.',
       call:'Roses in the wind!',after:'Hear that echo?',
-      path:[[18504,10632],[18344,10472],[18213,10341],[18081,10209],[18055,10033],[18001,9957]]},
+      path:[[18588,10650],[18525,10555],[18395,10545],[18344,10472],[18213,10341],[18081,10209],[18055,9968],[18001,9957]]},
     {i:6,id:11,title:'The mitten cairn',who:'Mina',
       hint:'I left a red mitten on the blue stones north of the square. Look northeast for the other one.',
       field:'A knitted cuff sticks out from under the top stone. Smaller stacks climb the northeast ridge.',
       end:'Both mittens have the same crooked thumb. There’s room for a whole patrol’s gloves in the chest beyond.',
       reply:'Hal knit the first pair himself. The watch still calls this the year of the two left thumbs.',
       call:'Lost a mitten?',after:'Warm hands!',
-      path:[[15912,2520],[16105,2405],[16265,2309],[16425,2214],[16584,2119],[16664,2071]]},
+      path:[[15912,2520],[16105,2470],[16265,2309],[16425,2214],[16584,2119],[16640,2083]]},
     {i:7,id:29,title:'The shell chimes',who:'Vela',
       hint:'South of the market, the wind plays a tune on my shell chimes. See where the loose shells went.',
       field:'One string has snapped. The shells run south through the grass and bend east at the rocks.',
       end:'A soft whistle comes from a hole in the cliff to the east. The shells are caught in the draft.',
       reply:'I added a glass bead between each shell. Now the chimes sound like rain on the roof of a boat.',
       call:'Hear the shells?',after:'Like summer rain!',
-      path:[[23560,15937],[23580,16087],[23600,16261],[23618,16415],[23639,16576],[23654,16761],[23668,16947],[23682,17132],[23705,17208]]},
+      path:[[23560,15937],[23580,16087],[23600,16261],[23618,16415],[23639,16588],[23654,16761],[23668,16947],[23670,17144],[23693,17208]]},
     {i:3,id:15,title:'The watch ration',who:'Mara',
       hint:'The watch piled red stones on the west side of the court. There might still be supplies there.',
       field:'Twelve short tally cuts and a longer one. Someone has set a red stone on each step southwest.',
       end:'The last stone props up a box. A child drew a loaf with thirteen slices in the dust.',
       reply:'I was the one who drew the loaf. We always saved a slice for whoever came through the gate last.',
-      path:[[25787,3253],[25720,3317],[25652,3381]]}
+      path:[[25787,3253],[25720,3317],[25664,3357]]}
   ]
   for(const trail of trails){
     trail.marks=trail.path.map(([x,y],n)=>({x,y,i:trail.i,storyArt:'trail',n,last:n===trail.path.length-1}))
@@ -307,24 +307,47 @@ const townStories=(()=>{
     if(!visibleTrail(t)||t.who!==o.name)return ''
     return found(t)?t.reply:t.hint
   }
+  const canRead=mark=>nearby(mark)&&clearLine(p,mark)
   function nearbyMark(){
     let best,range=64
     for(const t of trails){
       if(!visibleTrail(t)||found(t))continue
       for(const mark of t.marks){
         const d=dist(p,mark)
-        if(d<range&&nearby(mark)){best=mark;range=d}
+        if(d<range&&canRead(mark)){best=mark;range=d}
       }
     }
     return best
   }
+  function observation(mark,t){
+    if(mark.last)return t.end
+    const n=mark.n
+    if(!n)return t.field
+    if(t.i===4){
+      if(n>=16)return 'A twist of cord is snagged on a stone. The loose end points uphill to the north.'
+      if(n>=13)return 'The bank turns east here. There are blue flecks in the grass beyond the bend.'
+      if(n>=10)return 'A cork has split along the grain. There’s another one farther south, on this side of the water.'
+      return 'A strand of wet hemp clings to the grass. The next float lies east along the shore.'
+    }
+    if(t.i===5){
+      if(n>=9)return 'The bees turn northwest. Here and there a wing brushes the petals.'
+      if(n>=6)return 'A bee vanishes into the flower. When it emerges, it makes straight for the north.'
+      if(n>=3)return 'Clouds of pollen hang in the air. The flowers climb the slope to the northeast.'
+      return 'The yellow pollen on these petals is still fresh. More flowers grow along the road to the east.'
+    }
+    if(t.i===2&&n>=5)return 'A petal tumbles south in a gust of cold air. The opening must be farther north.'
+    if(t.i===7)return 'Sand still fills the grooves of this shell. Another glints in the grass to the south.'
+    if(t.i===0)return 'The rain has blurred the address. A flake of red wax lies in the grass to the east.'
+    if(t.i===6)return 'A strand of red wool is caught between two stones. There’s another stack to the northeast.'
+    return t.field
+  }
   function study(mark){
     const t=byTown.get(mark.i)
-    if(inside||delve||downed||!overlay.hidden||!visibleTrail(t)||found(t)||!nearby(mark))return
+    if(!t||t.marks[mark.n]!==mark||inside||delve||downed||!overlay.hidden||!visibleTrail(t)||found(t)||!canRead(mark))return
     target=null
     p.calendar.trails=(p.calendar.trails||0)|(1<<t.i)
     save()
-    show(t.title,illustration(t)+'<small>'+towns[t.i][2]+'</small><p>'+(mark.last?t.end:t.field)+'</p><button id="openNotes">Field notes</button>')
+    show(t.title,illustration(t)+'<small>'+towns[t.i][2]+'</small><p>'+observation(mark,t)+'</p><button id="openNotes">Field notes</button>')
     panel.classList.add('calendar','trail-page')
     $('openNotes').onclick=()=>notes(true)
   }
@@ -336,7 +359,7 @@ const townStories=(()=>{
         return Math.abs(point.x-o.x)<34&&dy<=18&&dy>-(o.n?41:64)
       })
       if(mark){
-        if(nearby(mark))study(mark)
+        if(canRead(mark))study(mark)
         else headFor(mark,()=>study(mark))
         return true
       }
@@ -358,9 +381,9 @@ const townStories=(()=>{
   function notes(fromField=false){
     const known=trails.filter(t=>visibleTrail(t)&&(found(t)||noticed(t)))
     const rows=known.map(t=>{
-      const done=found(t)
-      return '<article class="entry">'+illustration(t)+'<div><small>'+towns[t.i][2]+(done?' · Found':'')+'</small><h2>'+t.title+'</h2><p>'+
-        (done?'“'+t.reply+'” — '+t.who:t.field)+'</p></div></article>'
+      const recovered=found(t),anonymous=t.i===3&&!done(3)
+      return '<article class="entry">'+illustration(t)+'<div><small>'+towns[t.i][2]+(recovered?' · Found':'')+'</small><h2>'+t.title+'</h2><p>'+
+        (recovered?(anonymous?t.end:'“'+t.reply+'” — '+t.who):t.field)+'</p></div></article>'
     })
     show('Field notes',rows.join('')||'<p>Examine small finds along the roads to sketch them here. Ask a neighbor for a local tip.</p>',fromField?'resume()':'almanac.open()')
     panel.classList.add('calendar','trail-page')

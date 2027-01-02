@@ -34,10 +34,10 @@ Based on development `60e7365`. Tested standalone HTML SHA-256 `400639d3716d5b29
 - **Travel.** Geography and entrance tests covered 20 dungeon landings, 14 outposts, 24 wards and all 33 original loot IDs including eight grotto rewards. The route suite rendered those locations plus the six landmarks in both cameras, 194 views in total, and checked labeled map pins. Terrain checks covered 83 stair approaches, 423 corners, 19 joins and four flooded rooms. The regional test also checked overhead portrait and scenic landscape taps in Chromium touch emulation.
 - **Other checks during development.** Market, settlements, rivers, landmarks, relief, dungeon rooms, gap attacks, unified saves and offline loading passed. The offline suite included interrupted responses and an offline update with a saved Archer.
 
-Run `python3 tools/build.py` then the three [regional tests](../TESTING.md#local-stories). Additional checks use the existing test scripts in [tests](../tests). The generated comparison sheets come from `python3 tests/town_views.py docs`.
+Run `python3 tools/build.py` then the [regional tests](../TESTING.md#local-stories). Additional checks use the existing test scripts in [tests](../tests). The generated comparison sheets come from `python3 tests/town_views.py docs`.
 
 ## Remaining player check
 
-A first-time player has yet to try the clues unaided. The eight trails use sealed letters, floats, flowers, grain, roses, stones and shells. They retire when the original treasure or grotto reward is claimed. The automated check verifies the placement and region of each group. It cannot establish how noticeable the trail is.
+The [eight optional trails](living-trails/README.md) have 64 clues. After an original treasure or grotto reward is claimed, the trail leaves a flower at its starting landmark. The automated test walks the known coordinates and checks the saved notes. We still need to see whether a first-time player can follow the clues unaided.
 
 For a human run, leave the quest arrow off the optional destination. Record the first clue noticed, route taken, any wrong turn, hints used, whether the player found the reward and device. Check the forest corners and town exits in both camera modes during that run. The 194 automated views check projection and rendering. They do not establish that every seam looks natural on real devices.

@@ -1,13 +1,13 @@
 // Wildlife shares the scenery depth sort, never the combat or navigation lists.
 const wildlife=(()=>{
   const species={
-    hare:['Meadow hare','Watch the grass beside a road during the day.'],
-    deer:['Copper deer','Look along the edges of the woods in daylight.'],
-    finch:['Sun finch','Flocks follow the road from dawn to dusk.'],
-    fox:['Brush fox','Quiet roads are good hunting grounds at night.'],
-    owl:['Moon owl','Look above the treetops after dark.'],
-    fish:['Silver trout','Watch the open water around a lake pier.'],
-    moth:['Lantern moth','Small lights drift over the meadows after dark.']
+    hare:['Meadow hare','Check the verge east of Briarbrook in daylight, near the scattered letters.'],
+    deer:['Copper deer','Watch the amber flowers north of Emberleaf in daylight.'],
+    finch:['Sun finch','Look for flocks feeding on spilled grain near Sunmill by day.'],
+    fox:['Brush fox','At night, look where the hares feed east of Briarbrook.'],
+    owl:['Moon owl','Watch the fields of Sunmill after dark.'],
+    fish:['Silver trout','Watch for ripples off the north bank by Mossport’s blue floats.'],
+    moth:['Lantern moth','Small lights drift over the bell roses near Rosehaven after dark.']
   }
   const groups=[],active=[],still=comfort.motion
   const {round,sin,cos,abs}=Math
@@ -40,6 +40,15 @@ const wildlife=(()=>{
         }
       }
     }
+    // Quiet stretches alongside the mail, honey, grain, net and rose trails.
+    // These habitats stay after the player finds the treasure.
+    groups.push(
+      {x:5016,y:10658,dx:86,dy:0,seed:1.2,day:'hare',night:'fox'},
+      {x:6648,y:3018,dx:0,dy:-100,seed:3.3,day:'deer',night:'fox'},
+      {x:11950,y:8592,dx:79,dy:22,seed:4.3,day:'finch',night:'owl',air:true},
+      {x:5210,y:16794,dx:-90,dy:12,seed:.7,day:'fish',night:'fish'},
+      {x:18124,y:10254,dx:48,dy:34,seed:3.5,day:'finch',night:'moth',air:true}
+    )
     groups.push({x:4150,y:13360,dx:98,dy:44,seed:1.1,day:'fish',night:'fish'})
     for(const lake of relief.lakes)for(const dir of [-1,1]){
       const x=lake.x+dir*lake.w*.55,y=lake.y-lake.h*.33

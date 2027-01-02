@@ -1,3 +1,9 @@
+# Little things on the road
+
+- Eight towns now have illustrated treasure trails. Look for a torn satchel by Briarbrook’s east road or follow the blue floats around Mossport’s shore. Tap a clue or use **Examine** to start a page under **Calendar → Field notes**.
+- Residents have new stories about the finds. Old saves remember the chests you already opened.
+- Watch for hares, foxes, deer, finches, owls, trout and moths along the trails. Check **Calendar → Wildlife** for hints.
+
 # Save journal and life on the road
 
 - Added export, import preview, recovery copies, safer replacement and an export warning on unsaved exit.

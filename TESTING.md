@@ -10,6 +10,8 @@ Run `python3 tests/story_transitions.py` for interrupted quests. Pass a new dire
 
 # Local stories
 
+Run `python3 tests/living_trails.py` for the [optional trails and field notes](docs/living-trails/README.md). Pass an existing output folder to regenerate the two screenshots.
+
 Run `python3 tests/town_stories.py`, `python3 tests/town_routes.py` and `python3 tests/town_views.py` after building. For the paired screenshots, pass an output folder to the last command. See the [results and remaining player checks](docs/regional-stories.md).
 
 # Campaign pacing
