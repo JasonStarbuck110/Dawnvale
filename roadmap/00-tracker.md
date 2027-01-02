@@ -51,6 +51,8 @@
 | 2027-01-01 | [0682a10 · arena guide and test results](https://github.com/JasonStarbuck110/Dawnvale/blob/0682a10cd17f3b2627e15ee45474f911b61a259da246087b22fe5ef480cb2d45/docs/arena/README.md) | DIF-03d, DG-21c, DG-22a, DG-23b, DG-24b | Published arena mechanics and Ricochet fix. Rechecked the ring cap from c7e7e42. |
 | 2027-01-02 | Codex · f32fc2c | REL, ECO, ARM and EL | Started combat and economy on codex/combat-economy. Claude owns world and immersion. |
 | 2027-01-02 | [59b2928 · combat tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/59b2928008d600128edb38fb3a1531e2cf4c554b47c3728fc342ef1efb1d3136/docs/combat-economy/README.md) | ARM-01, ECO-08 and related checks | Pushed to development with the secret merchant room preserved. World and immersion remain with Claude. |
+| 2027-01-02 | Codex · 59b2928 | WR-11 | Started codex/living-trails. Check optional route continuity, local responses and physical clues in both cameras. |
+| 2027-01-02 | [bf38288 · trail tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/bf38288873dbcc598efc51e336778c56497460cdd35fb60fac6a75a709249a10/docs/living-trails/README.md) | WR-11c, WR-11d | Verified 64 clues, eight treasure routes, field notes, local memories and seven wildlife sightings. Uncoached player observations are still open. |
 
 ## Where changes go
 
@@ -65,6 +67,7 @@ The canonical checklist is [deployment/roadmap](https://github.com/JasonStarbuck
 
 | Date | Task | Owner | State | Build or change | Evidence or next check |
 |---|---|---|---|---|---|
+| 2027-01-02 | WR-11c, WR-11d | Codex | Child tasks verified | [bf38288 · trail tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/bf38288873dbcc598efc51e336778c56497460cdd35fb60fac6a75a709249a10/docs/living-trails/README.md) | Browser navigation and save checks passed. WR-11b still needs a first-time player. |
 | 2027-01-02 | ARM-01, ARM-06a, EL-07a, REL-03a–06a, ECO-02a, ECO-04b, ECO-05a, ECO-08 | Codex | Verified | [59b2928 · combat tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/59b2928008d600128edb38fb3a1531e2cf4c554b47c3728fc342ef1efb1d3136/docs/combat-economy/README.md) | Browser simulations, recipe tests and price tables. Physical devices and fresh campaign runs remain open. |
 | 2027-01-01 | DIF-03d, DG-21c, DG-22a, DG-23b, DG-24b | Codex | Child tasks verified | [0682a10 · arena guide and test results](https://github.com/JasonStarbuck110/Dawnvale/blob/0682a10cd17f3b2627e15ee45474f911b61a259da246087b22fe5ef480cb2d45/docs/arena/README.md) | 858 simulations, 60 emulated touch fights and 216 stacked scenarios. Physical checks remain open. |
 | 2027-01-01 | DIF-03c, DG-21b, DG-23a, DG-24a | Codex | Child tasks verified | [eb1e89c · fight results and mobile previews](https://github.com/JasonStarbuck110/Dawnvale/blob/eb1e89c038a79e3d33464fe47001a859f9a579fc7ff0a112b7c6a0f284f180d9/docs/counterplay/README.md) | Next check ranged balance and overlapping hazards on a phone. |
