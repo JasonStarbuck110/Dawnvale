@@ -118,7 +118,7 @@ function questConversation(i){
     if(i===2)speech='The watchfires are out. For the first time in years, we can see the stars over Nightspire. You brought us the dawn. Your father’s waiting in Briarbrook.'
   }else if(p.q===[0,1,3][i]){
     const text=[
-      'Take my letter to Elder Mira in Sunmill. The rains have flooded the south road. Bring me the Iron Hook from the Sluice Hydra in Briarbrook Sewers.',
+      'Take my letter to Elder Mira in Sunmill. She can open the seal and explain your mark. The south road is flooded, and only the Iron Hook from the Sluice Hydra in Briarbrook Sewers can clear the dam. Bring it to me and I will rig it.',
       'The sun has chosen you to face the Demon Lord. '+(p.promises[0]?'Tell Father I recognized the mark. ':'')+'Break the spell on four wild slimes, then return to me here in Sunmill.',
       'Recover the flame from Moonpetal Shrine northwest of here, then report back to open the frozen pass. At level 60 your mark can break the seal at Nightspire. Return to me when the Demon Lord falls.'
     ]
