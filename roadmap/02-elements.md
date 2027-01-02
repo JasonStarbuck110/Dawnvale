@@ -36,3 +36,11 @@ Water includes ice damage. Nature includes poison damage but poison stacks remai
 [2102e93 · checks](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/checks.md) · [Player guide and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/README.md)
 
 Free infusion and ward menus preview strengths and weaknesses. A worn amulet replaces the free ward until removed. Test neutral clears with other paths and normal travel gear.
+
+## Combat and economy · 2027-01-02
+
+[59b2928 · combat tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/59b2928008d600128edb38fb3a1531e2cf4c554b47c3728fc342ef1efb1d3136/docs/combat-economy/README.md)
+
+- [x] **EL-07a** Check the eight-by-eight live damage matrix for ordinary foes, bosses and free wards. Check all 56 crafted ward matchups and the return to the original defense after removing an amulet. Crafted wards take 80% matching damage and 110% from the counter.
+
+Keep mixed-room reloads, tiny hits and simultaneous effects open.

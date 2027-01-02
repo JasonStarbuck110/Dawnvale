@@ -30,3 +30,14 @@ Ordinary crafted wards must cover all seven elements even if a player never rece
 [2102e93 · checks](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/checks.md) · [Player guide and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/README.md)
 
 All 12 trinkets have stable IDs, three ranks, one shared slot, direct drops and core recipes. The Sluice Locket can be made after one sewer victory. Seven single-rank optional wards use field materials. Verify the full on-route acquisition budget and all rank comparisons on player saves.
+
+## Combat and economy · 2027-01-02
+
+[59b2928 · combat tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/59b2928008d600128edb38fb3a1531e2cf4c554b47c3728fc342ef1efb1d3136/docs/combat-economy/README.md)
+
+- [x] **REL-03a** Show rank comparisons, passive timing, matching core sources, owned quantities, cooldowns and amulet weaknesses. Verify the Dusk Seal cooldown survives a swap and save.
+- [x] **REL-04a** Verify 120 ordinary rank values across all 40 pieces plus all 20 radiant upgrades. The Whisker Ring gives 1, 2 and 3 power.
+- [x] **REL-05a** Draw 19 distinct third-slot icons. Check the actual gem color for every crafted ward and preview the correct core on repeat trinket drops.
+- [x] **REL-06a** Verify ring, helm and radiant duplicate conversions across 20 sites and all 12 repeat trinket pickups.
+
+Broader save migration, rescue cases, healing limits and full pickup readability remain open.

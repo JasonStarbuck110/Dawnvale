@@ -31,7 +31,7 @@ Each row offers a timing or positioning decision. The weapon determines a basic 
 | Ranger | Crossing Volley | Two fans converge at a readable distance |
 | Rogue | Bitter Harvest | Spend poison stacks for a burst, sacrificing later ticks |
 
-- [ ] **ARM-01** Compare the current nine styles at equal tiers. Record reach, attack delay, hit area, movement lock and damage over 30 seconds against one and four targets. Audit whether a style also scales skills via `stats()`.
+- [x] **ARM-01** Compare the current nine styles at equal tiers. Record reach, attack delay, hit area, movement lock and damage over 30 seconds against one and four targets. Audit whether a style also scales skills via `stats()`.
 - [x] **ARM-02** Specify item IDs, class, acquisition, basic pattern and infusion source for all nine weapons. Preserve existing forms, tier, unlocks, starter access and old quick slots. Add a guaranteed early recipe per class, with no random gate.
 - [ ] **ARM-03** Build and verify one weapon per class first. Review actual silhouette and hand anchor in all directions and movement/strike frames. Implement the remaining six after timing and readability pass. Match [weapon previews](../source/weapons.js) to the equipped hero.
 - [x] **ARM-04** Add the three class attacks and nine specialization attacks. For each, define unlock, targeting fallback, damage type, status, interrupt rules, cooldown, audio, sprite and short tooltip. Space unlocks between current milestones. Keep existing ability IDs and chosen hotbar assignments.
@@ -45,3 +45,13 @@ Each row offers a timing or positioning decision. The weapon determines a basic 
 [2102e93 · checks](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/checks.md) · [Player guide and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/2102e937087ba53f023e128ae2cbfb3eea3b41858e65dd87bfcb6fe95427280f/docs/adventure/README.md)
 
 Nine named weapon IDs and patterns are available. Class arts unlock at 8 and path arts at 22. Existing hotbars stay intact. The guide records timing, targeting, sources and effects. Continue the full animation, DPS and device comparison.
+
+## Combat and economy · 2027-01-02
+
+[59b2928 · combat tests and screenshots](https://github.com/JasonStarbuck110/Dawnvale/blob/59b2928008d600128edb38fb3a1531e2cf4c554b47c3728fc342ef1efb1d3136/docs/combat-economy/README.md)
+
+ARM-01 covers nine standard styles plus twelve named weapons. The comparison records basic hits over 30 seconds, four scenarios, both tiers, both levels and all paths. See the report for target counts, facing, movement and skill scaling.
+
+- [x] **ARM-06a** Make delayed stars and arrows respect a raised guard. Prevent secondary projectiles and passive pulses from spending an elemental switch. Stop guard farming for Water and Paladin healing. Verify restored healing after movement.
+
+Review moving enemies and additional status combinations before closing ARM-06.
